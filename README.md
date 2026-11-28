@@ -1,6 +1,6 @@
-# bylwapp
+# health-monitor-system
 
-bylwapp 是一个蓝牙健康数据应用，仓库分成三部分：
+health-monitor-system 是一个蓝牙健康数据应用，仓库分成三部分：
 
 - `server/`：Go 管理后台，接收客户端上传的测量记录，并在浏览器里查看。留作本机和局域网实现。
 - `worker/`：同一套 HTTP 接口的 Cloudflare Workers + D1 实现，按免费套餐部署。
