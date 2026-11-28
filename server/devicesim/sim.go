@@ -11,7 +11,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/kimjoe1689/bylwapp/server/schema"
+	"github.com/kimjoe1689/health-monitor-system/server/schema"
 )
 
 const (

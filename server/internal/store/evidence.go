@@ -6,7 +6,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/kimjoe1689/bylwapp/server/metrics"
+	"github.com/kimjoe1689/health-monitor-system/server/metrics"
 )
 
 type GroundTruth struct {

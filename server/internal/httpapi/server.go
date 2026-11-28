@@ -14,10 +14,10 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
-	"github.com/kimjoe1689/bylwapp/server/internal/store"
-	"github.com/kimjoe1689/bylwapp/server/internal/web"
-	"github.com/kimjoe1689/bylwapp/server/metrics"
-	"github.com/kimjoe1689/bylwapp/server/schema"
+	"github.com/kimjoe1689/health-monitor-system/server/internal/store"
+	"github.com/kimjoe1689/health-monitor-system/server/internal/web"
+	"github.com/kimjoe1689/health-monitor-system/server/metrics"
+	"github.com/kimjoe1689/health-monitor-system/server/schema"
 )
 
 // New builds the collector ingest API and caregiver dashboard.

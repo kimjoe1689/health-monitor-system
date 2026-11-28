@@ -12,7 +12,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/kimjoe1689/bylwapp/server/schema"
+	"github.com/kimjoe1689/health-monitor-system/server/schema"
 	"golang.org/x/crypto/bcrypt"
 	_ "modernc.org/sqlite"
 )

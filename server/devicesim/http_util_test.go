@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/kimjoe1689/bylwapp/server/schema"
+	"github.com/kimjoe1689/health-monitor-system/server/schema"
 )
 
 func hashEvent(event any) (string, []byte, error) {

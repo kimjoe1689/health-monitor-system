@@ -1,4 +1,4 @@
-module github.com/kimjoe1689/bylwapp/server
+module github.com/kimjoe1689/health-monitor-system/server
 
 go 1.27.4
 

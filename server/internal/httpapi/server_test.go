@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kimjoe1689/bylwapp/server/internal/migrate"
-	"github.com/kimjoe1689/bylwapp/server/internal/store"
-	"github.com/kimjoe1689/bylwapp/server/schema"
+	"github.com/kimjoe1689/health-monitor-system/server/internal/migrate"
+	"github.com/kimjoe1689/health-monitor-system/server/internal/store"
+	"github.com/kimjoe1689/health-monitor-system/server/schema"
 	"golang.org/x/crypto/bcrypt"
 )
 

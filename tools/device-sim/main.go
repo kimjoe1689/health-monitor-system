@@ -7,7 +7,7 @@ import (
 	"os"
 	"time"
 
-	"github.com/kimjoe1689/bylwapp/server/devicesim"
+	"github.com/kimjoe1689/health-monitor-system/server/devicesim"
 )
 
 func main() {

@@ -11,10 +11,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/kimjoe1689/bylwapp/server/internal/config"
-	"github.com/kimjoe1689/bylwapp/server/internal/httpapi"
-	"github.com/kimjoe1689/bylwapp/server/internal/migrate"
-	"github.com/kimjoe1689/bylwapp/server/internal/store"
+	"github.com/kimjoe1689/health-monitor-system/server/internal/config"
+	"github.com/kimjoe1689/health-monitor-system/server/internal/httpapi"
+	"github.com/kimjoe1689/health-monitor-system/server/internal/migrate"
+	"github.com/kimjoe1689/health-monitor-system/server/internal/store"
 	"golang.org/x/crypto/bcrypt"
 )
 
