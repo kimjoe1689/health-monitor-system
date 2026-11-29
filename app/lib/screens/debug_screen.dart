@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:bylwapp/ble/ble_client.dart';
+import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/settings/settings_store.dart';
 
 class DebugScreen extends StatefulWidget {
@@ -49,38 +50,41 @@ class _DebugScreenState extends State<DebugScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final prefs = widget.prefs;
     return Scaffold(
-      appBar: AppBar(title: const Text('蓝牙调试')),
+      appBar: AppBar(title: Text(l.settingsBleDebug)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('这里显示每个特征的原始收发字节。release 包同时写 logcat，过滤标签 BYLW。'),
+          Text(l.debugIntro),
           if (prefs != null) ...[
             TextField(
               controller: _id,
-              decoration: const InputDecoration(labelText: '采集端 ID'),
+              textDirection: TextDirection.ltr,
+              decoration: InputDecoration(labelText: l.debugCollectorId),
               onChanged: (value) => prefs.collectorId = value,
             ),
             TextField(
               controller: _token,
-              decoration: const InputDecoration(labelText: '设备令牌'),
+              textDirection: TextDirection.ltr,
+              decoration: InputDecoration(labelText: l.debugDeviceToken),
               onChanged: (value) => prefs.deviceToken = value,
             ),
             SwitchListTile(
-              title: const Text('模拟断网'),
+              title: Text(l.debugFaultNetwork),
               value: prefs.faultNetworkDown,
               onChanged: (value) =>
                   setState(() => prefs.faultNetworkDown = value),
             ),
             SwitchListTile(
-              title: const Text('模拟提交后超时'),
+              title: Text(l.debugFaultTimeout),
               value: prefs.faultTimeoutAfterCommit,
               onChanged: (value) =>
                   setState(() => prefs.faultTimeoutAfterCommit = value),
             ),
             SwitchListTile(
-              title: const Text('模拟时钟异常'),
+              title: Text(l.debugFaultClock),
               value: prefs.faultClockSkew,
               onChanged: (value) =>
                   setState(() => prefs.faultClockSkew = value),

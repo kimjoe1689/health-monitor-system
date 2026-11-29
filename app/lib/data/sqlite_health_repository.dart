@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import 'package:bylwapp/data/health_repository.dart';
+import 'package:bylwapp/data/sqlite_tuning.dart';
 import 'package:bylwapp/models/health_record.dart';
 
 class SqliteHealthRepository implements HealthRepository {
@@ -19,9 +20,7 @@ class SqliteHealthRepository implements HealthRepository {
     final db = await openDatabase(
       path,
       version: 1,
-      onConfigure: (db) async {
-        await db.execute('PRAGMA foreign_keys = ON');
-      },
+      onConfigure: configureDatabase,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE devices (
@@ -60,31 +59,29 @@ class SqliteHealthRepository implements HealthRepository {
       JOIN devices d ON d.address = m.device_address
       WHERE d.kind = 'ring' AND m.values_json LIKE '%"stream":"history"%'
     ''');
-    var changed = 0;
-    for (final row in rows) {
-      final stored = DateTime.parse(row['recorded_at'] as String).toUtc();
-      final fixed = DateTime(
-        stored.year,
-        stored.month,
-        stored.day,
-        stored.hour,
-        stored.minute,
-        stored.second,
-        stored.millisecond,
-        stored.microsecond,
-      ).toUtc();
-      if (fixed == stored) continue;
-      try {
-        await _db.update(
-          'measurements',
-          {'recorded_at': fixed.toIso8601String()},
-          where: 'id = ?',
-          whereArgs: [row['id']],
+    return _db.transaction((txn) async {
+      var changed = 0;
+      for (final row in rows) {
+        final stored = DateTime.parse(row['recorded_at'] as String).toUtc();
+        final fixed = DateTime(
+          stored.year,
+          stored.month,
+          stored.day,
+          stored.hour,
+          stored.minute,
+          stored.second,
+          stored.millisecond,
+          stored.microsecond,
+        ).toUtc();
+        if (fixed == stored) continue;
+        // OR IGNORE: a row already at the corrected time keeps its place.
+        changed += await txn.rawUpdate(
+          'UPDATE OR IGNORE measurements SET recorded_at = ? WHERE id = ?',
+          [fixed.toIso8601String(), row['id']],
         );
-        changed++;
-      } catch (_) {}
-    }
-    return changed;
+      }
+      return changed;
+    });
   }
 
   @override
@@ -103,24 +100,28 @@ class SqliteHealthRepository implements HealthRepository {
     String deviceAddress,
     HealthMeasurement measurement,
   ) async {
-    await _db.rawInsert(
-      '''
-      INSERT OR IGNORE INTO measurements
-        (device_address, type, unit, recorded_at, values_json, synced, created_at)
-      VALUES (?, ?, ?, ?, ?, 0, ?)
-      ''',
-      [
-        deviceAddress,
-        measurement.type,
-        measurement.unit,
-        measurement.recordedAt.toUtc().toIso8601String(),
-        jsonEncode(measurement.values),
-        DateTime.now().toUtc().toIso8601String(),
-      ],
-    );
-    final changed =
-        Sqflite.firstIntValue(await _db.rawQuery('SELECT changes()')) ?? 0;
-    return changed > 0;
+    // changes() is per connection; the transaction keeps another writer's
+    // statement from landing between the insert and the count.
+    return _db.transaction((txn) async {
+      await txn.rawInsert(
+        '''
+        INSERT OR IGNORE INTO measurements
+          (device_address, type, unit, recorded_at, values_json, synced, created_at)
+        VALUES (?, ?, ?, ?, ?, 0, ?)
+        ''',
+        [
+          deviceAddress,
+          measurement.type,
+          measurement.unit,
+          measurement.recordedAt.toUtc().toIso8601String(),
+          jsonEncode(measurement.values),
+          DateTime.now().toUtc().toIso8601String(),
+        ],
+      );
+      final changed =
+          Sqflite.firstIntValue(await txn.rawQuery('SELECT changes()')) ?? 0;
+      return changed > 0;
+    });
   }
 
   @override

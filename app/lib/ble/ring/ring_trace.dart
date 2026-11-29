@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import 'package:bylwapp/ble/ring/ring_parser.dart';
+import 'package:bylwapp/data/sqlite_tuning.dart';
 
 class RingPacketLog {
   const RingPacketLog({
@@ -91,6 +92,7 @@ class RingTraceStore {
     final db = await openDatabase(
       path,
       version: 1,
+      onConfigure: configureDatabase,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE ring_trace (

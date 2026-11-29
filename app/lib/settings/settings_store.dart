@@ -41,6 +41,11 @@ abstract class SettingsStore {
   Future<bool> getGestureMark();
 
   Future<void> setGestureMark(bool enabled);
+
+  /// App language such as `zh-CN` or `ar`. Empty follows the system.
+  Future<String> getLocaleCode();
+
+  Future<void> setLocaleCode(String code);
 }
 
 class MemorySettingsStore implements SettingsStore {
@@ -60,6 +65,7 @@ class MemorySettingsStore implements SettingsStore {
   bool exploreEvents = true;
   String heartSchedule = 'interval';
   bool gestureMark = false;
+  String localeCode = '';
 
   @override
   Future<String> getServerBaseUrl() async => url;
@@ -138,6 +144,14 @@ class MemorySettingsStore implements SettingsStore {
   Future<void> setGestureMark(bool enabled) async {
     gestureMark = enabled;
   }
+
+  @override
+  Future<String> getLocaleCode() async => localeCode;
+
+  @override
+  Future<void> setLocaleCode(String code) async {
+    localeCode = code;
+  }
 }
 
 class SharedPreferencesSettingsStore implements SettingsStore {
@@ -153,6 +167,7 @@ class SharedPreferencesSettingsStore implements SettingsStore {
   static const exploreKey = 'explore_events';
   static const heartScheduleKey = 'heart_schedule';
   static const gestureMarkKey = 'gesture_mark';
+  static const localeKey = 'app_locale';
   final SharedPreferences _prefs;
 
   static Future<SharedPreferencesSettingsStore> open() async {
@@ -248,6 +263,14 @@ class SharedPreferencesSettingsStore implements SettingsStore {
   @override
   Future<void> setGestureMark(bool enabled) async {
     await _prefs.setBool(gestureMarkKey, enabled);
+  }
+
+  @override
+  Future<String> getLocaleCode() async => _prefs.getString(localeKey) ?? '';
+
+  @override
+  Future<void> setLocaleCode(String code) async {
+    await _prefs.setString(localeKey, code);
   }
 }
 

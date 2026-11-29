@@ -8,6 +8,8 @@ import 'package:bylwapp/ble/device_manager.dart';
 import 'package:bylwapp/ble/ring/ring_actions.dart';
 import 'package:bylwapp/ble/ring/ring_parser.dart';
 import 'package:bylwapp/ble/ring/ring_trace.dart';
+import 'package:bylwapp/l10n/l10n.dart';
+import 'package:bylwapp/models/health_record.dart';
 import 'package:bylwapp/settings/settings_store.dart';
 import 'package:bylwapp/ui/ring_explore_page.dart';
 import 'package:bylwapp/journal/journal_store.dart';
@@ -51,7 +53,7 @@ class RingPreviewData {
   final List<RingNotice> notices;
   final bool measuring;
 
-  static final sample = RingPreviewData(
+  static RingPreviewData get sample => RingPreviewData(
     name: 'R12_0607',
     connected: true,
     battery: 78,
@@ -71,7 +73,7 @@ class RingPreviewData {
       RingNotice(
         at: DateTime.utc(2026, 11, 28, 6, 18),
         hex: '03 4e 01',
-        label: '电量 78%',
+        label: appStrings.ringBattery(78),
       ),
       RingNotice(
         at: DateTime.utc(2026, 11, 28, 6, 12),
@@ -310,11 +312,16 @@ class _RingControlPageState extends State<RingControlPage> {
   bool get _connected {
     final preview = widget.preview;
     if (preview != null) return preview.connected;
-    return widget.devices?.phaseLabel('ring') == '已连接';
+    final devices = widget.devices;
+    return devices != null &&
+        devices.device != null &&
+        devices.tracksKind('ring') &&
+        devices.phase == BleLinkPhase.connected;
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final preview = widget.preview;
     final scheme = Theme.of(context).colorScheme;
     final hr = preview?.heartRate ?? _live('heart_rate', 'bpm');
@@ -335,7 +342,7 @@ class _RingControlPageState extends State<RingControlPage> {
     final temperature = _temperatureC ?? _journalTemp;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('戒指'),
+        title: Text(l.deviceRing),
         backgroundColor: scheme.surface,
         surfaceTintColor: scheme.surface,
         scrolledUnderElevation: 0,
@@ -358,7 +365,7 @@ class _RingControlPageState extends State<RingControlPage> {
             children: [
               Expanded(
                 child: _LiveCard(
-                  label: '心率',
+                  label: l.typeHeartRate,
                   value: hr,
                   unit: 'bpm',
                   icon: Icons.favorite,
@@ -371,7 +378,7 @@ class _RingControlPageState extends State<RingControlPage> {
               const SizedBox(width: 8),
               Expanded(
                 child: _LiveCard(
-                  label: '血氧',
+                  label: l.typeSpo2,
                   value: spo2,
                   unit: '%',
                   icon: Icons.water_drop_outlined,
@@ -381,7 +388,7 @@ class _RingControlPageState extends State<RingControlPage> {
               const SizedBox(width: 8),
               Expanded(
                 child: _LiveCard(
-                  label: 'HRV',
+                  label: l.typeHrv,
                   value: hrv,
                   unit: 'ms',
                   icon: Icons.monitor_heart_outlined,
@@ -402,7 +409,7 @@ class _RingControlPageState extends State<RingControlPage> {
             ),
           ],
           const SizedBox(height: 16),
-          Text('今天', style: Theme.of(context).textTheme.titleMedium),
+          Text(l.commonToday, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           _TodayCard(
             steps: steps,
@@ -414,10 +421,13 @@ class _RingControlPageState extends State<RingControlPage> {
             color: scheme.primary,
           ),
           const SizedBox(height: 16),
-          Text('自动测量', style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            l.ringAutoMeasure,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: 8),
           _AutoCard(
-            title: '心率',
+            title: l.typeHeartRate,
             enabled: _hrAuto,
             unsupported: _hrUnsupported,
             minutes: _hrEvery,
@@ -427,7 +437,7 @@ class _RingControlPageState extends State<RingControlPage> {
             onSave: () => _writeAuto('heart_rate', _hrAuto, _hrEvery),
           ),
           _AutoCard(
-            title: '血氧',
+            title: l.typeSpo2,
             enabled: _spo2Auto,
             unsupported: _spo2Unsupported,
             minutes: _spo2Every,
@@ -437,7 +447,7 @@ class _RingControlPageState extends State<RingControlPage> {
             onSave: () => _writeAuto('spo2', _spo2Auto, _spo2Every),
           ),
           _AutoCard(
-            title: '压力',
+            title: l.typeStress,
             enabled: _stressAuto,
             unsupported: _stressUnsupported,
             minutes: _stressEvery,
@@ -447,7 +457,7 @@ class _RingControlPageState extends State<RingControlPage> {
             onSave: () => _writeAuto('stress', _stressAuto, _stressEvery),
           ),
           const SizedBox(height: 8),
-          Text('采集', style: Theme.of(context).textTheme.titleMedium),
+          Text(l.ringCollect, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           Card(
             child: Padding(
@@ -457,8 +467,8 @@ class _RingControlPageState extends State<RingControlPage> {
                 children: [
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('事件探索'),
-                    subtitle: const Text('记下每一个收发包。主动上报和未知包会上传。'),
+                    title: Text(l.exploreTitle),
+                    subtitle: Text(l.ringExploreHint),
                     value: _explore,
                     onChanged: (value) async {
                       setState(() => _explore = value);
@@ -467,7 +477,7 @@ class _RingControlPageState extends State<RingControlPage> {
                     },
                   ),
                   Align(
-                    alignment: Alignment.centerLeft,
+                    alignment: AlignmentDirectional.centerStart,
                     child: TextButton(
                       onPressed: widget.traces == null
                           ? null
@@ -479,23 +489,23 @@ class _RingControlPageState extends State<RingControlPage> {
                                 ),
                               );
                             },
-                      child: const Text('查看并导出'),
+                      child: Text(l.ringViewExport),
                     ),
                   ),
-                  const Text('实时心率'),
+                  Text(l.ringLiveHeart),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
                     children: [
                       ChoiceChip(
                         showCheckmark: false,
-                        label: const Text('连续'),
+                        label: Text(l.ringContinuous),
                         selected: !_intervalHr,
                         onSelected: (_) => _setHeartSchedule(false),
                       ),
                       ChoiceChip(
                         showCheckmark: false,
-                        label: const Text('每5分钟测30秒'),
+                        label: Text(l.ringInterval),
                         selected: _intervalHr,
                         onSelected: (_) => _setHeartSchedule(true),
                       ),
@@ -503,7 +513,7 @@ class _RingControlPageState extends State<RingControlPage> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '打开本页时会一直测。固件大约 30 秒会停，应用会重新开始。',
+                    l.ringLiveHint,
                     style: TextStyle(
                       fontSize: 12,
                       color: scheme.onSurfaceVariant,
@@ -511,8 +521,8 @@ class _RingControlPageState extends State<RingControlPage> {
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('挥手打标记'),
-                    subtitle: const Text('保持手势模式，每次挥手记一条，不做其他动作。'),
+                    title: Text(l.ringGestureMark),
+                    subtitle: Text(l.ringGestureMarkHint),
                     value: _gestureMark,
                     onChanged: (value) async {
                       setState(() => _gestureMark = value);
@@ -525,7 +535,7 @@ class _RingControlPageState extends State<RingControlPage> {
             ),
           ),
           const SizedBox(height: 16),
-          Text('工具', style: Theme.of(context).textTheme.titleMedium),
+          Text(l.ringTools, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           Wrap(
             spacing: 12,
@@ -533,51 +543,60 @@ class _RingControlPageState extends State<RingControlPage> {
             children: [
               _Tool(
                 icon: Icons.wifi_tethering,
-                label: '找戒指',
+                label: l.ringFind,
                 onTap: () => _act(RingAction.find),
               ),
               _Tool(
                 icon: Icons.schedule,
-                label: '同步时间',
+                label: l.ringSyncTime,
                 onTap: () => _act(RingAction.syncTime),
               ),
               _Tool(
                 icon: Icons.sync,
-                label: '立即同步',
+                label: l.ringSyncNow,
                 onTap: () => _act(RingAction.syncHistory),
               ),
               _Tool(
                 icon: Icons.battery_charging_full,
-                label: '读取电量',
+                label: l.ringReadBattery,
                 onTap: () => _act(RingAction.battery),
               ),
               _Tool(
                 icon: Icons.waving_hand_outlined,
-                label: '测试手势',
+                label: l.ringTestGesture,
                 onTap: _testGesture,
               ),
             ],
           ),
           if (_gestureLog.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(_gestureLeft == null ? '手势测试结束' : '请挥手 $_gestureLeft 秒'),
+            Text(
+              _gestureLeft == null
+                  ? l.ringGestureDone
+                  : l.ringGestureLeft(_gestureLeft!),
+            ),
             for (final line in _gestureLog.take(8))
               Text(line, style: const TextStyle(fontSize: 12)),
           ],
           const SizedBox(height: 16),
           Row(
             children: [
-              Text('戒指事件', style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                l.ringEvents,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               const Spacer(),
               TextButton(
                 onPressed: () => setState(() => _showHex = !_showHex),
-                child: Text(_showHex ? '隐藏开发者信息' : '开发者信息'),
+                child: Text(
+                  _showHex ? l.ringHideDeveloper : l.ringShowDeveloper,
+                ),
               ),
             ],
           ),
           if (_visibleNotices.isEmpty)
             Text(
-              '还没有戒指主动发来的通知。',
+              l.ringNoNotices,
               style: TextStyle(color: scheme.onSurfaceVariant),
             )
           else
@@ -588,7 +607,7 @@ class _RingControlPageState extends State<RingControlPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${_shanghai(notice.at)}  ${notice.count > 1 ? '${notice.label} ×${notice.count}' : notice.label}',
+                      '${_shanghai(context, notice.at)}  ${notice.count > 1 ? '${notice.label} ×${notice.count}' : notice.label}',
                       style: const TextStyle(fontSize: 13),
                     ),
                     if (_showHex && notice.hex.isNotEmpty)
@@ -611,7 +630,7 @@ class _RingControlPageState extends State<RingControlPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '危险操作',
+                    l.ringDanger,
                     style: TextStyle(
                       color: scheme.error,
                       fontWeight: FontWeight.w700,
@@ -624,19 +643,19 @@ class _RingControlPageState extends State<RingControlPage> {
                     children: [
                       OutlinedButton(
                         onPressed: () => _confirm(
-                          '重启/关机（0x08）',
-                          '不同固件上，这条指令可能是重启，也可能是关机。',
+                          l.ringPowerOff,
+                          l.ringPowerOffBody,
                           RingAction.powerOff,
                         ),
-                        child: const Text('重启/关机（0x08）'),
+                        child: Text(l.ringPowerOff),
                       ),
                       OutlinedButton(
                         onPressed: () => _confirm(
-                          '恢复出厂',
-                          '戒指里的记录会被清除。',
+                          l.ringFactoryReset,
+                          l.ringFactoryResetBody,
                           RingAction.factoryReset,
                         ),
-                        child: const Text('恢复出厂'),
+                        child: Text(l.ringFactoryReset),
                       ),
                     ],
                   ),
@@ -660,7 +679,7 @@ class _RingControlPageState extends State<RingControlPage> {
       _gestureLeft = 30;
       _gestureLog
         ..clear()
-        ..add('已发送 02 04、02 05。请在 30 秒内挥手。');
+        ..add(context.l10n.ringGestureSent);
     });
     await _gestureSub?.cancel();
     _gestureSub = ble.gestureRx.listen((line) {
@@ -701,7 +720,7 @@ class _RingControlPageState extends State<RingControlPage> {
     if (!mounted) return;
     setState(() {
       _gestureLeft = null;
-      _gestureLog.insert(0, '已发送关闭手势 02 06。');
+      _gestureLog.insert(0, context.l10n.ringGestureOffSent);
     });
   }
 
@@ -732,7 +751,7 @@ class _RingControlPageState extends State<RingControlPage> {
     if (action.id == 'live-stop' && result.supported) {
       setState(() => _measuring = false);
     }
-    _toast(result.supported ? result.message : '不支持');
+    _toast(result.supported ? result.message : context.l10n.ringUnsupported);
   }
 
   Future<void> _readAuto(String metric) async {
@@ -763,7 +782,11 @@ class _RingControlPageState extends State<RingControlPage> {
         }
       }
     });
-    _toast(result.supported ? '已读取$metric' : '不支持');
+    _toast(
+      result.supported
+          ? context.l10n.ringReadMetric(measurementLabel(metric))
+          : context.l10n.ringUnsupported,
+    );
   }
 
   Future<void> _writeAuto(String metric, bool? enabled, int minutes) async {
@@ -781,10 +804,11 @@ class _RingControlPageState extends State<RingControlPage> {
         if (metric == 'stress') _stressUnsupported = true;
       });
     }
-    _toast(result.supported ? result.message : '不支持');
+    _toast(result.supported ? result.message : context.l10n.ringUnsupported);
   }
 
   Future<void> _confirm(String title, String body, RingAction action) async {
+    final l = context.l10n;
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -793,11 +817,11 @@ class _RingControlPageState extends State<RingControlPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('取消'),
+            child: Text(l.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('确认'),
+            child: Text(l.commonConfirm),
           ),
         ],
       ),
@@ -829,6 +853,7 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     return Card(
       child: Padding(
@@ -857,7 +882,7 @@ class _Hero extends StatelessWidget {
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   Text(
-                    _seriesLabel(name),
+                    _seriesLabel(l, name),
                     style: TextStyle(
                       color: scheme.onSurfaceVariant,
                       fontSize: 12,
@@ -865,7 +890,7 @@ class _Hero extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   _Pill(
-                    text: connected ? '已连接' : '未连接',
+                    text: connected ? l.phaseConnected : l.phaseNotConnected,
                     color: connected
                         ? scheme.primaryContainer
                         : scheme.surfaceContainerHighest,
@@ -874,7 +899,7 @@ class _Hero extends StatelessWidget {
                   Row(
                     children: [
                       Text(
-                        battery == null ? '电量 --' : '电量 $battery%',
+                        l.ringBattery(battery ?? '--'),
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       if (charging) ...[
@@ -885,7 +910,9 @@ class _Hero extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    lastSync == null ? '尚未同步' : '上次同步 ${_shanghai(lastSync!)}',
+                    lastSync == null
+                        ? l.ringNotSynced
+                        : l.ringLastSync(_shanghai(context, lastSync!)),
                     style: TextStyle(
                       color: scheme.onSurfaceVariant,
                       fontSize: 12,
@@ -1056,7 +1083,7 @@ class _LiveCard extends StatelessWidget {
             Text(label, style: const TextStyle(fontSize: 12)),
             FittedBox(
               fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: Text(
                 value == null ? '--' : '$value',
                 style: Theme.of(context).textTheme.headlineSmall,
@@ -1080,22 +1107,23 @@ class _DeviceInfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     String yesNo(bool? value) => switch (value) {
-      true => '支持',
-      false => '不支持',
-      null => '未知',
+      true => l.ringSupported,
+      false => l.ringUnsupported,
+      null => l.ringUnknown,
     };
     final lines = <String>[
-      if (info.model != null) '型号 ${info.model}',
-      if (info.firmware != null) '固件 ${info.firmware}',
-      if (info.hardware != null) '硬件 ${info.hardware}',
-      '体温 ${yesNo(info.temperature)}',
-      '血氧 ${yesNo(info.spo2)}',
-      '压力 ${yesNo(info.stress)}',
-      'HRV ${yesNo(info.hrv)}',
+      if (info.model != null) l.ringModel(info.model!),
+      if (info.firmware != null) l.ringFirmware(info.firmware!),
+      if (info.hardware != null) l.ringHardware(info.hardware!),
+      '${l.typeTemperature} ${yesNo(info.temperature)}',
+      '${l.typeSpo2} ${yesNo(info.spo2)}',
+      '${l.typeStress} ${yesNo(info.stress)}',
+      '${l.typeHrv} ${yesNo(info.hrv)}',
       if (info.screenWidth != null && info.screenHeight != null)
-        '屏幕 ${info.screenWidth}×${info.screenHeight}',
-      if (info.maxPacket != null) '最大包长 ${info.maxPacket} 字节',
+        l.ringScreen(info.screenWidth!, info.screenHeight!),
+      if (info.maxPacket != null) l.ringMaxPacket(info.maxPacket!),
     ];
     return Card(
       child: Padding(
@@ -1103,7 +1131,7 @@ class _DeviceInfoCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('设备信息'),
+            Text(l.ringDeviceInfo),
             const SizedBox(height: 8),
             for (final line in lines)
               Text(line, style: const TextStyle(fontSize: 13)),
@@ -1122,16 +1150,17 @@ class _TemperatureCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final text = celsius != null
         ? '${celsius!.toStringAsFixed(1)} °C'
         : checked
-        ? '该戒指未返回体温'
-        : '正在读取体温';
+        ? l.ringTempMissing
+        : l.ringTempReading;
     return Card(
       child: ListTile(
         leading: Icon(Icons.thermostat, color: scheme.primary),
-        title: const Text('体温'),
+        title: Text(l.typeTemperature),
         subtitle: Text(text),
       ),
     );
@@ -1159,6 +1188,7 @@ class _TodayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final distance = formatRingDistance(distanceMeters);
     final sleep = formatRingSleep(sleepMinutes);
     return Card(
@@ -1168,19 +1198,23 @@ class _TodayCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '步数 ${steps ?? '--'}    热量 ${calories ?? '--'} 千卡    $distance',
+              l.ringTodaySummary(
+                '${steps ?? '--'}',
+                '${calories ?? '--'}',
+                distance,
+              ),
             ),
             const SizedBox(height: 8),
             Text(sleep),
             const SizedBox(height: 12),
-            const Text('今日心率'),
-            _Series(values: heart, color: color, empty: '今天还没有心率'),
+            Text(l.ringTodayHeart),
+            _Series(values: heart, color: color, empty: l.ringNoHeartToday),
             const SizedBox(height: 8),
-            const Text('压力'),
+            Text(l.typeStress),
             _Series(
               values: stress,
               color: color.withValues(alpha: 0.7),
-              empty: '今天还没有压力记录',
+              empty: l.ringNoStressToday,
             ),
           ],
         ),
@@ -1240,6 +1274,7 @@ class _AutoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: Padding(
@@ -1251,7 +1286,7 @@ class _AutoCard extends StatelessWidget {
               children: [
                 Expanded(child: Text(title)),
                 if (unsupported)
-                  const Text('不支持')
+                  Text(l.ringUnsupported)
                 else
                   Switch(value: enabled ?? false, onChanged: onChanged),
               ],
@@ -1266,13 +1301,13 @@ class _AutoCard extends StatelessWidget {
                       width: 96,
                       child: ChoiceChip(
                         showCheckmark: false,
-                        label: Center(child: Text('$option 分钟')),
+                        label: Center(child: Text(l.commonMinutes(option))),
                         selected: minutes == option,
                         onSelected: (_) => onMinutes(option),
                       ),
                     ),
-                  TextButton(onPressed: onRead, child: const Text('读取')),
-                  TextButton(onPressed: onSave, child: const Text('保存')),
+                  TextButton(onPressed: onRead, child: Text(l.ringReadAction)),
+                  TextButton(onPressed: onSave, child: Text(l.commonSave)),
                 ],
               ),
           ],
@@ -1321,26 +1356,26 @@ class _Pill extends StatelessWidget {
   }
 }
 
-String _seriesLabel(String name) {
+String _seriesLabel(AppLocalizations l, String name) {
   final model = name.split('_').first;
-  if (model.isEmpty) return 'Colmi R 系列';
+  if (model.isEmpty) return l.ringSeriesDefault;
   final temp = RegExp(r'^R0[59]$').hasMatch(model);
-  return temp ? 'Colmi $model · 含体温' : 'Colmi $model';
+  return temp ? l.ringSeriesWithTemp(model) : 'Colmi $model';
 }
 
 int? _asInt(Object? value) => value is num ? value.round() : null;
 
 String formatRingDistance(int? meters) {
   if (meters == null) return '--';
-  if (meters < 1000) return '$meters 米';
+  if (meters < 1000) return appStrings.distanceMeters(meters);
   final km = meters / 1000;
   final text = km >= 10 ? km.toStringAsFixed(0) : km.toStringAsFixed(1);
-  return '$text 公里';
+  return appStrings.distanceKm(text);
 }
 
 String formatRingSleep(int? minutes) {
-  if (minutes == null || minutes <= 0) return '还没有睡眠记录';
-  return '昨夜睡眠 ${minutes ~/ 60} 小时 ${minutes % 60} 分';
+  if (minutes == null || minutes <= 0) return appStrings.ringNoSleep;
+  return appStrings.ringSleepLastNight(minutes ~/ 60, minutes % 60);
 }
 
 DateTime shanghaiDayStart(DateTime now) {
@@ -1352,20 +1387,29 @@ DateTime shanghaiDayStart(DateTime now) {
   ).subtract(const Duration(hours: 8));
 }
 
-String _shanghai(DateTime time) {
+String _shanghai(BuildContext context, DateTime time) {
   final wall = time.toUtc().add(const Duration(hours: 8));
   String two(int value) => value.toString().padLeft(2, '0');
-  return '${wall.month}月${wall.day}日 ${two(wall.hour)}:${two(wall.minute)}';
+  final day = MaterialLocalizations.of(context).formatShortMonthDay(wall);
+  return '$day ${two(wall.hour)}:${two(wall.minute)}';
 }
 
 /// Used by the screenshot harness so the page is themed without a device.
-Widget ringPreviewApp({required bool dark}) {
+/// A null [locale] follows the system language.
+Widget ringPreviewApp({required bool dark, Locale? locale}) {
   return MaterialApp(
     debugShowCheckedModeBanner: false,
     theme: buildBylwTheme(
       brightness: dark ? Brightness.dark : Brightness.light,
       elder: false,
     ),
-    home: RingControlPage(preview: RingPreviewData.sample),
+    locale: locale,
+    supportedLocales: appLocales,
+    localizationsDelegates: appLocalizationsDelegates,
+    localeListResolutionCallback: (preferred, _) => resolveAppLocale(preferred),
+    builder: localizedAppBuilder,
+    home: Builder(
+      builder: (context) => RingControlPage(preview: RingPreviewData.sample),
+    ),
   );
 }

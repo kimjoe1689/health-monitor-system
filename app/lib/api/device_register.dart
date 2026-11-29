@@ -32,7 +32,7 @@ Future<DevicePairing> registerDevice({
         decoded['device_id'] is! String) {
       final message = decoded is Map && decoded['error'] is String
           ? decoded['error'] as String
-          : '注册失败';
+          : 'register failed';
       throw PairingException(message, statusCode: response.statusCode);
     }
     return DevicePairing(

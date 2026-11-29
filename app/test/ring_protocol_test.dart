@@ -1,3 +1,5 @@
+import 'dart:ui' show Locale;
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:bylwapp/ble/persist_gate.dart';
@@ -5,11 +7,15 @@ import 'package:bylwapp/ble/ring/ring_packet.dart';
 import 'package:bylwapp/ble/ring/ring_parser.dart';
 import 'package:bylwapp/ble/ring/ring_sync.dart';
 import 'package:bylwapp/ble/ring/ring_trace.dart';
+import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/ui/ring_control_page.dart';
 
 void main() {
   final today = DateTime.utc(2026, 11, 27);
   final now = DateTime.utc(2026, 11, 27, 12);
+
+  setUp(() => useAppStrings(const Locale('zh')));
+  tearDown(() => useAppStrings(fallbackLocale));
 
   test('checksums a 16-byte command and rejects a bad trailer', () {
     final battery = RingPacket.build(const [RingPacket.cmdBattery]);
@@ -122,7 +128,7 @@ void main() {
       0,
       71,
     ]);
-    final morning = DateTime.utc(2026, 11, 27, 0, 5);
+    final morning = ringWallClock(2026, 11, 27, 0, 5);
     final parsed = parseRingPacket(packet, today: today, now: morning);
     expect(parsed.measurements.map((item) => item.values['bpm']).toList(), [
       70,

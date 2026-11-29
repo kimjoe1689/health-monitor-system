@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:sqflite/sqflite.dart';
 
 import 'package:bylwapp/ble/ring/ring_trace.dart';
+import 'package:bylwapp/l10n/l10n.dart';
 
 class RingExplorePage extends StatefulWidget {
   const RingExplorePage({super.key, required this.traces});
@@ -31,35 +32,37 @@ class _RingExplorePageState extends State<RingExplorePage> {
   }
 
   Future<void> _export(String kind) async {
+    final subject = context.l10n.exploreShareSubject(kind);
     final rows = await widget.traces.recent();
     final text = kind == 'csv' ? ringTracesToCsv(rows) : ringTracesToJson(rows);
     final file = File(
       p.join(p.dirname(await getDatabasesPath()), 'ring-events.$kind'),
     );
     await file.writeAsString(text);
-    await Share.shareXFiles([XFile(file.path)], subject: '戒指事件 $kind');
+    await Share.shareXFiles([XFile(file.path)], subject: subject);
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('事件探索'),
+        title: Text(l.exploreTitle),
         actions: [
           IconButton(
             onPressed: () => _export('json'),
             icon: const Icon(Icons.data_object),
-            tooltip: '导出 JSON',
+            tooltip: l.exploreExport('JSON'),
           ),
           IconButton(
             onPressed: () => _export('csv'),
             icon: const Icon(Icons.table_chart_outlined),
-            tooltip: '导出 CSV',
+            tooltip: l.exploreExport('CSV'),
           ),
         ],
       ),
       body: _groups.isEmpty
-          ? const Center(child: Text('还没有记下任何收发包。'))
+          ? Center(child: Text(l.exploreEmpty))
           : ListView.separated(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
               itemCount: _groups.length,
@@ -72,7 +75,9 @@ class _RingExplorePageState extends State<RingExplorePage> {
                     group.sub?.toRadixString(16).padLeft(2, '0') ?? '--';
                 return Card(
                   child: ListTile(
-                    title: Text('0x$cmd / 0x$sub    ${group.count} 次'),
+                    title: Text(
+                      '0x$cmd / 0x$sub    ${l.exploreCount(group.count)}',
+                    ),
                     subtitle: Text(
                       '${group.label}\n${group.sampleHex}\n${_when(group.first)} → ${_when(group.last)}',
                     ),

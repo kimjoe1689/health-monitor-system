@@ -14,6 +14,7 @@ import 'package:bylwapp/ble/device_manager.dart';
 import 'package:bylwapp/ble/driver_registry.dart';
 import 'package:bylwapp/data/health_repository.dart';
 import 'package:bylwapp/journal/canonical_event.dart';
+import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/models/health_record.dart';
 import 'package:bylwapp/screens/debug_screen.dart';
 import 'package:bylwapp/screens/device_detail_screen.dart';
@@ -65,6 +66,10 @@ class _AppShellState extends State<AppShell> {
   Timer? _syncSoon;
   bool _reconnected = false;
 
+  /// BLE callbacks can outlive this state; they must not touch [_devices]
+  /// after it is disposed.
+  bool _disposed = false;
+
   @override
   void initState() {
     super.initState();
@@ -95,7 +100,7 @@ class _AppShellState extends State<AppShell> {
   }
 
   Future<void> _keepTrace(RingPacketLog log) async {
-    if (!await widget.settings.getExploreEvents()) return;
+    if (_disposed || !await widget.settings.getExploreEvents()) return;
     await widget.traces?.insert(log);
     if (log.direction != 'rx') return;
     if (log.solicited && !log.unknown) return;
@@ -212,6 +217,8 @@ class _AppShellState extends State<AppShell> {
 
   @override
   void dispose() {
+    _disposed = true;
+    widget.ble.onRingPacket = null;
     _syncSoon?.cancel();
     _syncTimer?.cancel();
     _ringSnapshots?.cancel();
@@ -239,6 +246,7 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final pages = [
       HomeDashboard(
         records: _visible,
@@ -263,7 +271,7 @@ class _AppShellState extends State<AppShell> {
         onConnected: _rememberRing,
       ),
       widget.study == null
-          ? const _NeedStudy(text: '提醒需要本地日志。从正常启动进入后即可使用。')
+          ? _NeedStudy(text: l.remindersNeedJournal)
           : ReminderScreen(study: widget.study!, embedded: true),
       ResearchPage(study: widget.study),
       SettingsScreen(
@@ -289,31 +297,31 @@ class _AppShellState extends State<AppShell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (value) => setState(() => _index = value),
-        destinations: const [
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: '首页',
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home),
+            label: l.navHome,
           ),
           NavigationDestination(
-            icon: Icon(Icons.bluetooth_outlined),
-            selectedIcon: Icon(Icons.bluetooth),
-            label: '设备',
+            icon: const Icon(Icons.bluetooth_outlined),
+            selectedIcon: const Icon(Icons.bluetooth),
+            label: l.navDevices,
           ),
           NavigationDestination(
-            icon: Icon(Icons.medication_outlined),
-            selectedIcon: Icon(Icons.medication),
-            label: '提醒',
+            icon: const Icon(Icons.medication_outlined),
+            selectedIcon: const Icon(Icons.medication),
+            label: l.navReminders,
           ),
           NavigationDestination(
-            icon: Icon(Icons.science_outlined),
-            selectedIcon: Icon(Icons.science),
-            label: '研究',
+            icon: const Icon(Icons.science_outlined),
+            selectedIcon: const Icon(Icons.science),
+            label: l.navResearch,
           ),
           NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: '我的',
+            icon: const Icon(Icons.person_outline),
+            selectedIcon: const Icon(Icons.person),
+            label: l.navMe,
           ),
         ],
       ),
@@ -351,6 +359,7 @@ class _AppShellState extends State<AppShell> {
   }
 
   Future<void> _onReading(HealthMeasurement measurement, BleScanHit hit) async {
+    if (_disposed) return;
     final kind = driverById(hit.driverId)?.kind ?? measurement.type;
     final quiet =
         measurement.type == 'raw_event' || measurement.type == 'gesture';

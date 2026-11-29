@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import 'package:bylwapp/data/sqlite_tuning.dart';
 import 'package:bylwapp/journal/canonical_event.dart';
 
 class JournalRecord {
@@ -36,6 +37,7 @@ class JournalStore {
     final db = await openDatabase(
       path,
       version: 1,
+      onConfigure: configureDatabase,
       onCreate: (db, version) async {
         await db.execute('''
           CREATE TABLE journal (
@@ -60,24 +62,26 @@ class JournalStore {
   Future<bool> append(CanonicalEvent event) async {
     final body = event.canonicalJson;
     final hash = event.payloadHash;
-    await _db.rawInsert(
-      '''
-      INSERT OR IGNORE INTO journal
-        (event_id, canonical_json, payload_hash, sync_state, attempts, last_error, created_at)
-      VALUES (?, ?, ?, 'pending', 0, '', ?)
-      ''',
-      [event.eventId, body, hash, DateTime.now().toUtc().toIso8601String()],
-    );
-    final rows = await _db.query(
-      'journal',
-      where: 'event_id = ?',
-      whereArgs: [event.eventId],
-    );
-    if (rows.isEmpty) {
-      return false;
-    }
-    return rows.single['payload_hash'] == hash &&
-        rows.single['canonical_json'] == body;
+    return _db.transaction((txn) async {
+      await txn.rawInsert(
+        '''
+        INSERT OR IGNORE INTO journal
+          (event_id, canonical_json, payload_hash, sync_state, attempts, last_error, created_at)
+        VALUES (?, ?, ?, 'pending', 0, '', ?)
+        ''',
+        [event.eventId, body, hash, DateTime.now().toUtc().toIso8601String()],
+      );
+      final rows = await txn.query(
+        'journal',
+        where: 'event_id = ?',
+        whereArgs: [event.eventId],
+      );
+      if (rows.isEmpty) {
+        return false;
+      }
+      return rows.single['payload_hash'] == hash &&
+          rows.single['canonical_json'] == body;
+    });
   }
 
   /// Rewrites the stored event, keeping [event.eventId].

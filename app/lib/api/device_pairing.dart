@@ -45,7 +45,7 @@ Future<DevicePairing> redeemPairingCode({
         decoded['device_id'] is! String) {
       final message = decoded is Map && decoded['error'] is String
           ? decoded['error'] as String
-          : '配对失败';
+          : 'pairing failed';
       throw PairingException(message, statusCode: response.statusCode);
     }
     return DevicePairing(

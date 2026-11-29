@@ -9,7 +9,9 @@ void main() {
   ) async {
     await tester.binding.setSurfaceSize(const Size(412, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(ringPreviewApp(dark: false));
+    await tester.pumpWidget(
+      ringPreviewApp(dark: false, locale: const Locale('zh')),
+    );
     await tester.pump();
     expect(find.text('R12_0607'), findsOneWidget);
     expect(find.text('Colmi R12'), findsOneWidget);

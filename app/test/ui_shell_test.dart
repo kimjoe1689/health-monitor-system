@@ -5,6 +5,7 @@ import 'package:bylwapp/app.dart';
 import 'package:bylwapp/ble/ble_client.dart';
 import 'package:bylwapp/ble/device_manager.dart';
 import 'package:bylwapp/data/memory_health_repository.dart';
+import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/models/health_record.dart';
 import 'package:bylwapp/settings/settings_store.dart';
 
@@ -20,6 +21,7 @@ void main() {
         settings: MemorySettingsStore(),
         ble: FakeBleClient(),
         prefs: CollectorPrefs(),
+        locale: LocaleController(const Locale('zh')),
       ),
     );
     await tester.pumpAndSettle();
@@ -74,6 +76,7 @@ void main() {
         ble: FakeBleClient(),
         prefs: CollectorPrefs(),
         devices: devices,
+        locale: LocaleController(const Locale('zh')),
       ),
     );
     await tester.pump();
@@ -107,6 +110,7 @@ void main() {
         settings: MemorySettingsStore(),
         ble: FakeBleClient(),
         prefs: prefs,
+        locale: LocaleController(const Locale('zh')),
       ),
     );
     await tester.pump();

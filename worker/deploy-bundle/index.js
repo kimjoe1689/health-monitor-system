@@ -1,7 +1,7 @@
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
-// ../../../workspace/worker/node_modules/hono/dist/http-exception.js
+// node_modules/hono/dist/http-exception.js
 var HTTPException = class extends Error {
   static {
     __name(this, "HTTPException");
@@ -32,15 +32,15 @@ var HTTPException = class extends Error {
   }
 };
 
-// ../../../workspace/worker/node_modules/hono/dist/request/constants.js
+// node_modules/hono/dist/request/constants.js
 var GET_MATCH_RESULT = /* @__PURE__ */ Symbol();
 
-// ../../../workspace/worker/node_modules/hono/dist/utils/buffer.js
+// node_modules/hono/dist/utils/buffer.js
 var bufferToFormData = /* @__PURE__ */ __name((arrayBuffer, contentType) => {
   return new Response(arrayBuffer, { headers: { "Content-Type": contentType.replace(/^[^;]+/, (mediaType) => mediaType.toLowerCase()) } }).formData();
 }, "bufferToFormData");
 
-// ../../../workspace/worker/node_modules/hono/dist/utils/body.js
+// node_modules/hono/dist/utils/body.js
 var MAX_NESTED_OBJECTS = 1e4;
 var isRawRequest = /* @__PURE__ */ __name((request) => "headers" in request, "isRawRequest");
 var parseBody = /* @__PURE__ */ __name(async (request, options = /* @__PURE__ */ Object.create(null)) => {
@@ -106,7 +106,7 @@ var throwNestingLimitExceeded = /* @__PURE__ */ __name(() => {
   throw new Error("Nesting limit exceeded");
 }, "throwNestingLimitExceeded");
 
-// ../../../workspace/worker/node_modules/hono/dist/utils/url.js
+// node_modules/hono/dist/utils/url.js
 var splitPath = /* @__PURE__ */ __name((path) => {
   const paths = path.split("/");
   if (paths[0] === "") paths.shift();
@@ -288,7 +288,7 @@ var getQueryParams = /* @__PURE__ */ __name((url, key) => {
 }, "getQueryParams");
 var decodeURIComponent_ = decodeURIComponent;
 
-// ../../../workspace/worker/node_modules/hono/dist/request.js
+// node_modules/hono/dist/request.js
 var HonoRequest = class {
   static {
     __name(this, "HonoRequest");
@@ -561,7 +561,7 @@ var HonoRequest = class {
   }
 };
 
-// ../../../workspace/worker/node_modules/hono/dist/utils/html.js
+// node_modules/hono/dist/utils/html.js
 var HtmlEscapedCallbackPhase = {
   Stringify: 1,
   BeforeStream: 2,
@@ -591,7 +591,7 @@ var resolveCallback = /* @__PURE__ */ __name(async (str2, phase, preserveCallbac
   else return resStr;
 }, "resolveCallback");
 
-// ../../../workspace/worker/node_modules/hono/dist/context.js
+// node_modules/hono/dist/context.js
 var TEXT_PLAIN = "text/plain; charset=UTF-8";
 var setDefaultContentType = /* @__PURE__ */ __name((contentType, headers) => {
   return {
@@ -972,7 +972,7 @@ var Context = class {
   }, "notFound");
 };
 
-// ../../../workspace/worker/node_modules/hono/dist/compose.js
+// node_modules/hono/dist/compose.js
 var compose = /* @__PURE__ */ __name((middleware, onError, onNotFound) => {
   return (context, next) => {
     let index = -1;
@@ -1004,11 +1004,11 @@ var compose = /* @__PURE__ */ __name((middleware, onError, onNotFound) => {
   };
 }, "compose");
 
-// ../../../workspace/worker/node_modules/hono/dist/helper/route/index.js
+// node_modules/hono/dist/helper/route/index.js
 var matchedRoutes = /* @__PURE__ */ __name((c) => c.req[GET_MATCH_RESULT][0].map(([[, route]]) => route), "matchedRoutes");
 var routePath = /* @__PURE__ */ __name((c, index) => matchedRoutes(c).at(index ?? c.req.routeIndex)?.path ?? "", "routePath");
 
-// ../../../workspace/worker/node_modules/hono/dist/router.js
+// node_modules/hono/dist/router.js
 var METHODS = [
   "get",
   "post",
@@ -1025,10 +1025,10 @@ var UnsupportedPathError = class extends Error {
   }
 };
 
-// ../../../workspace/worker/node_modules/hono/dist/utils/constants.js
+// node_modules/hono/dist/utils/constants.js
 var COMPOSED_HANDLER = "__COMPOSED_HANDLER";
 
-// ../../../workspace/worker/node_modules/hono/dist/utils/mount.js
+// node_modules/hono/dist/utils/mount.js
 var countTrailingSlashes = /* @__PURE__ */ __name((path) => {
   let index = path.length;
   while (index > 0 && path.charCodeAt(index - 1) === 47) index--;
@@ -1083,7 +1083,7 @@ var createMountedRequest = /* @__PURE__ */ __name((c, pathPrefix, routePath2) =>
   return new Request(url, c.req.raw);
 }, "createMountedRequest");
 
-// ../../../workspace/worker/node_modules/hono/dist/hono-base.js
+// node_modules/hono/dist/hono-base.js
 var notFoundHandler = /* @__PURE__ */ __name((c) => {
   return c.text("404 Not Found", 404);
 }, "notFoundHandler");
@@ -1424,10 +1424,10 @@ var Hono = class Hono2 {
   }, "fire");
 };
 
-// ../../../workspace/worker/node_modules/hono/dist/router/utils.js
+// node_modules/hono/dist/router/utils.js
 var createNullObject = /* @__PURE__ */ __name(() => /* @__PURE__ */ Object.create(null), "createNullObject");
 
-// ../../../workspace/worker/node_modules/hono/dist/router/reg-exp-router/matcher.js
+// node_modules/hono/dist/router/reg-exp-router/matcher.js
 var emptyParam = [];
 function match(method, path) {
   const matchers = this.buildAllMatchers();
@@ -1445,7 +1445,7 @@ function match(method, path) {
 }
 __name(match, "match");
 
-// ../../../workspace/worker/node_modules/hono/dist/router/reg-exp-router/node.js
+// node_modules/hono/dist/router/reg-exp-router/node.js
 var LABEL_REG_EXP_STR = "[^/]+";
 var ONLY_WILDCARD_REG_EXP_STR = "[^]*";
 var TAIL_WILDCARD_REG_EXP_STR = "(?:|/[^]*)";
@@ -1533,7 +1533,7 @@ var Node = class Node2 {
   }
 };
 
-// ../../../workspace/worker/node_modules/hono/dist/router/reg-exp-router/trie.js
+// node_modules/hono/dist/router/reg-exp-router/trie.js
 var Trie = class {
   static {
     __name(this, "Trie");
@@ -1611,7 +1611,7 @@ var Trie = class {
   }
 };
 
-// ../../../workspace/worker/node_modules/hono/dist/router/reg-exp-router/router.js
+// node_modules/hono/dist/router/reg-exp-router/router.js
 function endsWithWildcard(keys) {
   const tail = keys[keys.length - 1];
   return tail === "[^]*" || tail === "(?:|/[^]*)";
@@ -1698,7 +1698,7 @@ var RegExpRouter = class {
   }
 };
 
-// ../../../workspace/worker/node_modules/hono/dist/router/smart-router/router.js
+// node_modules/hono/dist/router/smart-router/router.js
 var SmartRouter = class {
   static {
     __name(this, "SmartRouter");
@@ -1748,7 +1748,7 @@ var SmartRouter = class {
   }
 };
 
-// ../../../workspace/worker/node_modules/hono/dist/router/trie-router/node.js
+// node_modules/hono/dist/router/trie-router/node.js
 var emptyParams = createNullObject();
 var order = 0;
 var Node3 = class Node4 {
@@ -1883,7 +1883,7 @@ var Node3 = class Node4 {
   }
 };
 
-// ../../../workspace/worker/node_modules/hono/dist/router/trie-router/router.js
+// node_modules/hono/dist/router/trie-router/router.js
 var TrieRouter = class {
   static {
     __name(this, "TrieRouter");
@@ -1898,7 +1898,7 @@ var TrieRouter = class {
   }
 };
 
-// ../../../workspace/worker/node_modules/hono/dist/hono.js
+// node_modules/hono/dist/hono.js
 var Hono3 = class extends Hono {
   static {
     __name(this, "Hono");
@@ -1915,12 +1915,13 @@ var Hono3 = class extends Hono {
 };
 
 // src/admin-page.ts
+var ADMIN_LOCALES = ["zh-CN", "zh-TW", "en", "es", "fr", "de", "ja", "ko", "pt", "ru", "ar", "hi", "fil"];
 var ADMIN_HTML = `<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>bylwapp \u6570\u636E\u91C7\u96C6\u7BA1\u7406\u7CFB\u7EDF</title>
+  <title>bylwapp</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230E7C73'/%3E%3C/svg%3E">
   <style>
     :root {
@@ -1942,7 +1943,7 @@ var ADMIN_HTML = `<!DOCTYPE html>
       --bad-bg: #fdeceb;
       --shadow: 0 1px 2px rgba(16, 33, 30, 0.05), 0 10px 28px rgba(16, 33, 30, 0.05);
       --radius: 16px;
-      --font: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      --font: "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Noto Sans", "Noto Sans Arabic", "Noto Sans Devanagari", "Microsoft YaHei", sans-serif;
       --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
     * { box-sizing: border-box; }
@@ -1952,15 +1953,18 @@ var ADMIN_HTML = `<!DOCTYPE html>
     button, input, select { font: inherit; color: inherit; }
     button { cursor: pointer; }
     h1, h2, p { margin: 0; }
-    .mark { width: 36px; height: 36px; display: block; }
+    .mark { width: 36px; height: 36px; display: block; flex: none; }
+    .ltr { direction: ltr; unicode-bidi: isolate; }
     .login-screen { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: radial-gradient(900px 480px at 50% -10%, #d7f3ef 0%, var(--bg) 55%); }
     .login-card { width: min(420px, 100%); background: var(--card); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); padding: 32px 28px 28px; }
+    .login-top { display: flex; justify-content: flex-end; margin: -12px -8px 8px 0; }
     .login-brand { display: flex; gap: 12px; align-items: center; margin-bottom: 22px; }
     .login-brand strong { display: block; font-size: 18px; letter-spacing: -0.02em; }
     .login-brand span { color: var(--muted); font-size: 13px; }
     .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-size: 13px; color: var(--muted); }
-    .field input, .field select, .toolbar select, .toolbar input { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 10px 12px; outline: none; }
-    .field input:focus, .field select:focus, .toolbar select:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(14, 124, 115, 0.15); }
+    .field input, .field select, .toolbar select, .toolbar input, .lang { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 10px 12px; outline: none; }
+    .lang { padding: 6px 10px; font-size: 13px; }
+    .field input:focus, .field select:focus, .toolbar select:focus, .lang:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(14, 124, 115, 0.15); }
     .primary, .ghost, .seg button { border-radius: 12px; border: 1px solid transparent; padding: 10px 14px; }
     .primary { background: var(--brand); color: white; width: 100%; font-weight: 600; }
     .primary:hover { background: var(--brand-dark); }
@@ -1973,13 +1977,13 @@ var ADMIN_HTML = `<!DOCTYPE html>
     .side-brand strong { display: block; font-size: 15px; }
     .side-brand span { display: block; font-size: 12px; color: #9fb8b3; }
     .nav { display: flex; flex-direction: column; gap: 4px; }
-    .nav button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: transparent; color: var(--side-text); border: 0; border-radius: 10px; padding: 9px 10px; }
+    .nav button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; background: transparent; color: var(--side-text); border: 0; border-radius: 10px; padding: 9px 10px; }
     .nav button svg { width: 18px; height: 18px; flex: none; }
     .nav button.active { background: rgba(255,255,255,0.1); color: white; font-weight: 650; }
     .nav .split { height: 1px; background: rgba(255,255,255,0.08); margin: 8px 8px; }
     .side-note { margin-top: auto; padding: 12px 10px 4px; font-size: 12px; color: #8eaaa4; }
     .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-    .topbar { height: 64px; display: flex; align-items: center; gap: 12px; padding: 0 22px; background: rgba(255,255,255,0.92); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; backdrop-filter: blur(10px); }
+    .topbar { min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 8px 22px; background: rgba(255,255,255,0.92); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; backdrop-filter: blur(10px); }
     .topbar h1 { font-size: 18px; letter-spacing: -0.02em; flex: 1; }
     .top-actions { display: flex; align-items: center; gap: 10px; }
     .updated { color: var(--muted); font-size: 12px; white-space: nowrap; }
@@ -1988,8 +1992,8 @@ var ADMIN_HTML = `<!DOCTYPE html>
     .user-btn { display: flex; flex-direction: column; align-items: flex-end; background: white; border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; min-width: 96px; }
     .user-btn strong { font-size: 13px; }
     .user-btn span { font-size: 11px; color: var(--muted); }
-    .user-menu { position: absolute; right: 0; top: calc(100% + 6px); background: white; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 6px; min-width: 140px; }
-    .user-menu button { width: 100%; background: transparent; border: 0; text-align: left; border-radius: 8px; padding: 8px 10px; }
+    .user-menu { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); background: white; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 6px; min-width: 140px; }
+    .user-menu button { width: 100%; background: transparent; border: 0; text-align: start; border-radius: 8px; padding: 8px 10px; }
     .user-menu button:hover { background: var(--bg); }
     .content { padding: 22px; display: flex; flex-direction: column; gap: 16px; }
     .banner { display: none; margin: 16px 22px 0; padding: 10px 12px; border-radius: 12px; background: var(--bad-bg); color: var(--bad); }
@@ -2006,12 +2010,12 @@ var ADMIN_HTML = `<!DOCTYPE html>
     .seg { display: flex; background: var(--bg); border-radius: 12px; padding: 3px; gap: 2px; }
     .seg button { background: transparent; border: 0; color: var(--muted); padding: 6px 10px; border-radius: 9px; }
     .seg button.on { background: white; color: var(--ink); box-shadow: 0 1px 2px rgba(16,33,30,.08); }
-    .chart-wrap { height: 240px; }
+    .chart-wrap { height: 240px; direction: ltr; }
     svg.chart { width: 100%; height: 240px; display: block; }
     .device-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
     .device-card { padding: 14px; }
     .device-card header { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
-    .device-card h3 { font-size: 15px; font-weight: 650; }
+    .device-card h3 { font-size: 15px; font-weight: 650; margin: 0; }
     .badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 650; white-space: nowrap; }
     .badge.ok { background: var(--ok-bg); color: var(--ok); }
     .badge.wait { background: var(--wait-bg); color: var(--wait); }
@@ -2019,190 +2023,200 @@ var ADMIN_HTML = `<!DOCTYPE html>
     .badge.neutral { background: #eef2f1; color: #52615d; }
     .meta { margin-top: 8px; color: var(--muted); font-size: 13px; }
     table { width: 100%; border-collapse: collapse; }
-    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; font-size: 13px; }
+    th, td { text-align: start; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; font-size: 13px; }
     th { color: var(--muted); font-weight: 600; font-size: 12px; }
-    #records tbody tr { cursor: pointer; }
-    #records tbody tr:hover { background: #f7fbfa; }
+    #records tbody tr, #records tr { cursor: pointer; }
+    #records tr:hover { background: #f7fbfa; }
     .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .pager { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 12px; color: var(--muted); font-size: 13px; }
     .rq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .rq-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
     .stat { background: var(--bg); border-radius: 12px; padding: 10px; }
     .stat b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
-    .stat span { color: var(--muted); font-size: 12px; }
+    .stat span { display: block; color: var(--muted); font-size: 12px; }
     .export-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-    .export-grid button { text-align: left; background: white; }
+    .export-grid button { text-align: start; background: white; }
     .export-grid button small { display: block; color: var(--muted); font-weight: 400; }
     .forms { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .pair-code { font: 700 36px/1 var(--mono); letter-spacing: 0.28em; margin: 8px 0 0; color: var(--brand-dark); }
+    .pair-code { font: 700 36px/1 var(--mono); letter-spacing: 0.28em; margin: 8px 0 0; color: var(--brand-dark); direction: ltr; text-align: center; }
     .empty { border: 1px dashed #c9d8d4; border-radius: 14px; padding: 28px 16px; text-align: center; color: var(--muted); }
     .empty strong { display: block; color: var(--ink); margin-bottom: 4px; }
+    .integrity { padding: 12px 14px; border-radius: 12px; background: var(--brand-soft); color: var(--brand-dark); font-size: 13px; }
     .sk { position: relative; overflow: hidden; color: transparent !important; background: #e7eeec; border-radius: 8px; }
     .sk::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent); animation: shine 1.2s infinite; }
     @keyframes shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
     .backdrop { display: none; }
     .drawer { position: fixed; inset: 0; background: rgba(12, 28, 26, 0.38); z-index: 40; display: flex; justify-content: flex-end; }
-    .drawer[hidden] { display: none; }
     .drawer-panel { width: min(480px, 100%); height: 100%; background: white; padding: 18px; overflow: auto; box-shadow: var(--shadow); }
     .drawer-panel header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
-    pre { margin: 0; white-space: pre-wrap; word-break: break-word; font: 12px/1.55 var(--mono); background: #0c1c1a; color: #e7f5f3; border-radius: 12px; padding: 12px; }
-    .hash { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .modal { position: fixed; inset: 0; background: rgba(12, 28, 26, 0.45); z-index: 50; display: grid; place-items: center; padding: 16px; }
+    .modal-card { width: min(380px, 100%); background: white; border-radius: 20px; padding: 22px; box-shadow: var(--shadow); text-align: center; }
+    .modal-card h2 { font-size: 17px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: center; margin-top: 18px; }
+    pre { margin: 0; white-space: pre-wrap; word-break: break-word; font: 12px/1.55 var(--mono); background: #0c1c1a; color: #e7f5f3; border-radius: 12px; padding: 12px; direction: ltr; text-align: left; }
+    .hash { font-family: var(--mono); font-size: 12px; color: var(--muted); direction: ltr; unicode-bidi: isolate; word-break: break-all; }
+    [dir="rtl"] .login-top { margin: -12px 0 8px -8px; }
     @media (max-width: 1100px) {
       .kpi { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .rq-grid, .forms { grid-template-columns: 1fr; }
     }
     @media (max-width: 860px) {
       .icon-btn { display: inline-flex; }
-      .sidebar { position: fixed; z-index: 30; transform: translateX(-105%); transition: transform .18s ease; }
-      .sidebar.open { transform: none; }
+      .sidebar { position: fixed; z-index: 30; inset-inline-start: 0; transform: translateX(-105%); transition: transform .18s ease; }
+      [dir="rtl"] .sidebar { transform: translateX(105%); }
+      .sidebar.open, [dir="rtl"] .sidebar.open { transform: none; }
       .backdrop.show { display: block; position: fixed; inset: 0; background: rgba(12,28,26,.35); z-index: 25; }
       .kpi { grid-template-columns: 1fr 1fr; }
       .content, .topbar { padding-left: 14px; padding-right: 14px; }
       .updated { display: none; }
       .user-btn { min-width: 0; }
+      .top-actions { flex-wrap: wrap; justify-content: flex-end; }
     }
   </style>
 </head>
 <body>
+  <script id="i18n-data" type="application/json">{"ar":{"app.subtitle":"\u0648\u062D\u062F\u0629 \u0625\u062F\u0627\u0631\u0629 \u062C\u0645\u0639 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A","app.title":"bylwapp \u0648\u062D\u062F\u0629 \u0625\u062F\u0627\u0631\u0629 \u062C\u0645\u0639 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A","chart.aria":"\u0645\u062E\u0637\u0637 \u0627\u0644\u0627\u062A\u062C\u0627\u0647","chart.empty":"\u0644\u0627 \u062A\u0648\u062C\u062F \u0628\u064A\u0627\u0646\u0627\u062A \u0643\u0627\u0641\u064A\u0629 \u0628\u0639\u062F.","chart.metric":"\u0627\u0644\u0645\u0624\u0634\u0631","chart.needTwo":"\u064A\u0644\u0632\u0645 \u0646\u0642\u0637\u062A\u0627\u0646 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644 \u0644\u0631\u0633\u0645 \u0627\u0644\u0627\u062A\u062C\u0627\u0647.","chart.noPoints":"\u0644\u0627 \u062A\u0648\u062C\u062F \u0646\u0642\u0627\u0637 {label} \u0641\u064A \u0647\u0630\u0647 \u0627\u0644\u0641\u062A\u0631\u0629 \u0628\u0639\u062F","chart.points":"{label} \xB7 {n} \u0646\u0642\u0637\u0629 \xB7 \u0648\u0642\u062A \u0627\u0633\u062A\u0644\u0627\u0645 \u0627\u0644\u062E\u0627\u062F\u0645 (\u0634\u0646\u063A\u0647\u0627\u064A)","chart.sub":"\u062D\u0633\u0628 \u0648\u0642\u062A \u0627\u0633\u062A\u0644\u0627\u0645 \u0627\u0644\u062E\u0627\u062F\u0645","chart.title":"\u0627\u0644\u0627\u062A\u062C\u0627\u0647","col.collector":"\u062C\u0647\u0627\u0632 \u0627\u0644\u062C\u0645\u0639","col.conflicts":"\u0627\u0644\u062A\u0639\u0627\u0631\u0636\u0627\u062A","col.content":"\u0627\u0644\u0645\u062D\u062A\u0648\u0649","col.device":"\u062C\u0647\u0627\u0632 \u0627\u0644\u062C\u0645\u0639","col.duplicates":"\u0627\u0644\u062A\u0623\u0643\u064A\u062F\u0627\u062A \u0627\u0644\u0645\u0643\u0631\u0631\u0629","col.events":"\u0627\u0644\u0623\u062D\u062F\u0627\u062B","col.keptHash":"\u0627\u0644\u0628\u0635\u0645\u0629 \u0627\u0644\u0645\u062D\u0641\u0648\u0638\u0629","col.lastReport":"\u0622\u062E\u0631 \u062A\u0642\u0631\u064A\u0631","col.lateHash":"\u0627\u0644\u0628\u0635\u0645\u0629 \u0627\u0644\u0644\u0627\u062D\u0642\u0629","col.name":"\u0627\u0644\u0627\u0633\u0645","col.opState":"\u062D\u0627\u0644\u0629 \u0627\u0644\u062A\u0634\u063A\u064A\u0644","col.sensor":"\u0627\u0644\u0645\u0633\u062A\u0634\u0639\u0631","col.status":"\u0627\u0644\u062D\u0627\u0644\u0629","col.time":"\u0627\u0644\u0648\u0642\u062A","collectors.all":"\u0643\u0644 \u0623\u062C\u0647\u0632\u0629 \u0627\u0644\u062C\u0645\u0639","collectors.sub":"\u064A\u064F\u0639\u0644\u064E\u0651\u0645 \u0643\u0645\u062A\u0623\u062E\u0631 \u0625\u0630\u0627 \u0644\u0645 \u064A\u0635\u0644 \u0625\u064A\u0635\u0627\u0644 \u062C\u062F\u064A\u062F \u062E\u0644\u0627\u0644 15 \u062F\u0642\u064A\u0642\u0629","collectors.title":"\u062D\u0627\u0644\u0629 \u0623\u062C\u0647\u0632\u0629 \u0627\u0644\u062C\u0645\u0639","common.close":"\u0625\u063A\u0644\u0627\u0642","common.loading":"\u062C\u0627\u0631\u064D \u0627\u0644\u062A\u062D\u0645\u064A\u0644","common.wait":"\u0644\u062D\u0638\u0629 \u0645\u0646 \u0641\u0636\u0644\u0643.","device.counts":"\u0627\u0644\u0623\u062D\u062F\u0627\u062B {events} \xB7 \u0627\u0644\u062A\u0639\u0627\u0631\u0636\u0627\u062A {conflicts} \xB7 \u0627\u0644\u0645\u0643\u0631\u0631\u0627\u062A {duplicates}","device.lastReport":"\u0622\u062E\u0631 \u062A\u0642\u0631\u064A\u0631 {when}","device.noReceipt":"\u0644\u0627 \u062A\u0648\u062C\u062F \u0625\u064A\u0635\u0627\u0644\u0627\u062A \u0628\u0639\u062F","device.noSensor":"\u0644\u0627 \u064A\u0648\u062C\u062F \u0645\u0633\u062A\u0634\u0639\u0631 \u0628\u0639\u062F","devices.emptyOverview":"\u064A\u0633\u062C\u0651\u0644 \u0627\u0644\u0647\u0627\u062A\u0641 \u0646\u0641\u0633\u0647 \u0639\u0646\u062F \u0641\u062A\u062D \u0627\u0644\u062A\u0637\u0628\u064A\u0642.","devices.emptyTable":"\u0633\u062A\u0638\u0647\u0631 \u0623\u062C\u0647\u0632\u0629 \u0627\u0644\u062C\u0645\u0639 \u0627\u0644\u0645\u0633\u062C\u0651\u0644\u0629 \u0641\u064A \u0647\u0630\u0627 \u0627\u0644\u062C\u062F\u0648\u0644.","devices.emptyTitle":"\u0644\u0627 \u062A\u0648\u062C\u062F \u0623\u062C\u0647\u0632\u0629 \u062C\u0645\u0639 \u0628\u0639\u062F","devices.sub":"\u064A\u0633\u062C\u0651\u0644 \u062A\u0637\u0628\u064A\u0642 \u0627\u0644\u0647\u0627\u062A\u0641 \u0646\u0641\u0633\u0647 \u062A\u0644\u0642\u0627\u0626\u064A\u064B\u0627. \u0648\u064A\u0645\u0643\u0646 \u0644\u0644\u0645\u0633\u0624\u0648\u0644\u064A\u0646 \u0623\u064A\u0636\u064B\u0627 \u0625\u0636\u0627\u0641\u0629 \u0623\u062C\u0647\u0632\u0629 \u0645\u0646 \u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A.","err.adminRequired":"\u064A\u0644\u0632\u0645 \u0625\u0630\u0646 \u0627\u0644\u0645\u0633\u0624\u0648\u0644","err.badRequest":"\u0627\u0644\u0637\u0644\u0628 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D","err.busy":"\u0627\u0644\u062E\u0627\u062F\u0645 \u0645\u0634\u063A\u0648\u0644. \u062D\u0627\u0648\u0644 \u0645\u0631\u0629 \u0623\u062E\u0631\u0649 \u0628\u0639\u062F \u0642\u0644\u064A\u0644.","err.conflict":"\u064A\u062A\u0639\u0627\u0631\u0636 \u0645\u0639 \u0633\u062C\u0644 \u0645\u0648\u062C\u0648\u062F","err.deviceNotFound":"\u062C\u0647\u0627\u0632 \u0627\u0644\u062C\u0645\u0639 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F","err.forbidden":"\u063A\u064A\u0631 \u0645\u0633\u0645\u0648\u062D \u0644\u0643 \u0628\u0647\u0630\u0627 \u0627\u0644\u0625\u062C\u0631\u0627\u0621","err.generic":"\u0641\u0634\u0644\u062A \u0627\u0644\u0639\u0645\u0644\u064A\u0629 ({status})","err.invalidCredentials":"\u0627\u0633\u0645 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645 \u0623\u0648 \u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631 \u063A\u064A\u0631 \u0635\u062D\u064A\u062D\u0629","err.network":"\u062A\u0639\u0630\u0651\u0631 \u0627\u0644\u0648\u0635\u0648\u0644 \u0625\u0644\u0649 \u0627\u0644\u062E\u0627\u062F\u0645","err.notFound":"\u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F","err.relogin":"\u064A\u0631\u062C\u0649 \u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u062F\u062E\u0648\u0644 \u0645\u0631\u0629 \u0623\u062E\u0631\u0649","err.saveDevice":"\u062A\u0639\u0630\u0651\u0631 \u062D\u0641\u0638 \u062C\u0647\u0627\u0632 \u0627\u0644\u062C\u0645\u0639","err.server":"\u062E\u0637\u0623 \u0641\u064A \u0627\u0644\u062E\u0627\u062F\u0645. \u062D\u0627\u0648\u0644 \u0645\u0631\u0629 \u0623\u062E\u0631\u0649 \u0628\u0639\u062F \u0642\u0644\u064A\u0644.","err.tooLarge":"\u0627\u0644\u0637\u0644\u0628 \u0643\u0628\u064A\u0631 \u062C\u062F\u064B\u0627","export.csv":"\u0627\u0644\u0623\u062D\u062F\u0627\u062B CSV","export.csvHint":"\u0648\u0642\u062A \u0627\u0644\u0627\u0633\u062A\u0644\u0627\u0645 \u0648\u0627\u0644\u062C\u0647\u0627\u0632 \u0648\u0627\u0644\u0642\u064A\u0645","export.failed":"\u0641\u0634\u0644 \u0627\u0644\u062A\u0635\u062F\u064A\u0631","export.json":"\u0627\u0644\u0623\u062D\u062F\u0627\u062B JSON","export.jsonHint":"\u0633\u062C\u0644 \u0627\u0644\u0625\u064A\u0635\u0627\u0644\u0627\u062A \u0627\u0644\u0623\u0635\u0644\u064A","export.note":"\u0627\u0644\u062A\u0635\u062F\u064A\u0631 \u0647\u0648 \u0625\u064A\u0635\u0627\u0644\u0627\u062A \u0627\u0644\u062E\u0627\u062F\u0645 \u0627\u0644\u0623\u0635\u0644\u064A\u0629 \u0648\u0645\u0644\u062E\u0635\u0627\u062A\u0647. \u0645\u0646 \u062F\u0648\u0646 \u0628\u064A\u0627\u0646\u0627\u062A \u0645\u0631\u062C\u0639\u064A\u0629 \u062A\u0643\u0648\u0646 \u0646\u0633\u0628 RQ \u0647\u064A not_evaluable \u0648\u0644\u0627 \u064A\u062C\u0648\u0632 \u062A\u0642\u062F\u064A\u0645\u0647\u0627 \u0643\u0646\u062A\u0627\u0626\u062C \u0644\u0644\u0623\u0637\u0631\u0648\u062D\u0629.","export.recon":"\u0627\u0644\u0645\u0637\u0627\u0628\u0642\u0629 JSON","export.reconHint":"\u0623\u0639\u062F\u0627\u062F \u0627\u0644\u0645\u062E\u0632\u0651\u0646 \u0648\u0627\u0644\u0645\u0643\u0631\u0631 \u0648\u0627\u0644\u0645\u062A\u0639\u0627\u0631\u0636","export.rq1":"RQ1 JSON","export.rq1Hint":"\u062A\u0623\u0643\u064A\u062F \u0627\u0644\u062A\u0630\u0643\u064A\u0631\u0627\u062A \u0648\u062A\u0633\u0644\u064A\u0645\u0647\u0627","export.rq2":"RQ2 JSON","export.rq2Hint":"\u0645\u0635\u0641\u0648\u0641\u0629 \u0627\u0644\u0627\u0644\u062A\u0628\u0627\u0633 \u0627\u0644\u0645\u0631\u062C\u0639\u064A\u0629","export.rq3":"RQ3 JSON","export.rq3Hint":"\u0625\u064A\u0635\u0627\u0644\u0627\u062A \u0627\u0644\u0631\u0641\u0639","export.rq4":"RQ4 JSON","export.rq4Hint":"\u0627\u0644\u0645\u0647\u0627\u0645 \u0648 SUS","filter.allDevices":"\u0643\u0644 \u0627\u0644\u0623\u062C\u0647\u0632\u0629","filter.allTypes":"\u0643\u0644 \u0627\u0644\u0623\u0646\u0648\u0627\u0639","filter.device":"\u062C\u0647\u0627\u0632 \u0627\u0644\u062C\u0645\u0639","filter.time":"\u0627\u0644\u0641\u062A\u0631\u0629","filter.type":"\u0627\u0644\u0646\u0648\u0639","kind.blood_pressure":"\u062C\u0647\u0627\u0632 \u0636\u063A\u0637 \u0627\u0644\u062F\u0645","kind.collector":"\u062C\u0647\u0627\u0632 \u062C\u0645\u0639","kind.heart_rate":"\u062D\u0632\u0627\u0645 \u0646\u0628\u0636 \u0627\u0644\u0642\u0644\u0628","kind.ring":"\u062E\u0627\u062A\u0645","kpi.conflictsHint":"\u064A\u064F\u062D\u0641\u0638 \u0627\u0644\u0625\u064A\u0635\u0627\u0644 \u0627\u0644\u0623\u0648\u0644","kpi.devices":"\u0623\u062C\u0647\u0632\u0629 \u0627\u0644\u062C\u0645\u0639","kpi.devicesHint":"\u0623\u062C\u0647\u0632\u0629 \u0627\u0644\u062C\u0645\u0639 \u0627\u0644\u0645\u0633\u062C\u0651\u0644\u0629","kpi.duplicatesHint":"\u0627\u0644\u0628\u0635\u0645\u0629 \u0646\u0641\u0633\u0647\u0627 \u0623\u064F\u0631\u0633\u0644\u062A \u0645\u0631\u0629 \u0623\u062E\u0631\u0649","kpi.events":"\u0625\u062C\u0645\u0627\u0644\u064A \u0627\u0644\u0623\u062D\u062F\u0627\u062B","kpi.eventsHint":"\u0643\u0644\u0647\u0627 \u0645\u062E\u0632\u0651\u0646\u0629","kpi.none":"\u0644\u0627 \u0634\u064A\u0621","kpi.today":"\u0623\u062D\u062F\u0627\u062B \u0627\u0644\u064A\u0648\u0645","kpi.todayHint":"\u062A\u0648\u0642\u064A\u062A \u0634\u0646\u063A\u0647\u0627\u064A \xB7 \u0636\u0645\u0646 \u0622\u062E\u0631 100","lang.label":"\u0627\u0644\u0644\u063A\u0629","lang.name":"\u0627\u0644\u0639\u0631\u0628\u064A\u0629","login.failed":"\u062A\u0639\u0630\u0651\u0631 \u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u062F\u062E\u0648\u0644","login.foot":"\u062A\u0639\u0631\u0636 \u0647\u0630\u0647 \u0627\u0644\u0648\u062D\u062F\u0629 \u0627\u0644\u0646\u0633\u062E \u0627\u0644\u062A\u064A \u0627\u0633\u062A\u0644\u0645\u0647\u0627 \u0627\u0644\u062E\u0627\u062F\u0645 \u0641\u0642\u0637. \u0622\u062E\u0631 100 \u0635\u0641 \u0644\u064A\u0633\u062A \u062A\u0642\u0631\u064A\u0631\u064B\u0627 \u0639\u0646 \u0627\u0644\u0641\u0642\u062F \u0648\u0644\u064A\u0633\u062A \u0646\u062A\u0627\u0626\u062C \u0644\u0644\u0623\u0637\u0631\u0648\u062D\u0629.","login.password":"\u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631","login.role":"\u062A\u0633\u062C\u064A\u0644 \u062F\u062E\u0648\u0644 \u0645\u0642\u062F\u0651\u0645 \u0627\u0644\u0631\u0639\u0627\u064A\u0629 / \u0627\u0644\u0645\u0633\u0624\u0648\u0644","login.submit":"\u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u062F\u062E\u0648\u0644","login.username":"\u0627\u0633\u0645 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645","nav.devices":"\u0623\u062C\u0647\u0632\u0629 \u0627\u0644\u062C\u0645\u0639","nav.exports":"\u0627\u0644\u062A\u0635\u062F\u064A\u0631","nav.overview":"\u0646\u0638\u0631\u0629 \u0639\u0627\u0645\u0629","nav.reconcile":"\u0627\u0644\u0645\u0637\u0627\u0628\u0642\u0629 \u0648\u0627\u0644\u062A\u0639\u0627\u0631\u0636\u0627\u062A","nav.records":"\u0627\u0644\u0633\u062C\u0644\u0627\u062A","nav.research":"\u0645\u0624\u0634\u0631\u0627\u062A \u0627\u0644\u0628\u062D\u062B","nav.settings":"\u0627\u0644\u0625\u0639\u062F\u0627\u062F\u0627\u062A","op.AUTH_FAILURE":"\u0641\u0634\u0644 \u0627\u0644\u0645\u0635\u0627\u062F\u0642\u0629","op.BLE_DISCONNECTED":"\u0627\u0646\u0642\u0637\u0639 \u0627\u0644\u0628\u0644\u0648\u062A\u0648\u062B","op.CLOCK_DEGRADED":"\u0627\u0644\u0633\u0627\u0639\u0629 \u063A\u064A\u0631 \u0645\u0648\u062B\u0648\u0642\u0629","op.NETWORK_DEGRADED":"\u0627\u0644\u0634\u0628\u0643\u0629 \u0636\u0639\u064A\u0641\u0629","op.NOMINAL":"\u0637\u0628\u064A\u0639\u064A","pager.label":"\u0627\u0644\u0635\u0641\u062D\u0629 {page} \u0645\u0646 {pages} \xB7 {total} \u0635\u0641","pager.next":"\u0627\u0644\u062A\u0627\u0644\u064A","pager.none":"\u0644\u0627 \u062A\u0648\u062C\u062F \u0633\u062C\u0644\u0627\u062A \u0645\u0637\u0627\u0628\u0642\u0629","pager.prev":"\u0627\u0644\u0633\u0627\u0628\u0642","pair.copied":"\u062A\u0645 \u0627\u0644\u0646\u0633\u062E","pair.copy":"\u0646\u0633\u062E","pair.dialogTitle":"\u0631\u0645\u0632 \u0627\u0644\u0625\u0642\u0631\u0627\u0646","pair.generate":"\u0625\u0646\u0634\u0627\u0621 \u0631\u0645\u0632 \u0625\u0642\u0631\u0627\u0646","pair.note":"\u062C\u0647\u0627\u0632 \u0627\u0644\u062C\u0645\u0639 {device} \xB7 \u0635\u0627\u0644\u062D 10 \u062F\u0642\u0627\u0626\u0642 \xB7 \u0644\u0627\u0633\u062A\u062E\u062F\u0627\u0645 \u0648\u0627\u062D\u062F","pair.sub":"\u0635\u0627\u0644\u062D \u0644\u0645\u062F\u0629 10 \u062F\u0642\u0627\u0626\u0642 \u0648\u064A\u0646\u062A\u0647\u064A \u0628\u0639\u062F \u0627\u0633\u062A\u062E\u062F\u0627\u0645 \u0648\u0627\u062D\u062F.","pair.title":"\u0631\u0645\u0632 \u0625\u0642\u0631\u0627\u0646 \u0645\u0646 6 \u0623\u0631\u0642\u0627\u0645","range.24h":"24 \u0633\u0627\u0639\u0629","range.30d":"30 \u064A\u0648\u0645\u064B\u0627","range.7d":"7 \u0623\u064A\u0627\u0645","range.all":"\u0627\u0644\u0643\u0644","range.allTime":"\u0643\u0644 \u0627\u0644\u0623\u0648\u0642\u0627\u062A","reason.missingItem":"\u064A\u0648\u062C\u062F \u0628\u0646\u062F \u0646\u0627\u0642\u0635","reason.noAttempts":"\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u062D\u0627\u0648\u0644\u0627\u062A \u0627\u0633\u062A\u0644\u0627\u0645","reason.noFired":"\u0644\u0627 \u062A\u0648\u062C\u062F \u062A\u0630\u0643\u064A\u0631\u0627\u062A \u0645\u064F\u0637\u0644\u0642\u0629 \u0641\u064A \u0633\u062C\u0644 \u0627\u0644\u062C\u0647\u0627\u0632","reason.noNegative":"\u0644\u0627 \u062A\u0648\u062C\u062F \u0635\u0641\u0648\u0641 \u0645\u0631\u062C\u0639\u064A\u0629 \u0633\u0644\u0628\u064A\u0629 \u0645\u0637\u0627\u0628\u0642\u0629","reason.noObserver":"\u0644\u0627 \u062A\u0648\u062C\u062F \u062A\u0630\u0643\u064A\u0631\u0627\u062A \u0645\u0624\u0647\u0644\u0629 \u0648\u0636\u0639 \u0627\u0644\u0645\u0631\u0627\u0642\u0628 \u0639\u0644\u0627\u0645\u0629 \u0639\u0644\u064A\u0647\u0627","reason.noPositive":"\u0644\u0627 \u062A\u0648\u062C\u062F \u0635\u0641\u0648\u0641 \u0645\u0631\u062C\u0639\u064A\u0629 \u0625\u064A\u062C\u0627\u0628\u064A\u0629 \u0645\u0637\u0627\u0628\u0642\u0629","reason.outOfRange":"\u064A\u0648\u062C\u062F \u0628\u0646\u062F \u062E\u0627\u0631\u062C \u0627\u0644\u0646\u0637\u0627\u0642 1\u20135","recon.emptyText":"\u0644\u0627 \u062A\u0638\u0647\u0631 \u0647\u0646\u0627 \u0625\u0639\u0627\u062F\u0627\u062A \u0627\u0644\u0631\u0641\u0639 \u0630\u0627\u062A \u0627\u0644\u0645\u062D\u062A\u0648\u0649 \u0627\u0644\u0645\u0637\u0627\u0628\u0642.","recon.emptyTitle":"\u0644\u0627 \u062A\u0648\u062C\u062F \u062A\u0639\u0627\u0631\u0636\u0627\u062A","recon.hint":"\u0625\u064A\u0635\u0627\u0644\u0627\u062A \u0627\u0644\u062E\u0627\u062F\u0645\u060C \u0648\u0644\u064A\u0633\u062A \u062A\u0642\u062F\u064A\u0631\u064B\u0627 \u0644\u0644\u0641\u0642\u062F","recon.records":"\u0633\u062C\u0644\u0627\u062A \u0627\u0644\u062A\u0639\u0627\u0631\u0636","recon.sub":"\u0639\u0646\u062F\u0645\u0627 \u064A\u0635\u0644 event_id \u0646\u0641\u0633\u0647 \u0645\u0639 payload_hash \u0645\u062E\u062A\u0644\u0641\u060C \u064A\u064F\u062D\u0641\u0638 \u0627\u0644\u0625\u064A\u0635\u0627\u0644 \u0627\u0644\u0623\u0648\u0644.","records.emptyText":"\u062C\u0631\u0651\u0628 \u0646\u0648\u0639\u064B\u0627 \u0623\u0648 \u062C\u0647\u0627\u0632\u064B\u0627 \u0623\u0648 \u0641\u062A\u0631\u0629 \u0623\u062E\u0631\u0649.","records.emptyTitle":"\u0644\u0627 \u062A\u0648\u062C\u062F \u0633\u062C\u0644\u0627\u062A","records.note":"\u0622\u062E\u0631 100 \u0625\u064A\u0635\u0627\u0644. \u0627\u0646\u0642\u0631 \u0639\u0644\u0649 \u0635\u0641 \u0644\u0639\u0631\u0636 JSON \u0627\u0644\u0623\u0635\u0644\u064A.","role.admin":"\u0645\u0633\u0624\u0648\u0644","role.caregiver":"\u0645\u0642\u062F\u0651\u0645 \u0631\u0639\u0627\u064A\u0629","role.user":"\u0645\u0633\u062A\u062E\u062F\u0645","rq.ack_rate":"\u0645\u0639\u062F\u0644 \u0627\u0644\u062A\u0623\u0643\u064A\u062F","rq.computed":"\u0645\u062D\u0633\u0648\u0628","rq.delivery_rate":"\u0645\u0639\u062F\u0644 \u0627\u0644\u062A\u0633\u0644\u064A\u0645 \u062D\u0633\u0628 \u0627\u0644\u0645\u0631\u0627\u0642\u0628","rq.duplicate_attempt_rate":"\u0645\u0639\u062F\u0644 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0627\u062A \u0627\u0644\u0645\u0643\u0631\u0631\u0629","rq.integrity":"\u0645\u0646 \u062F\u0648\u0646 \u0633\u062C\u0644\u0627\u062A \u062D\u0642\u064A\u0642\u064A\u0629 \u062A\u0628\u0642\u0649 \u0643\u0644 \u0627\u0644\u0646\u0633\u0628 not_evaluable. \u0644\u0627 \u062A\u062E\u062A\u0644\u0642 \u0627\u0644\u0648\u062D\u062F\u0629 \u0623\u064A \u0646\u062A\u0627\u0626\u062C.","rq.loadingText":"\u062A\u0623\u062A\u064A RQ1 \u0625\u0644\u0649 RQ4 \u0645\u0646 \u0646\u0642\u0627\u0637 \u0627\u0644\u062A\u0635\u062F\u064A\u0631.","rq.loadingTitle":"\u062C\u0627\u0631\u064D \u062A\u062D\u0645\u064A\u0644 \u0645\u0624\u0634\u0631\u0627\u062A \u0627\u0644\u0628\u062D\u062B","rq.miss_rate":"\u0645\u0639\u062F\u0644 \u0627\u0644\u0625\u063A\u0641\u0627\u0644","rq.notEvaluable":"\u063A\u064A\u0631 \u0642\u0627\u0628\u0644 \u0644\u0644\u062A\u0642\u064A\u064A\u0645 \u0628\u0639\u062F","rq.note1":"\u062A\u0633\u062A\u062E\u062F\u0645 \u0646\u0633\u0628 \u0633\u062C\u0644 \u0627\u0644\u062C\u0647\u0627\u0632 \u0623\u062D\u062F\u0627\u062B \u0627\u0644\u062A\u0630\u0643\u064A\u0631 \u0641\u0642\u0637. \u064A\u0628\u0642\u0649 \u0645\u0639\u062F\u0644 \u0627\u0644\u062A\u0633\u0644\u064A\u0645 \u062D\u0633\u0628 \u0627\u0644\u0645\u0631\u0627\u0642\u0628 not_evaluable \u062D\u062A\u0649 \u064A\u062D\u062A\u0648\u064A \u0633\u062C\u0644 \u0645\u0633\u062A\u0642\u0644 \u0639\u0644\u0649 \u0635\u0641\u0648\u0641 \u0645\u0624\u0647\u0644\u0629. \u0627\u0644\u0645\u062E\u0631\u062C \u0627\u0644\u0641\u0627\u0631\u063A \u0644\u064A\u0633 \u0635\u0641\u0631\u064B\u0627 \u0645\u0642\u0627\u0633\u064B\u0627.","rq.note2":"\u0644\u0627 \u062A\u062F\u062E\u0644 \u0645\u0635\u0641\u0648\u0641\u0629 \u0627\u0644\u0627\u0644\u062A\u0628\u0627\u0633 \u0625\u0644\u0627 \u0635\u0641\u0648\u0641 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0645\u0631\u062C\u0639\u064A\u0629 \u0627\u0644\u062A\u064A \u062A\u0634\u062A\u0631\u0643 \u0645\u0639 \u062D\u062F\u062B \u0627\u0644\u062C\u0647\u0627\u0632 \u0641\u064A device_id \u0648 match_key. \u0644\u0627 \u062A\u064F\u0639\u0627\u0645\u0644 \u0627\u0644\u0635\u0641\u0648\u0641 \u063A\u064A\u0631 \u0627\u0644\u0645\u0637\u0627\u0628\u0642\u0629 \u0643\u0623\u062E\u0637\u0627\u0621.","rq.note3":"\u0627\u0644\u0623\u0639\u062F\u0627\u062F \u0647\u064A \u0645\u062D\u0627\u0648\u0644\u0627\u062A \u0627\u0644\u0627\u0633\u062A\u0644\u0627\u0645 \u0639\u0644\u0649 \u0627\u0644\u062E\u0627\u062F\u0645. \u0627\u0644\u0623\u062D\u062F\u0627\u062B \u0627\u0644\u0645\u0639\u0644\u0651\u0642\u0629 \u0627\u0644\u062A\u064A \u0644\u0645 \u062A\u063A\u0627\u062F\u0631 \u0627\u0644\u0647\u0627\u062A\u0641 \u0644\u0627 \u062A\u0638\u0647\u0631 \u0647\u0646\u0627. \u0647\u0630\u0627 \u0644\u064A\u0633 \u062A\u0642\u062F\u064A\u0631\u064B\u0627 \u0644\u0641\u0642\u062F \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A.","rq.note4":"\u0644\u0627 \u064A\u064F\u062D\u0633\u0628 SUS \u0625\u0644\u0627 \u0639\u0646\u062F \u0648\u062C\u0648\u062F q1 \u0625\u0644\u0649 q10 \u0643\u0627\u0645\u0644\u0629. \u0627\u0644\u0628\u0646\u062F \u0627\u0644\u0646\u0627\u0642\u0635 \u0644\u0627 \u064A\u0646\u062A\u062C \u0645\u062C\u0645\u0648\u0639\u064B\u0627. \u0623\u0639\u062F\u0627\u062F \u0627\u0644\u0645\u0647\u0627\u0645 \u0647\u064A \u0646\u062A\u0627\u0626\u062C \u0645\u0633\u062C\u0651\u0644\u0629 \u0648\u0644\u064A\u0633\u062A \u062F\u0631\u0627\u0633\u0629 \u0623\u062E\u0644\u0627\u0642\u064A\u0629 \u0645\u0643\u062A\u0645\u0644\u0629.","rq.recall":"\u0627\u0644\u0627\u0633\u062A\u062F\u0639\u0627\u0621","rq.rq1":"RQ1 \u0627\u0644\u062A\u0630\u0643\u064A\u0631\u0627\u062A","rq.rq2":"RQ2 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0645\u0631\u062C\u0639\u064A\u0629","rq.rq3":"RQ3 \u0627\u0644\u0625\u064A\u0635\u0627\u0644\u0627\u062A","rq.rq4":"RQ4 \u0642\u0627\u0628\u0644\u064A\u0629 \u0627\u0644\u0627\u0633\u062A\u062E\u062F\u0627\u0645","rq.specificity":"\u0627\u0644\u0646\u0648\u0639\u064A\u0629","rq.stored":"\u0645\u062E\u0632\u0651\u0646","rq.summary":"\u0627\u0644\u0645\u0644\u062E\u0635","rq.sus":"SUS {status}","rq.unmatched":"\u0628\u064A\u0627\u0646\u0627\u062A \u0645\u0631\u062C\u0639\u064A\u0629 \u063A\u064A\u0631 \u0645\u0637\u0627\u0628\u0642\u0629\u060C \u0644\u0627 \u062A\u064F\u062D\u0633\u0628 \u0623\u062E\u0637\u0627\u0621","series.blood_pressure":"\u0627\u0644\u0636\u063A\u0637 \u0627\u0644\u0627\u0646\u0642\u0628\u0627\u0636\u064A","series.heart_rate":"\u0645\u0639\u062F\u0644 \u0636\u0631\u0628\u0627\u062A \u0627\u0644\u0642\u0644\u0628","series.hrv":"\u062A\u0642\u0644\u0628 \u0645\u0639\u062F\u0644 \u0636\u0631\u0628\u0627\u062A \u0627\u0644\u0642\u0644\u0628","series.spo2":"\u0623\u0643\u0633\u062C\u064A\u0646 \u0627\u0644\u062F\u0645","series.steps":"\u0627\u0644\u062E\u0637\u0648\u0627\u062A","series.stress":"\u0627\u0644\u0625\u062C\u0647\u0627\u062F","series.temperature":"\u062D\u0631\u0627\u0631\u0629 \u0627\u0644\u062C\u0633\u0645","settings.deviceId":"\u0645\u0639\u0631\u0651\u0641 \u062C\u0647\u0627\u0632 \u0627\u0644\u062C\u0645\u0639","settings.lockText":"\u064A\u0645\u0643\u0646 \u0644\u0645\u0642\u062F\u0651\u0645\u064A \u0627\u0644\u0631\u0639\u0627\u064A\u0629 \u0639\u0631\u0636 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A. \u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u0623\u062C\u0647\u0632\u0629 \u0648\u0631\u0645\u0648\u0632 \u0627\u0644\u0625\u0642\u0631\u0627\u0646 \u0644\u0644\u0645\u0633\u0624\u0648\u0644\u064A\u0646 \u0641\u0642\u0637.","settings.lockTitle":"\u064A\u062A\u0637\u0644\u0628 \u0645\u0633\u0624\u0648\u0644\u064B\u0627","settings.register":"\u062A\u0633\u062C\u064A\u0644","settings.registerSub":"\u0644\u0644\u0647\u0648\u0627\u062A\u0641 \u0627\u0644\u062A\u064A \u0644\u0645 \u062A\u0633\u062C\u0651\u0644 \u0646\u0641\u0633\u0647\u0627.","settings.registerTitle":"\u062A\u0633\u062C\u064A\u0644 \u062C\u0647\u0627\u0632 \u062C\u0645\u0639","side.note":"\u0622\u062E\u0631 100 \u0635\u0641 \u0639\u0631\u0636\u064C \u0644\u0644\u0627\u0637\u0644\u0627\u0639 \u0641\u0642\u0637\u060C \u0648\u0644\u064A\u0633\u062A \u062A\u0642\u0631\u064A\u0631\u064B\u0627 \u0639\u0646 \u0627\u0644\u0641\u0642\u062F\u060C \u0648\u0644\u0627 \u064A\u062C\u0648\u0632 \u0627\u0633\u062A\u062E\u062F\u0627\u0645\u0647\u0627 \u0643\u0646\u062A\u0627\u0626\u062C \u0644\u0644\u0623\u0637\u0631\u0648\u062D\u0629.","status.none":"\u0644\u0645 \u064A\u064F\u0628\u0644\u0650\u0651\u063A","status.online":"\u0645\u062A\u0635\u0644","status.stale":"\u0627\u0644\u0645\u0632\u0627\u0645\u0646\u0629 \u0645\u062A\u0623\u062E\u0631\u0629","task.abandoned":"\u0645\u062A\u0631\u0648\u0643\u0629","task.assisted":"\u0628\u0645\u0633\u0627\u0639\u062F\u0629","task.not_started":"\u0644\u0645 \u062A\u0628\u062F\u0623","task.unassisted":"\u062F\u0648\u0646 \u0645\u0633\u0627\u0639\u062F\u0629","time.noReport":"\u0644\u0627 \u062A\u0648\u062C\u062F \u062A\u0642\u0627\u0631\u064A\u0631 \u0628\u0639\u062F","time.unknown":"\u0648\u0642\u062A \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641","title.research":"\u0645\u0624\u0634\u0631\u0627\u062A \u0627\u0644\u0628\u062D\u062B RQ1\u2013RQ4","topbar.menu":"\u0641\u062A\u062D \u0627\u0644\u062A\u0646\u0642\u0644","topbar.never":"\u0644\u0645 \u064A\u062A\u0645 \u0627\u0644\u062A\u062D\u062F\u064A\u062B \u0628\u0639\u062F","topbar.refresh":"\u062A\u062D\u062F\u064A\u062B","topbar.updated":"\u062A\u0645 \u0627\u0644\u062A\u062D\u062F\u064A\u062B {time}","type.blood_pressure":"\u0636\u063A\u0637 \u0627\u0644\u062F\u0645","type.care_attention":"\u062A\u0646\u0628\u064A\u0647 \u0631\u0639\u0627\u064A\u0629","type.data_gap":"\u0641\u062C\u0648\u0629 \u0628\u064A\u0627\u0646\u0627\u062A","type.heart_rate":"\u0645\u0639\u062F\u0644 \u0636\u0631\u0628\u0627\u062A \u0627\u0644\u0642\u0644\u0628","type.hrv":"\u062A\u0642\u0644\u0628 \u0646\u0628\u0636 \u0627\u0644\u0642\u0644\u0628","type.operating_state":"\u062D\u0627\u0644\u0629 \u0627\u0644\u062A\u0634\u063A\u064A\u0644","type.record":"\u0633\u062C\u0644","type.reminder":"\u062A\u0630\u0643\u064A\u0631","type.sleep":"\u0627\u0644\u0646\u0648\u0645","type.sleep_session":"\u062C\u0644\u0633\u0629 \u0646\u0648\u0645","type.spo2":"\u0623\u0643\u0633\u062C\u064A\u0646 \u0627\u0644\u062F\u0645","type.steps":"\u0627\u0644\u062E\u0637\u0648\u0627\u062A","type.stress":"\u0627\u0644\u0625\u062C\u0647\u0627\u062F","type.sus":"\u0627\u0633\u062A\u0628\u064A\u0627\u0646 SUS","type.temperature":"\u062D\u0631\u0627\u0631\u0629 \u0627\u0644\u062C\u0633\u0645","type.usability_task":"\u0645\u0647\u0645\u0629 \u0642\u0627\u0628\u0644\u064A\u0629 \u0627\u0644\u0627\u0633\u062A\u062E\u062F\u0627\u0645","type.worn_state":"\u062D\u0627\u0644\u0629 \u0627\u0644\u0627\u0631\u062A\u062F\u0627\u0621","user.logout":"\u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u062E\u0631\u0648\u062C","user.signedIn":"\u062A\u0645 \u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u062F\u062E\u0648\u0644","value.bp":"\u0636\u063A\u0637 \u0627\u0644\u062F\u0645 {sys}/{dia} \u0645\u0644\u0645 \u0632\u0626\u0628\u0642","value.bpPulse":"\u0636\u063A\u0637 \u0627\u0644\u062F\u0645 {sys}/{dia} \u0645\u0644\u0645 \u0632\u0626\u0628\u0642 \xB7 \u0627\u0644\u0646\u0628\u0636 {pulse}","value.heart_rate":"\u0645\u0639\u062F\u0644 \u0627\u0644\u0642\u0644\u0628 {bpm} \u0646\u0628\u0636\u0629/\u062F","value.hrv":"\u062A\u0642\u0644\u0628 \u0627\u0644\u0646\u0628\u0636 {v} ms","value.minutes":"{v} \u062F\u0642\u064A\u0642\u0629","value.notWorn":"\u063A\u064A\u0631 \u0645\u0631\u062A\u062F\u0649","value.opState":"\u0627\u0644\u062A\u0634\u063A\u064A\u0644 {v}","value.reminder":"\u062A\u0630\u0643\u064A\u0631 {v}","value.spo2":"\u0623\u0643\u0633\u062C\u064A\u0646 \u0627\u0644\u062F\u0645 {v}%","value.steps":"\u0627\u0644\u062E\u0637\u0648\u0627\u062A {v}","value.stress":"\u0627\u0644\u0625\u062C\u0647\u0627\u062F {v}","value.temperature":"\u0627\u0644\u062D\u0631\u0627\u0631\u0629 {v} \xB0C","value.worn":"\u0645\u0631\u062A\u062F\u0649"},"de":{"app.subtitle":"Datenerfassungskonsole","app.title":"bylwapp Datenerfassungskonsole","chart.aria":"Verlaufsdiagramm","chart.empty":"Noch nicht genug Daten.","chart.metric":"Kennzahl","chart.needTwo":"F\xFCr einen Verlauf werden mindestens zwei Punkte ben\xF6tigt.","chart.noPoints":"Noch keine {label}-Punkte in diesem Zeitraum","chart.points":"{label} \xB7 {n} Punkte \xB7 Empfangszeit am Server (Shanghai)","chart.sub":"Nach Empfangszeit am Server","chart.title":"Verlauf","col.collector":"Erfassungsger\xE4t","col.conflicts":"Konflikte","col.content":"Inhalt","col.device":"Ger\xE4t","col.duplicates":"Doppelte Best\xE4tigungen","col.events":"Ereignisse","col.keptHash":"Behaltener Hash","col.lastReport":"Letzte Meldung","col.lateHash":"Sp\xE4terer Hash","col.name":"Name","col.opState":"Betriebszustand","col.sensor":"Sensor","col.status":"Status","col.time":"Zeit","collectors.all":"Alle Erfassungsger\xE4te","collectors.sub":"Als veraltet markiert, wenn 15 Minuten lang kein neuer Beleg eintrifft","collectors.title":"Status der Erfassungsger\xE4te","common.close":"Schlie\xDFen","common.loading":"Wird geladen","common.wait":"Einen Moment.","device.counts":"Ereignisse {events} \xB7 Konflikte {conflicts} \xB7 Duplikate {duplicates}","device.lastReport":"Letzte Meldung {when}","device.noReceipt":"Noch keine Belege","device.noSensor":"Noch kein Sensor","devices.emptyOverview":"Das Smartphone registriert sich beim \xD6ffnen der App.","devices.emptyTable":"Registrierte Erfassungsger\xE4te erscheinen in dieser Tabelle.","devices.emptyTitle":"Noch keine Erfassungsger\xE4te","devices.sub":"Die Smartphone-App registriert sich selbst. Administratoren k\xF6nnen Ger\xE4te auch in den Einstellungen hinzuf\xFCgen.","err.adminRequired":"Administratorrechte erforderlich","err.badRequest":"Die Anfrage ist ung\xFCltig","err.busy":"Der Server ist ausgelastet. Bitte gleich erneut versuchen.","err.conflict":"Konflikt mit einem vorhandenen Datensatz","err.deviceNotFound":"Dieses Erfassungsger\xE4t existiert nicht","err.forbidden":"Dazu sind Sie nicht berechtigt","err.generic":"Vorgang fehlgeschlagen ({status})","err.invalidCredentials":"Benutzername oder Passwort falsch","err.network":"Server nicht erreichbar","err.notFound":"Nicht gefunden","err.relogin":"Bitte erneut anmelden","err.saveDevice":"Erfassungsger\xE4t konnte nicht gespeichert werden","err.server":"Serverfehler. Bitte gleich erneut versuchen.","err.tooLarge":"Die Anfrage ist zu gro\xDF","export.csv":"Ereignisse CSV","export.csvHint":"Empfangszeit, Ger\xE4t und Werte","export.failed":"Export fehlgeschlagen","export.json":"Ereignisse JSON","export.jsonHint":"Rohes Belegprotokoll","export.note":"Exporte sind Rohbelege und Zusammenfassungen des Servers. Ohne Referenzdaten sind RQ-Quoten not_evaluable und d\xFCrfen nicht als Ergebnisse der Abschlussarbeit berichtet werden.","export.recon":"Abgleich JSON","export.reconHint":"Anzahl gespeichert, doppelt und Konflikte","export.rq1":"RQ1 JSON","export.rq1Hint":"Best\xE4tigung und Zustellung von Erinnerungen","export.rq2":"RQ2 JSON","export.rq2Hint":"Konfusionsmatrix der Referenzdaten","export.rq3":"RQ3 JSON","export.rq3Hint":"Upload-Belege","export.rq4":"RQ4 JSON","export.rq4Hint":"Aufgaben und SUS","filter.allDevices":"Alle Ger\xE4te","filter.allTypes":"Alle Typen","filter.device":"Ger\xE4t","filter.time":"Zeitraum","filter.type":"Typ","kind.blood_pressure":"Blutdruckmessger\xE4t","kind.collector":"Erfassungsger\xE4t","kind.heart_rate":"Herzfrequenzgurt","kind.ring":"Ring","kpi.conflictsHint":"Erster Beleg wird behalten","kpi.devices":"Ger\xE4te","kpi.devicesHint":"Registrierte Erfassungsger\xE4te","kpi.duplicatesHint":"Gleicher Hash erneut hochgeladen","kpi.events":"Ereignisse gesamt","kpi.eventsHint":"Alle gespeichert","kpi.none":"Keine","kpi.today":"Ereignisse heute","kpi.todayHint":"Zeitzone Shanghai \xB7 innerhalb der letzten 100","lang.label":"Sprache","lang.name":"Deutsch","login.failed":"Anmeldung fehlgeschlagen","login.foot":"Diese Konsole zeigt nur Kopien, die der Server erhalten hat. Die letzten 100 Zeilen sind weder ein Verlustbericht noch Ergebnisse der Abschlussarbeit.","login.password":"Passwort","login.role":"Anmeldung f\xFCr Pflegende / Administratoren","login.submit":"Anmelden","login.username":"Benutzername","nav.devices":"Erfassungsger\xE4te","nav.exports":"Exporte","nav.overview":"\xDCbersicht","nav.reconcile":"Abgleich","nav.records":"Datens\xE4tze","nav.research":"Forschungskennzahlen","nav.settings":"Einstellungen","op.AUTH_FAILURE":"Authentifizierung fehlgeschlagen","op.BLE_DISCONNECTED":"Bluetooth getrennt","op.CLOCK_DEGRADED":"Uhr unzuverl\xE4ssig","op.NETWORK_DEGRADED":"Netzwerk eingeschr\xE4nkt","op.NOMINAL":"Normal","pager.label":"Seite {page} von {pages} \xB7 {total} Zeilen","pager.next":"Weiter","pager.none":"Keine passenden Datens\xE4tze","pager.prev":"Zur\xFCck","pair.copied":"Kopiert","pair.copy":"Kopieren","pair.dialogTitle":"Kopplungscode","pair.generate":"Kopplungscode erzeugen","pair.note":"Ger\xE4t {device} \xB7 10 Minuten g\xFCltig \xB7 nur einmal verwendbar","pair.sub":"10 Minuten g\xFCltig, verf\xE4llt nach einmaliger Nutzung.","pair.title":"6-stelliger Kopplungscode","range.24h":"24 Stunden","range.30d":"30 Tage","range.7d":"7 Tage","range.all":"Alle","range.allTime":"Gesamter Zeitraum","reason.missingItem":"Ein Item fehlt","reason.noAttempts":"Keine Annahmeversuche","reason.noFired":"Keine ausgel\xF6sten Erinnerungen im Ger\xE4teprotokoll","reason.noNegative":"Keine zugeordneten negativen Referenzzeilen","reason.noObserver":"Keine vom Beobachter markierten g\xFCltigen Erinnerungen","reason.noPositive":"Keine zugeordneten positiven Referenzzeilen","reason.outOfRange":"Ein Item liegt au\xDFerhalb von 1\u20135","recon.emptyText":"Erneute Uploads mit identischem Inhalt erscheinen hier nicht.","recon.emptyTitle":"Keine Konflikte","recon.hint":"Serverbelege, keine Verlustsch\xE4tzung","recon.records":"Konfliktdatens\xE4tze","recon.sub":"Kommt eine event_id mit anderem payload_hash an, wird der erste Beleg behalten.","records.emptyText":"Versuchen Sie einen anderen Typ, ein anderes Ger\xE4t oder einen anderen Zeitraum.","records.emptyTitle":"Keine Datens\xE4tze","records.note":"Die letzten 100 Belege. Klicken Sie auf eine Zeile, um das Roh-JSON zu sehen.","role.admin":"Administrator","role.caregiver":"Pflegende Person","role.user":"Benutzer","rq.ack_rate":"Best\xE4tigungsquote","rq.computed":"Berechnet","rq.delivery_rate":"Beobachtete Zustellquote","rq.duplicate_attempt_rate":"Quote doppelter Versuche","rq.integrity":"Ohne echte Datens\xE4tze bleiben alle Quoten not_evaluable. Die Konsole erfindet keine Ergebnisse.","rq.loadingText":"RQ1 bis RQ4 stammen aus den Export-Endpunkten.","rq.loadingTitle":"Forschungskennzahlen werden geladen","rq.miss_rate":"Verpasst-Quote","rq.notEvaluable":"Noch nicht auswertbar","rq.note1":"Quoten aus dem Ger\xE4teprotokoll verwenden nur Erinnerungsereignisse. Die beobachtete Zustellquote bleibt not_evaluable, bis ein unabh\xE4ngiges Protokoll g\xFCltige Zeilen enth\xE4lt. Eine leere Ausgabe ist keine gemessene Null.","rq.note2":"Nur Referenzzeilen mit gleicher device_id und match_key wie ein Ger\xE4teereignis flie\xDFen in die Konfusionsmatrix ein. Nicht zugeordnete Zeilen gelten nicht als Fehler.","rq.note3":"Gez\xE4hlt werden Annahmeversuche am Server. Ausstehende Ereignisse, die das Smartphone nie verlassen haben, sind hier nicht sichtbar. Dies ist keine Sch\xE4tzung von Datenverlust.","rq.note4":"SUS wird nur bewertet, wenn q1 bis q10 vollst\xE4ndig vorliegen. Ein fehlendes Item ergibt keine Gesamtpunktzahl. Aufgabenzahlen sind protokollierte Ergebnisse, keine abgeschlossene Ethikstudie.","rq.recall":"Sensitivit\xE4t","rq.rq1":"RQ1 Erinnerungen","rq.rq2":"RQ2 Referenzdaten","rq.rq3":"RQ3 Belege","rq.rq4":"RQ4 Usability","rq.specificity":"Spezifit\xE4t","rq.stored":"Gespeichert","rq.summary":"Zusammenfassung","rq.sus":"SUS {status}","rq.unmatched":"Nicht zugeordnete Referenzdaten, nicht als Fehler gez\xE4hlt","series.blood_pressure":"Systolischer Blutdruck","series.heart_rate":"Herzfrequenz","series.hrv":"Herzfrequenzvariabilit\xE4t","series.spo2":"Blutsauerstoff","series.steps":"Schritte","series.stress":"Stress","series.temperature":"K\xF6rpertemperatur","settings.deviceId":"Ger\xE4te-ID","settings.lockText":"Pflegende k\xF6nnen Daten ansehen. Ger\xE4teregistrierung und Kopplungscodes sind Administratoren vorbehalten.","settings.lockTitle":"Administrator erforderlich","settings.register":"Registrieren","settings.registerSub":"F\xFCr Smartphones, die sich nicht selbst registriert haben.","settings.registerTitle":"Erfassungsger\xE4t registrieren","side.note":"Die letzten 100 Zeilen sind eine Sichtbarkeitsansicht, kein Verlustbericht, und d\xFCrfen nicht als Ergebnisse der Abschlussarbeit dienen.","status.none":"Nie gemeldet","status.online":"Online","status.stale":"Synchronisierung veraltet","task.abandoned":"Abgebrochen","task.assisted":"Mit Hilfe","task.not_started":"Nicht begonnen","task.unassisted":"Ohne Hilfe","time.noReport":"Noch keine Meldungen","time.unknown":"Zeit unbekannt","title.research":"Forschungskennzahlen RQ1\u2013RQ4","topbar.menu":"Navigation \xF6ffnen","topbar.never":"Noch nicht aktualisiert","topbar.refresh":"Aktualisieren","topbar.updated":"Aktualisiert {time}","type.blood_pressure":"Blutdruck","type.care_attention":"Pflegehinweis","type.data_gap":"Datenl\xFCcke","type.heart_rate":"Herzfrequenz","type.hrv":"Herzfrequenzvariabilit\xE4t","type.operating_state":"Betriebszustand","type.record":"Datensatz","type.reminder":"Erinnerung","type.sleep":"Schlaf","type.sleep_session":"Schlafphase","type.spo2":"Blutsauerstoff","type.steps":"Schritte","type.stress":"Stress","type.sus":"SUS-Fragebogen","type.temperature":"K\xF6rpertemperatur","type.usability_task":"Usability-Aufgabe","type.worn_state":"Tragestatus","user.logout":"Abmelden","user.signedIn":"Angemeldet","value.bp":"Blutdruck {sys}/{dia} mmHg","value.bpPulse":"Blutdruck {sys}/{dia} mmHg \xB7 Puls {pulse}","value.heart_rate":"Herzfrequenz {bpm} bpm","value.hrv":"HRV {v} ms","value.minutes":"{v} Min.","value.notWorn":"Nicht getragen","value.opState":"Betrieb {v}","value.reminder":"Erinnerung {v}","value.spo2":"Blutsauerstoff {v} %","value.steps":"Schritte {v}","value.stress":"Stress {v}","value.temperature":"Temperatur {v} \xB0C","value.worn":"Getragen"},"en":{"app.subtitle":"Data Collection Console","app.title":"bylwapp Data Collection Console","chart.aria":"Trend chart","chart.empty":"Not enough data yet.","chart.metric":"Metric","chart.needTwo":"At least two points are needed to draw a trend.","chart.noPoints":"No {label} points in this time range yet","chart.points":"{label} \xB7 {n} points \xB7 server receipt time (Shanghai)","chart.sub":"By server receipt time","chart.title":"Trend","col.collector":"Collector","col.conflicts":"Conflicts","col.content":"Content","col.device":"Collector","col.duplicates":"Duplicate acks","col.events":"Events","col.keptHash":"Kept hash","col.lastReport":"Last report","col.lateHash":"Later hash","col.name":"Name","col.opState":"Operating state","col.sensor":"Sensor","col.status":"Status","col.time":"Time","collectors.all":"All collectors","collectors.sub":"Marked as stale when no new receipt arrives for 15 minutes","collectors.title":"Collector status","common.close":"Close","common.loading":"Loading","common.wait":"One moment.","device.counts":"Events {events} \xB7 Conflicts {conflicts} \xB7 Duplicates {duplicates}","device.lastReport":"Last report {when}","device.noReceipt":"No receipts yet","device.noSensor":"No sensor yet","devices.emptyOverview":"The phone registers itself when the app opens.","devices.emptyTable":"Registered collectors will appear in this table.","devices.emptyTitle":"No collectors yet","devices.sub":"The phone app registers itself. Administrators can also add collectors in Settings.","err.adminRequired":"Administrator permission required","err.badRequest":"The request was not valid","err.busy":"The server is busy. Try again shortly.","err.conflict":"Conflicts with an existing record","err.deviceNotFound":"No such collector","err.forbidden":"You are not allowed to do this","err.generic":"The operation failed ({status})","err.invalidCredentials":"Wrong username or password","err.network":"Cannot reach the server","err.notFound":"Not found","err.relogin":"Please sign in again","err.saveDevice":"Could not save the collector","err.server":"Server error. Try again shortly.","err.tooLarge":"The request is too large","export.csv":"Events CSV","export.csvHint":"Receipt time, collector, and values","export.failed":"Export failed","export.json":"Events JSON","export.jsonHint":"Raw receipt log","export.note":"Exports are raw server receipts and summaries. Without ground truth, RQ ratios are not_evaluable and must not be reported as thesis results.","export.recon":"Reconciliation JSON","export.reconHint":"Stored, duplicate, and conflict counts","export.rq1":"RQ1 JSON","export.rq1Hint":"Reminder acknowledgement and delivery","export.rq2":"RQ2 JSON","export.rq2Hint":"Ground-truth confusion matrix","export.rq3":"RQ3 JSON","export.rq3Hint":"Upload receipts","export.rq4":"RQ4 JSON","export.rq4Hint":"Tasks and SUS","filter.allDevices":"All collectors","filter.allTypes":"All types","filter.device":"Collector","filter.time":"Time","filter.type":"Type","kind.blood_pressure":"Blood pressure monitor","kind.collector":"Collector","kind.heart_rate":"Heart rate strap","kind.ring":"Ring","kpi.conflictsHint":"First receipt kept","kpi.devices":"Collectors","kpi.devicesHint":"Registered collectors","kpi.duplicatesHint":"Same hash uploaded again","kpi.events":"Total events","kpi.eventsHint":"All stored","kpi.none":"None","kpi.today":"Events today","kpi.todayHint":"Shanghai time \xB7 within the latest 100","lang.label":"Language","lang.name":"English","login.failed":"Sign-in failed","login.foot":"This console only shows copies the server has received. The latest 100 rows are not a loss report and are not thesis results.","login.password":"Password","login.role":"Caregiver / administrator sign-in","login.submit":"Sign in","login.username":"Username","nav.devices":"Collectors","nav.exports":"Exports","nav.overview":"Overview","nav.reconcile":"Reconciliation","nav.records":"Records","nav.research":"Research metrics","nav.settings":"Settings","op.AUTH_FAILURE":"Authentication failed","op.BLE_DISCONNECTED":"Bluetooth disconnected","op.CLOCK_DEGRADED":"Clock unreliable","op.NETWORK_DEGRADED":"Network degraded","op.NOMINAL":"Normal","pager.label":"Page {page} of {pages} \xB7 {total} rows","pager.next":"Next","pager.none":"No matching records","pager.prev":"Previous","pair.copied":"Copied","pair.copy":"Copy","pair.dialogTitle":"Pairing code","pair.generate":"Generate pairing code","pair.note":"Collector {device} \xB7 valid for 10 minutes \xB7 single use","pair.sub":"Valid for 10 minutes and expires after one use.","pair.title":"6-digit pairing code","range.24h":"24 hours","range.30d":"30 days","range.7d":"7 days","range.all":"All","range.allTime":"All time","reason.missingItem":"An item is missing","reason.noAttempts":"No ingest attempts","reason.noFired":"No fired reminders in the device journal","reason.noNegative":"No negative matched ground-truth rows","reason.noObserver":"No observer-marked eligible reminders","reason.noPositive":"No positive matched ground-truth rows","reason.outOfRange":"An item is outside 1\u20135","recon.emptyText":"Re-uploads with identical content do not appear here.","recon.emptyTitle":"No conflicts","recon.hint":"Server receipts, not a loss estimate","recon.records":"Conflict records","recon.sub":"When one event_id arrives with a different payload_hash, the first receipt is kept.","records.emptyText":"Try another type, collector, or time range.","records.emptyTitle":"No records","records.note":"Latest 100 receipts. Click a row to see the raw JSON.","role.admin":"Administrator","role.caregiver":"Caregiver","role.user":"User","rq.ack_rate":"Acknowledgement rate","rq.computed":"Computed","rq.delivery_rate":"Observer delivery rate","rq.duplicate_attempt_rate":"Duplicate attempt rate","rq.integrity":"Without real records every ratio stays not_evaluable. The console never fills in results.","rq.loadingText":"RQ1 to RQ4 come from the export endpoints.","rq.loadingTitle":"Loading research metrics","rq.miss_rate":"Miss rate","rq.notEvaluable":"Not evaluable yet","rq.note1":"Device-journal rates use reminder events only. Observer delivery rate stays not_evaluable until an independent ledger has eligible rows. Empty output is not a measured zero.","rq.note2":"Confusion counts exist only for ground-truth rows that share device_id and match_key with a device event. Unmatched rows are not treated as errors.","rq.note3":"Counts are server ingest attempts. Pending events that never left the phone are not visible here. This is not a data-loss estimate.","rq.note4":"SUS is scored only when q1 through q10 are all present. A missing item does not become a total. Task counts are logged dispositions, not a completed ethics study.","rq.recall":"Recall","rq.rq1":"RQ1 Reminders","rq.rq2":"RQ2 Ground truth","rq.rq3":"RQ3 Receipts","rq.rq4":"RQ4 Usability","rq.specificity":"Specificity","rq.stored":"Stored","rq.summary":"Summary","rq.sus":"SUS {status}","rq.unmatched":"Unmatched ground truth, not counted as errors","series.blood_pressure":"Systolic blood pressure","series.heart_rate":"Heart rate","series.hrv":"Heart rate variability","series.spo2":"Blood oxygen","series.steps":"Steps","series.stress":"Stress","series.temperature":"Body temperature","settings.deviceId":"Collector ID","settings.lockText":"Caregivers can view data. Registering collectors and pairing codes are for administrators only.","settings.lockTitle":"Administrator required","settings.register":"Register","settings.registerSub":"For phones that have not registered themselves.","settings.registerTitle":"Register a collector","side.note":"The latest 100 rows are a visibility view, not a loss report, and cannot be used as thesis results.","status.none":"Never reported","status.online":"Online","status.stale":"Sync stale","task.abandoned":"Abandoned","task.assisted":"Assisted","task.not_started":"Not started","task.unassisted":"Unassisted","time.noReport":"No reports yet","time.unknown":"Unknown time","title.research":"Research metrics RQ1\u2013RQ4","topbar.menu":"Open navigation","topbar.never":"Not refreshed yet","topbar.refresh":"Refresh","topbar.updated":"Updated {time}","type.blood_pressure":"Blood pressure","type.care_attention":"Care attention","type.data_gap":"Data gap","type.heart_rate":"Heart rate","type.hrv":"Heart rate variability","type.operating_state":"Operating state","type.record":"Record","type.reminder":"Reminder","type.sleep":"Sleep","type.sleep_session":"Sleep session","type.spo2":"Blood oxygen","type.steps":"Steps","type.stress":"Stress","type.sus":"SUS questionnaire","type.temperature":"Body temperature","type.usability_task":"Usability task","type.worn_state":"Wear state","user.logout":"Sign out","user.signedIn":"Signed in","value.bp":"Blood pressure {sys}/{dia} mmHg","value.bpPulse":"Blood pressure {sys}/{dia} mmHg \xB7 pulse {pulse}","value.heart_rate":"Heart rate {bpm} bpm","value.hrv":"HRV {v} ms","value.minutes":"{v} min","value.notWorn":"Not worn","value.opState":"Operating {v}","value.reminder":"Reminder {v}","value.spo2":"Blood oxygen {v}%","value.steps":"Steps {v}","value.stress":"Stress {v}","value.temperature":"Temperature {v} \xB0C","value.worn":"Worn"},"es":{"app.subtitle":"Consola de recogida de datos","app.title":"bylwapp Consola de recogida de datos","chart.aria":"Gr\xE1fico de tendencia","chart.empty":"Todav\xEDa no hay datos suficientes.","chart.metric":"M\xE9trica","chart.needTwo":"Se necesitan al menos dos puntos para dibujar una tendencia.","chart.noPoints":"A\xFAn no hay puntos de {label} en este intervalo","chart.points":"{label} \xB7 {n} puntos \xB7 hora de recepci\xF3n en el servidor (Shangh\xE1i)","chart.sub":"Seg\xFAn la hora de recepci\xF3n en el servidor","chart.title":"Tendencia","col.collector":"Recolector","col.conflicts":"Conflictos","col.content":"Contenido","col.device":"Recolector","col.duplicates":"Confirmaciones duplicadas","col.events":"Eventos","col.keptHash":"Hash conservado","col.lastReport":"\xDAltimo informe","col.lateHash":"Hash posterior","col.name":"Nombre","col.opState":"Estado operativo","col.sensor":"Sensor","col.status":"Estado","col.time":"Hora","collectors.all":"Todos los recolectores","collectors.sub":"Se marca como desactualizado si no llega ning\xFAn recibo en 15 minutos","collectors.title":"Estado de los recolectores","common.close":"Cerrar","common.loading":"Cargando","common.wait":"Un momento.","device.counts":"Eventos {events} \xB7 Conflictos {conflicts} \xB7 Duplicados {duplicates}","device.lastReport":"\xDAltimo informe {when}","device.noReceipt":"A\xFAn sin recibos","device.noSensor":"A\xFAn sin sensor","devices.emptyOverview":"El tel\xE9fono se registra al abrir la app.","devices.emptyTable":"Los recolectores registrados aparecer\xE1n en esta tabla.","devices.emptyTitle":"A\xFAn no hay recolectores","devices.sub":"La app del tel\xE9fono se registra sola. Los administradores tambi\xE9n pueden a\xF1adir recolectores en Ajustes.","err.adminRequired":"Se requiere permiso de administrador","err.badRequest":"La solicitud no es v\xE1lida","err.busy":"El servidor est\xE1 ocupado. Int\xE9ntalo de nuevo en breve.","err.conflict":"Entra en conflicto con un registro existente","err.deviceNotFound":"No existe ese recolector","err.forbidden":"No tienes permiso para hacer esto","err.generic":"La operaci\xF3n fall\xF3 ({status})","err.invalidCredentials":"Usuario o contrase\xF1a incorrectos","err.network":"No se puede conectar con el servidor","err.notFound":"No encontrado","err.relogin":"Vuelve a iniciar sesi\xF3n","err.saveDevice":"No se pudo guardar el recolector","err.server":"Error del servidor. Int\xE9ntalo de nuevo en breve.","err.tooLarge":"La solicitud es demasiado grande","export.csv":"Eventos CSV","export.csvHint":"Hora de recepci\xF3n, recolector y valores","export.failed":"Error al exportar","export.json":"Eventos JSON","export.jsonHint":"Registro de recibos original","export.note":"Las exportaciones son recibos y res\xFAmenes originales del servidor. Sin verdad de referencia, las proporciones RQ son not_evaluable y no deben presentarse como resultados de la tesis.","export.recon":"Conciliaci\xF3n JSON","export.reconHint":"Recuentos de almacenados, duplicados y conflictos","export.rq1":"RQ1 JSON","export.rq1Hint":"Confirmaci\xF3n y entrega de recordatorios","export.rq2":"RQ2 JSON","export.rq2Hint":"Matriz de confusi\xF3n de referencia","export.rq3":"RQ3 JSON","export.rq3Hint":"Recibos de subida","export.rq4":"RQ4 JSON","export.rq4Hint":"Tareas y SUS","filter.allDevices":"Todos los recolectores","filter.allTypes":"Todos los tipos","filter.device":"Recolector","filter.time":"Hora","filter.type":"Tipo","kind.blood_pressure":"Tensi\xF3metro","kind.collector":"Recolector","kind.heart_rate":"Banda de frecuencia card\xEDaca","kind.ring":"Anillo","kpi.conflictsHint":"Se conserva el primer recibo","kpi.devices":"Recolectores","kpi.devicesHint":"Recolectores registrados","kpi.duplicatesHint":"Mismo hash subido de nuevo","kpi.events":"Eventos totales","kpi.eventsHint":"Todos almacenados","kpi.none":"Ninguno","kpi.today":"Eventos de hoy","kpi.todayHint":"Hora de Shangh\xE1i \xB7 entre los \xFAltimos 100","lang.label":"Idioma","lang.name":"Espa\xF1ol","login.failed":"No se pudo iniciar sesi\xF3n","login.foot":"Esta consola solo muestra las copias que el servidor ha recibido. Las \xFAltimas 100 filas no son un informe de p\xE9rdidas ni resultados de la tesis.","login.password":"Contrase\xF1a","login.role":"Acceso de cuidador / administrador","login.submit":"Iniciar sesi\xF3n","login.username":"Usuario","nav.devices":"Recolectores","nav.exports":"Exportaciones","nav.overview":"Resumen","nav.reconcile":"Conciliaci\xF3n","nav.records":"Registros","nav.research":"M\xE9tricas de investigaci\xF3n","nav.settings":"Ajustes","op.AUTH_FAILURE":"Fallo de autenticaci\xF3n","op.BLE_DISCONNECTED":"Bluetooth desconectado","op.CLOCK_DEGRADED":"Reloj poco fiable","op.NETWORK_DEGRADED":"Red degradada","op.NOMINAL":"Normal","pager.label":"P\xE1gina {page} de {pages} \xB7 {total} filas","pager.next":"Siguiente","pager.none":"No hay registros coincidentes","pager.prev":"Anterior","pair.copied":"Copiado","pair.copy":"Copiar","pair.dialogTitle":"C\xF3digo de emparejamiento","pair.generate":"Generar c\xF3digo","pair.note":"Recolector {device} \xB7 v\xE1lido 10 minutos \xB7 un solo uso","pair.sub":"V\xE1lido 10 minutos y caduca tras un uso.","pair.title":"C\xF3digo de emparejamiento de 6 d\xEDgitos","range.24h":"24 horas","range.30d":"30 d\xEDas","range.7d":"7 d\xEDas","range.all":"Todo","range.allTime":"Todo el tiempo","reason.missingItem":"Falta un \xEDtem","reason.noAttempts":"No hay intentos de ingesta","reason.noFired":"No hay recordatorios disparados en el diario del dispositivo","reason.noNegative":"No hay filas de referencia negativas emparejadas","reason.noObserver":"No hay recordatorios v\xE1lidos marcados por un observador","reason.noPositive":"No hay filas de referencia positivas emparejadas","reason.outOfRange":"Un \xEDtem est\xE1 fuera de 1\u20135","recon.emptyText":"Las resubidas con contenido id\xE9ntico no aparecen aqu\xED.","recon.emptyTitle":"Sin conflictos","recon.hint":"Recibos del servidor, no una estimaci\xF3n de p\xE9rdidas","recon.records":"Registros de conflicto","recon.sub":"Cuando un event_id llega con otro payload_hash, se conserva el primer recibo.","records.emptyText":"Prueba otro tipo, recolector o intervalo.","records.emptyTitle":"Sin registros","records.note":"\xDAltimos 100 recibos. Haz clic en una fila para ver el JSON original.","role.admin":"Administrador","role.caregiver":"Cuidador","role.user":"Usuario","rq.ack_rate":"Tasa de confirmaci\xF3n","rq.computed":"Calculado","rq.delivery_rate":"Tasa de entrega observada","rq.duplicate_attempt_rate":"Tasa de intentos duplicados","rq.integrity":"Sin registros reales, todas las proporciones siguen como not_evaluable. La consola nunca inventa resultados.","rq.loadingText":"RQ1 a RQ4 provienen de los endpoints de exportaci\xF3n.","rq.loadingTitle":"Cargando m\xE9tricas de investigaci\xF3n","rq.miss_rate":"Tasa de omisi\xF3n","rq.notEvaluable":"A\xFAn no evaluable","rq.note1":"Las tasas del diario del dispositivo solo usan eventos de recordatorio. La tasa de entrega observada sigue not_evaluable hasta que un registro independiente tenga filas v\xE1lidas. Una salida vac\xEDa no es un cero medido.","rq.note2":"Solo cuentan en la matriz de confusi\xF3n las filas de referencia que comparten device_id y match_key con un evento del dispositivo. Las filas sin emparejar no se tratan como errores.","rq.note3":"Los recuentos son intentos de ingesta en el servidor. Los eventos pendientes que nunca salieron del tel\xE9fono no se ven aqu\xED. No es una estimaci\xF3n de p\xE9rdida de datos.","rq.note4":"El SUS solo se punt\xFAa cuando est\xE1n presentes q1 a q10. Un \xEDtem ausente no produce un total. Los recuentos de tareas son disposiciones registradas, no un estudio \xE9tico completado.","rq.recall":"Sensibilidad","rq.rq1":"RQ1 Recordatorios","rq.rq2":"RQ2 Verdad de referencia","rq.rq3":"RQ3 Recibos","rq.rq4":"RQ4 Usabilidad","rq.specificity":"Especificidad","rq.stored":"Almacenados","rq.summary":"Resumen","rq.sus":"SUS {status}","rq.unmatched":"Referencias sin emparejar, no cuentan como errores","series.blood_pressure":"Presi\xF3n sist\xF3lica","series.heart_rate":"Frecuencia card\xEDaca","series.hrv":"Variabilidad de la frecuencia card\xEDaca","series.spo2":"Ox\xEDgeno en sangre","series.steps":"Pasos","series.stress":"Estr\xE9s","series.temperature":"Temperatura corporal","settings.deviceId":"ID del recolector","settings.lockText":"Los cuidadores pueden ver los datos. Registrar recolectores y los c\xF3digos de emparejamiento son solo para administradores.","settings.lockTitle":"Se requiere administrador","settings.register":"Registrar","settings.registerSub":"Para tel\xE9fonos que no se han registrado solos.","settings.registerTitle":"Registrar un recolector","side.note":"Las \xFAltimas 100 filas son una vista de visibilidad, no un informe de p\xE9rdidas, y no sirven como resultados de la tesis.","status.none":"Sin informes","status.online":"En l\xEDnea","status.stale":"Sincronizaci\xF3n desactualizada","task.abandoned":"Abandonada","task.assisted":"Con ayuda","task.not_started":"Sin empezar","task.unassisted":"Sin ayuda","time.noReport":"A\xFAn sin informes","time.unknown":"Hora desconocida","title.research":"M\xE9tricas de investigaci\xF3n RQ1\u2013RQ4","topbar.menu":"Abrir navegaci\xF3n","topbar.never":"A\xFAn sin actualizar","topbar.refresh":"Actualizar","topbar.updated":"Actualizado {time}","type.blood_pressure":"Presi\xF3n arterial","type.care_attention":"Atenci\xF3n de cuidado","type.data_gap":"Hueco de datos","type.heart_rate":"Frecuencia card\xEDaca","type.hrv":"Variabilidad card\xEDaca","type.operating_state":"Estado operativo","type.record":"Registro","type.reminder":"Recordatorio","type.sleep":"Sue\xF1o","type.sleep_session":"Sesi\xF3n de sue\xF1o","type.spo2":"Ox\xEDgeno en sangre","type.steps":"Pasos","type.stress":"Estr\xE9s","type.sus":"Cuestionario SUS","type.temperature":"Temperatura corporal","type.usability_task":"Tarea de usabilidad","type.worn_state":"Estado de uso","user.logout":"Cerrar sesi\xF3n","user.signedIn":"Sesi\xF3n iniciada","value.bp":"Presi\xF3n arterial {sys}/{dia} mmHg","value.bpPulse":"Presi\xF3n arterial {sys}/{dia} mmHg \xB7 pulso {pulse}","value.heart_rate":"Frecuencia card\xEDaca {bpm} lpm","value.hrv":"VFC {v} ms","value.minutes":"{v} min","value.notWorn":"No puesto","value.opState":"Funcionamiento {v}","value.reminder":"Recordatorio {v}","value.spo2":"Ox\xEDgeno en sangre {v} %","value.steps":"Pasos {v}","value.stress":"Estr\xE9s {v}","value.temperature":"Temperatura {v} \xB0C","value.worn":"Puesto"},"fil":{"app.subtitle":"Console sa Pangongolekta ng Datos","app.title":"bylwapp Console sa Pangongolekta ng Datos","chart.aria":"Tsart ng takbo","chart.empty":"Kulang pa ang datos.","chart.metric":"Sukatan","chart.needTwo":"Kailangan ng hindi bababa sa dalawang punto para iguhit ang takbo.","chart.noPoints":"Wala pang punto ng {label} sa saklaw na ito","chart.points":"{label} \xB7 {n} punto \xB7 oras ng pagtanggap ng server (Shanghai)","chart.sub":"Ayon sa oras ng pagtanggap ng server","chart.title":"Takbo","col.collector":"Collector","col.conflicts":"Mga salungatan","col.content":"Nilalaman","col.device":"Collector","col.duplicates":"Dobleng kumpirmasyon","col.events":"Mga event","col.keptHash":"Itinagong hash","col.lastReport":"Huling ulat","col.lateHash":"Huling dumating na hash","col.name":"Pangalan","col.opState":"Katayuan ng operasyon","col.sensor":"Sensor","col.status":"Katayuan","col.time":"Oras","collectors.all":"Lahat ng collector","collectors.sub":"Minamarkahang luma kapag walang bagong resibo sa loob ng 15 minuto","collectors.title":"Katayuan ng collector","common.close":"Isara","common.loading":"Naglo-load","common.wait":"Sandali lang.","device.counts":"Mga event {events} \xB7 Salungatan {conflicts} \xB7 Duplicate {duplicates}","device.lastReport":"Huling ulat {when}","device.noReceipt":"Wala pang resibo","device.noSensor":"Wala pang sensor","devices.emptyOverview":"Nagrerehistro ang phone kapag binuksan ang app.","devices.emptyTable":"Lalabas sa talahanayang ito ang mga nakarehistrong collector.","devices.emptyTitle":"Wala pang collector","devices.sub":"Kusang nagrerehistro ang phone app. Maaari ring magdagdag ang mga administrador sa Mga setting.","err.adminRequired":"Kailangan ng pahintulot ng administrador","err.badRequest":"Hindi wasto ang request","err.busy":"Abala ang server. Subukan muli mamaya.","err.conflict":"Sumasalungat sa umiiral na tala","err.deviceNotFound":"Walang ganoong collector","err.forbidden":"Hindi ka pinapayagang gawin ito","err.generic":"Nabigo ang operasyon ({status})","err.invalidCredentials":"Mali ang username o password","err.network":"Hindi maabot ang server","err.notFound":"Hindi nahanap","err.relogin":"Mangyaring mag-sign in muli","err.saveDevice":"Hindi ma-save ang collector","err.server":"Error sa server. Subukan muli mamaya.","err.tooLarge":"Masyadong malaki ang request","export.csv":"Mga event CSV","export.csvHint":"Oras ng pagtanggap, collector, at mga halaga","export.failed":"Nabigo ang export","export.json":"Mga event JSON","export.jsonHint":"Orihinal na log ng resibo","export.note":"Ang mga export ay orihinal na resibo at buod ng server. Kung walang ground truth, not_evaluable ang mga ratio ng RQ at hindi dapat iulat bilang resulta ng tesis.","export.recon":"Pagtutugma JSON","export.reconHint":"Bilang ng nakaimbak, duplicate, at salungatan","export.rq1":"RQ1 JSON","export.rq1Hint":"Pagkilala at paghahatid ng paalala","export.rq2":"RQ2 JSON","export.rq2Hint":"Confusion matrix ng ground truth","export.rq3":"RQ3 JSON","export.rq3Hint":"Mga resibo ng upload","export.rq4":"RQ4 JSON","export.rq4Hint":"Mga gawain at SUS","filter.allDevices":"Lahat ng collector","filter.allTypes":"Lahat ng uri","filter.device":"Collector","filter.time":"Oras","filter.type":"Uri","kind.blood_pressure":"Monitor ng presyon","kind.collector":"Collector","kind.heart_rate":"Strap ng tibok ng puso","kind.ring":"Singsing","kpi.conflictsHint":"Itinatago ang unang resibo","kpi.devices":"Mga collector","kpi.devicesHint":"Mga nakarehistrong collector","kpi.duplicatesHint":"Parehong hash na in-upload muli","kpi.events":"Kabuuang event","kpi.eventsHint":"Lahat ay nakaimbak","kpi.none":"Wala","kpi.today":"Mga event ngayon","kpi.todayHint":"Oras sa Shanghai \xB7 sa pinakabagong 100","lang.label":"Wika","lang.name":"Filipino","login.failed":"Hindi nakapag-sign in","login.foot":"Ipinapakita lamang ng console na ito ang mga kopyang natanggap ng server. Ang pinakabagong 100 hilera ay hindi ulat ng nawala at hindi resulta ng tesis.","login.password":"Password","login.role":"Pag-sign in ng tagapag-alaga / administrador","login.submit":"Mag-sign in","login.username":"Username","nav.devices":"Mga collector","nav.exports":"Mga export","nav.overview":"Pangkalahatang-tanaw","nav.reconcile":"Pagtutugma","nav.records":"Mga tala","nav.research":"Mga sukatan ng pananaliksik","nav.settings":"Mga setting","op.AUTH_FAILURE":"Nabigo ang pagpapatunay","op.BLE_DISCONNECTED":"Naputol ang Bluetooth","op.CLOCK_DEGRADED":"Hindi maaasahan ang orasan","op.NETWORK_DEGRADED":"Mahina ang network","op.NOMINAL":"Normal","pager.label":"Pahina {page} ng {pages} \xB7 {total} hilera","pager.next":"Susunod","pager.none":"Walang tumugmang tala","pager.prev":"Nakaraan","pair.copied":"Nakopya","pair.copy":"Kopyahin","pair.dialogTitle":"Pairing code","pair.generate":"Gumawa ng pairing code","pair.note":"Collector {device} \xB7 may bisa nang 10 minuto \xB7 isang beses lang gamitin","pair.sub":"May bisa nang 10 minuto at mawawalan ng bisa pagkatapos gamitin nang isang beses.","pair.title":"6-digit na pairing code","range.24h":"24 oras","range.30d":"30 araw","range.7d":"7 araw","range.all":"Lahat","range.allTime":"Buong panahon","reason.missingItem":"May kulang na item","reason.noAttempts":"Walang pagtatangkang tanggapin","reason.noFired":"Walang na-trigger na paalala sa journal ng device","reason.noNegative":"Walang tumugmang negatibong hilera ng ground truth","reason.noObserver":"Walang kwalipikadong paalala na minarkahan ng tagamasid","reason.noPositive":"Walang tumugmang positibong hilera ng ground truth","reason.outOfRange":"May item na labas sa 1\u20135","recon.emptyText":"Hindi lumalabas dito ang muling pag-upload na may parehong nilalaman.","recon.emptyTitle":"Walang salungatan","recon.hint":"Mga resibo ng server, hindi tantiya ng nawala","recon.records":"Mga tala ng salungatan","recon.sub":"Kapag dumating ang isang event_id na may ibang payload_hash, itinatago ang unang resibo.","records.emptyText":"Subukan ang ibang uri, collector, o saklaw ng oras.","records.emptyTitle":"Walang tala","records.note":"Pinakabagong 100 resibo. I-click ang isang hilera para makita ang orihinal na JSON.","role.admin":"Administrador","role.caregiver":"Tagapag-alaga","role.user":"User","rq.ack_rate":"Rate ng pagkilala","rq.computed":"Nakalkula","rq.delivery_rate":"Rate ng paghahatid ayon sa tagamasid","rq.duplicate_attempt_rate":"Rate ng dobleng pagtatangka","rq.integrity":"Kung walang totoong tala, mananatiling not_evaluable ang lahat ng ratio. Hindi kailanman gumagawa ng resulta ang console.","rq.loadingText":"Galing sa mga export endpoint ang RQ1 hanggang RQ4.","rq.loadingTitle":"Nilo-load ang mga sukatan ng pananaliksik","rq.miss_rate":"Rate ng hindi napansin","rq.notEvaluable":"Hindi pa masusuri","rq.note1":"Mga event ng paalala lamang ang ginagamit ng mga rate mula sa journal ng device. Mananatiling not_evaluable ang rate ng paghahatid ayon sa tagamasid hangga't walang kwalipikadong hilera ang isang hiwalay na ledger. Ang walang laman na output ay hindi nasukat na zero.","rq.note2":"Ang mga hilera ng ground truth lamang na kapareho ng device_id at match_key ng isang event ng device ang pumapasok sa confusion matrix. Hindi itinuturing na mali ang mga hindi tumugmang hilera.","rq.note3":"Ang bilang ay mga pagtatangkang tanggapin sa server. Hindi makikita rito ang mga nakabinbing event na hindi kailanman umalis sa phone. Hindi ito tantiya ng nawalang datos.","rq.note4":"Binibilang lamang ang SUS kapag kumpleto ang q1 hanggang q10. Walang kabuuan kapag may kulang na item. Ang bilang ng gawain ay mga naitalang resulta, hindi tapos na pag-aaral na may etikal na pag-apruba.","rq.recall":"Recall","rq.rq1":"RQ1 Mga paalala","rq.rq2":"RQ2 Ground truth","rq.rq3":"RQ3 Mga resibo","rq.rq4":"RQ4 Usability","rq.specificity":"Specificity","rq.stored":"Nakaimbak","rq.summary":"Buod","rq.sus":"SUS {status}","rq.unmatched":"Hindi tumugmang ground truth, hindi binibilang na mali","series.blood_pressure":"Systolic na presyon","series.heart_rate":"Tibok ng puso","series.hrv":"Pagbabago ng tibok ng puso","series.spo2":"Oxygen sa dugo","series.steps":"Mga hakbang","series.stress":"Stress","series.temperature":"Temperatura ng katawan","settings.deviceId":"ID ng collector","settings.lockText":"Makakakita ng datos ang mga tagapag-alaga. Para lamang sa administrador ang pagrehistro ng collector at mga pairing code.","settings.lockTitle":"Kailangan ng administrador","settings.register":"Irehistro","settings.registerSub":"Para sa mga phone na hindi pa kusang nagrehistro.","settings.registerTitle":"Magrehistro ng collector","side.note":"Ang pinakabagong 100 hilera ay pantingin lamang, hindi ulat ng nawala, at hindi magagamit bilang resulta ng tesis.","status.none":"Hindi pa nag-ulat","status.online":"Online","status.stale":"Luma ang sync","task.abandoned":"Iniwan","task.assisted":"May tulong","task.not_started":"Hindi nasimulan","task.unassisted":"Walang tulong","time.noReport":"Wala pang ulat","time.unknown":"Hindi alam ang oras","title.research":"Mga sukatan ng pananaliksik RQ1\u2013RQ4","topbar.menu":"Buksan ang nabigasyon","topbar.never":"Hindi pa na-refresh","topbar.refresh":"I-refresh","topbar.updated":"Na-update {time}","type.blood_pressure":"Presyon ng dugo","type.care_attention":"Pansin sa pag-aalaga","type.data_gap":"Puwang sa datos","type.heart_rate":"Tibok ng puso","type.hrv":"Pagbabago ng tibok","type.operating_state":"Katayuan ng operasyon","type.record":"Tala","type.reminder":"Paalala","type.sleep":"Tulog","type.sleep_session":"Sesyon ng tulog","type.spo2":"Oxygen sa dugo","type.steps":"Mga hakbang","type.stress":"Stress","type.sus":"SUS na talatanungan","type.temperature":"Temperatura ng katawan","type.usability_task":"Gawain sa usability","type.worn_state":"Pagsuot","user.logout":"Mag-sign out","user.signedIn":"Naka-sign in","value.bp":"Presyon {sys}/{dia} mmHg","value.bpPulse":"Presyon {sys}/{dia} mmHg \xB7 pulso {pulse}","value.heart_rate":"Tibok ng puso {bpm} bpm","value.hrv":"HRV {v} ms","value.minutes":"{v} min","value.notWorn":"Hindi suot","value.opState":"Operasyon {v}","value.reminder":"Paalala {v}","value.spo2":"Oxygen sa dugo {v}%","value.steps":"Mga hakbang {v}","value.stress":"Stress {v}","value.temperature":"Temperatura {v} \xB0C","value.worn":"Suot"},"fr":{"app.subtitle":"Console de collecte de donn\xE9es","app.title":"bylwapp Console de collecte de donn\xE9es","chart.aria":"Graphique de tendance","chart.empty":"Pas encore assez de donn\xE9es.","chart.metric":"Indicateur","chart.needTwo":"Il faut au moins deux points pour tracer une tendance.","chart.noPoints":"Aucun point {label} sur cette p\xE9riode pour l\u2019instant","chart.points":"{label} \xB7 {n} points \xB7 heure de r\xE9ception serveur (Shanghai)","chart.sub":"Selon l\u2019heure de r\xE9ception par le serveur","chart.title":"Tendance","col.collector":"Collecteur","col.conflicts":"Conflits","col.content":"Contenu","col.device":"Collecteur","col.duplicates":"Accus\xE9s en double","col.events":"\xC9v\xE9nements","col.keptHash":"Empreinte conserv\xE9e","col.lastReport":"Dernier rapport","col.lateHash":"Empreinte ult\xE9rieure","col.name":"Nom","col.opState":"\xC9tat de fonctionnement","col.sensor":"Capteur","col.status":"\xC9tat","col.time":"Heure","collectors.all":"Tous les collecteurs","collectors.sub":"Signal\xE9 comme obsol\xE8te sans nouveau re\xE7u pendant 15 minutes","collectors.title":"\xC9tat des collecteurs","common.close":"Fermer","common.loading":"Chargement","common.wait":"Un instant.","device.counts":"\xC9v\xE9nements {events} \xB7 Conflits {conflicts} \xB7 Doublons {duplicates}","device.lastReport":"Dernier rapport {when}","device.noReceipt":"Aucun re\xE7u pour l\u2019instant","device.noSensor":"Pas encore de capteur","devices.emptyOverview":"Le t\xE9l\xE9phone s\u2019enregistre \xE0 l\u2019ouverture de l\u2019application.","devices.emptyTable":"Les collecteurs enregistr\xE9s appara\xEEtront dans ce tableau.","devices.emptyTitle":"Aucun collecteur pour l\u2019instant","devices.sub":"L\u2019application mobile s\u2019enregistre seule. Les administrateurs peuvent aussi ajouter des collecteurs dans Param\xE8tres.","err.adminRequired":"Autorisation administrateur requise","err.badRequest":"La requ\xEAte n\u2019est pas valide","err.busy":"Le serveur est occup\xE9. R\xE9essayez bient\xF4t.","err.conflict":"Conflit avec un enregistrement existant","err.deviceNotFound":"Collecteur introuvable","err.forbidden":"Vous n\u2019\xEAtes pas autoris\xE9 \xE0 faire cela","err.generic":"L\u2019op\xE9ration a \xE9chou\xE9 ({status})","err.invalidCredentials":"Nom d\u2019utilisateur ou mot de passe incorrect","err.network":"Impossible de joindre le serveur","err.notFound":"Introuvable","err.relogin":"Veuillez vous reconnecter","err.saveDevice":"Impossible d\u2019enregistrer le collecteur","err.server":"Erreur du serveur. R\xE9essayez bient\xF4t.","err.tooLarge":"La requ\xEAte est trop volumineuse","export.csv":"\xC9v\xE9nements CSV","export.csvHint":"Heure de r\xE9ception, collecteur et valeurs","export.failed":"\xC9chec de l\u2019export","export.json":"\xC9v\xE9nements JSON","export.jsonHint":"Journal brut des re\xE7us","export.note":"Les exports sont les re\xE7us et synth\xE8ses bruts du serveur. Sans v\xE9rit\xE9 terrain, les ratios RQ sont not_evaluable et ne doivent pas \xEAtre pr\xE9sent\xE9s comme r\xE9sultats de th\xE8se.","export.recon":"Rapprochement JSON","export.reconHint":"Comptes stock\xE9s, doublons et conflits","export.rq1":"RQ1 JSON","export.rq1Hint":"Accus\xE9 et livraison des rappels","export.rq2":"RQ2 JSON","export.rq2Hint":"Matrice de confusion de v\xE9rit\xE9 terrain","export.rq3":"RQ3 JSON","export.rq3Hint":"Re\xE7us d\u2019envoi","export.rq4":"RQ4 JSON","export.rq4Hint":"T\xE2ches et SUS","filter.allDevices":"Tous les collecteurs","filter.allTypes":"Tous les types","filter.device":"Collecteur","filter.time":"P\xE9riode","filter.type":"Type","kind.blood_pressure":"Tensiom\xE8tre","kind.collector":"Collecteur","kind.heart_rate":"Ceinture cardiaque","kind.ring":"Bague","kpi.conflictsHint":"Premier re\xE7u conserv\xE9","kpi.devices":"Collecteurs","kpi.devicesHint":"Collecteurs enregistr\xE9s","kpi.duplicatesHint":"M\xEAme empreinte renvoy\xE9e","kpi.events":"Total des \xE9v\xE9nements","kpi.eventsHint":"Tous stock\xE9s","kpi.none":"Aucun","kpi.today":"\xC9v\xE9nements du jour","kpi.todayHint":"Heure de Shanghai \xB7 parmi les 100 derniers","lang.label":"Langue","lang.name":"Fran\xE7ais","login.failed":"\xC9chec de la connexion","login.foot":"Cette console affiche uniquement les copies re\xE7ues par le serveur. Les 100 derni\xE8res lignes ne sont ni un rapport de pertes ni des r\xE9sultats de th\xE8se.","login.password":"Mot de passe","login.role":"Connexion aidant / administrateur","login.submit":"Se connecter","login.username":"Nom d\u2019utilisateur","nav.devices":"Collecteurs","nav.exports":"Exports","nav.overview":"Vue d\u2019ensemble","nav.reconcile":"Rapprochement","nav.records":"Enregistrements","nav.research":"Indicateurs de recherche","nav.settings":"Param\xE8tres","op.AUTH_FAILURE":"\xC9chec d\u2019authentification","op.BLE_DISCONNECTED":"Bluetooth d\xE9connect\xE9","op.CLOCK_DEGRADED":"Horloge peu fiable","op.NETWORK_DEGRADED":"R\xE9seau d\xE9grad\xE9","op.NOMINAL":"Normal","pager.label":"Page {page} sur {pages} \xB7 {total} lignes","pager.next":"Suivant","pager.none":"Aucun enregistrement correspondant","pager.prev":"Pr\xE9c\xE9dent","pair.copied":"Copi\xE9","pair.copy":"Copier","pair.dialogTitle":"Code d\u2019appairage","pair.generate":"G\xE9n\xE9rer un code","pair.note":"Collecteur {device} \xB7 valable 10 minutes \xB7 usage unique","pair.sub":"Valable 10 minutes et expire apr\xE8s une utilisation.","pair.title":"Code d\u2019appairage \xE0 6 chiffres","range.24h":"24 heures","range.30d":"30 jours","range.7d":"7 jours","range.all":"Tout","range.allTime":"Toute la p\xE9riode","reason.missingItem":"Un item manque","reason.noAttempts":"Aucune tentative d\u2019ingestion","reason.noFired":"Aucun rappel d\xE9clench\xE9 dans le journal de l\u2019appareil","reason.noNegative":"Aucune ligne de v\xE9rit\xE9 terrain n\xE9gative appari\xE9e","reason.noObserver":"Aucun rappel \xE9ligible marqu\xE9 par un observateur","reason.noPositive":"Aucune ligne de v\xE9rit\xE9 terrain positive appari\xE9e","reason.outOfRange":"Un item est hors de 1\u20135","recon.emptyText":"Les renvois au contenu identique n\u2019apparaissent pas ici.","recon.emptyTitle":"Aucun conflit","recon.hint":"Re\xE7us du serveur, pas une estimation de pertes","recon.records":"Enregistrements en conflit","recon.sub":"Quand un event_id arrive avec un autre payload_hash, le premier re\xE7u est conserv\xE9.","records.emptyText":"Essayez un autre type, collecteur ou p\xE9riode.","records.emptyTitle":"Aucun enregistrement","records.note":"100 derniers re\xE7us. Cliquez sur une ligne pour voir le JSON brut.","role.admin":"Administrateur","role.caregiver":"Aidant","role.user":"Utilisateur","rq.ack_rate":"Taux d\u2019accus\xE9","rq.computed":"Calcul\xE9","rq.delivery_rate":"Taux de livraison observ\xE9","rq.duplicate_attempt_rate":"Taux de tentatives en double","rq.integrity":"Sans enregistrements r\xE9els, tous les ratios restent not_evaluable. La console n\u2019invente jamais de r\xE9sultats.","rq.loadingText":"RQ1 \xE0 RQ4 proviennent des points d\u2019export.","rq.loadingTitle":"Chargement des indicateurs de recherche","rq.miss_rate":"Taux d\u2019omission","rq.notEvaluable":"Pas encore \xE9valuable","rq.note1":"Les taux du journal de l\u2019appareil n\u2019utilisent que les \xE9v\xE9nements de rappel. Le taux de livraison observ\xE9 reste not_evaluable tant qu\u2019un registre ind\xE9pendant n\u2019a pas de lignes \xE9ligibles. Une sortie vide n\u2019est pas un z\xE9ro mesur\xE9.","rq.note2":"Seules les lignes de v\xE9rit\xE9 terrain partageant device_id et match_key avec un \xE9v\xE9nement de l\u2019appareil entrent dans la matrice de confusion. Les lignes non appari\xE9es ne sont pas des erreurs.","rq.note3":"Les comptes sont des tentatives d\u2019ingestion c\xF4t\xE9 serveur. Les \xE9v\xE9nements en attente jamais sortis du t\xE9l\xE9phone n\u2019apparaissent pas ici. Ce n\u2019est pas une estimation de perte de donn\xE9es.","rq.note4":"Le SUS n\u2019est calcul\xE9 que si q1 \xE0 q10 sont tous pr\xE9sents. Un item manquant ne donne pas de total. Les comptes de t\xE2ches sont des dispositions consign\xE9es, pas une \xE9tude \xE9thique achev\xE9e.","rq.recall":"Rappel (sensibilit\xE9)","rq.rq1":"RQ1 Rappels","rq.rq2":"RQ2 V\xE9rit\xE9 terrain","rq.rq3":"RQ3 Re\xE7us","rq.rq4":"RQ4 Utilisabilit\xE9","rq.specificity":"Sp\xE9cificit\xE9","rq.stored":"Stock\xE9s","rq.summary":"Synth\xE8se","rq.sus":"SUS {status}","rq.unmatched":"V\xE9rit\xE9 terrain non appari\xE9e, non compt\xE9e comme erreur","series.blood_pressure":"Pression systolique","series.heart_rate":"Fr\xE9quence cardiaque","series.hrv":"Variabilit\xE9 de la fr\xE9quence cardiaque","series.spo2":"Oxyg\xE8ne sanguin","series.steps":"Pas","series.stress":"Stress","series.temperature":"Temp\xE9rature corporelle","settings.deviceId":"ID du collecteur","settings.lockText":"Les aidants peuvent consulter les donn\xE9es. L\u2019enregistrement des collecteurs et les codes d\u2019appairage sont r\xE9serv\xE9s aux administrateurs.","settings.lockTitle":"Administrateur requis","settings.register":"Enregistrer","settings.registerSub":"Pour les t\xE9l\xE9phones qui ne se sont pas enregistr\xE9s seuls.","settings.registerTitle":"Enregistrer un collecteur","side.note":"Les 100 derni\xE8res lignes sont une vue de visibilit\xE9, pas un rapport de pertes, et ne peuvent pas servir de r\xE9sultats de th\xE8se.","status.none":"Jamais signal\xE9","status.online":"En ligne","status.stale":"Synchronisation obsol\xE8te","task.abandoned":"Abandonn\xE9e","task.assisted":"Avec aide","task.not_started":"Non commenc\xE9e","task.unassisted":"Sans aide","time.noReport":"Aucun rapport pour l\u2019instant","time.unknown":"Heure inconnue","title.research":"Indicateurs de recherche RQ1\u2013RQ4","topbar.menu":"Ouvrir la navigation","topbar.never":"Pas encore actualis\xE9","topbar.refresh":"Actualiser","topbar.updated":"Mis \xE0 jour {time}","type.blood_pressure":"Tension art\xE9rielle","type.care_attention":"Attention de soin","type.data_gap":"Lacune de donn\xE9es","type.heart_rate":"Fr\xE9quence cardiaque","type.hrv":"Variabilit\xE9 cardiaque","type.operating_state":"\xC9tat de fonctionnement","type.record":"Enregistrement","type.reminder":"Rappel","type.sleep":"Sommeil","type.sleep_session":"S\xE9ance de sommeil","type.spo2":"Oxyg\xE8ne sanguin","type.steps":"Pas","type.stress":"Stress","type.sus":"Questionnaire SUS","type.temperature":"Temp\xE9rature corporelle","type.usability_task":"T\xE2che d\u2019utilisabilit\xE9","type.worn_state":"Port","user.logout":"Se d\xE9connecter","user.signedIn":"Connect\xE9","value.bp":"Tension {sys}/{dia} mmHg","value.bpPulse":"Tension {sys}/{dia} mmHg \xB7 pouls {pulse}","value.heart_rate":"Fr\xE9quence cardiaque {bpm} bpm","value.hrv":"VFC {v} ms","value.minutes":"{v} min","value.notWorn":"Non port\xE9","value.opState":"Fonctionnement {v}","value.reminder":"Rappel {v}","value.spo2":"Oxyg\xE8ne sanguin {v} %","value.steps":"Pas {v}","value.stress":"Stress {v}","value.temperature":"Temp\xE9rature {v} \xB0C","value.worn":"Port\xE9"},"hi":{"app.subtitle":"\u0921\u0947\u091F\u093E \u0938\u0902\u0917\u094D\u0930\u0939 \u0915\u0902\u0938\u094B\u0932","app.title":"bylwapp \u0921\u0947\u091F\u093E \u0938\u0902\u0917\u094D\u0930\u0939 \u0915\u0902\u0938\u094B\u0932","chart.aria":"\u0930\u0941\u091D\u093E\u0928 \u091A\u093E\u0930\u094D\u091F","chart.empty":"\u0905\u092D\u0940 \u092A\u0930\u094D\u092F\u093E\u092A\u094D\u0924 \u0921\u0947\u091F\u093E \u0928\u0939\u0940\u0902 \u0939\u0948\u0964","chart.metric":"\u092E\u0947\u091F\u094D\u0930\u093F\u0915","chart.needTwo":"\u0930\u0941\u091D\u093E\u0928 \u092C\u0928\u093E\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u0915\u092E \u0938\u0947 \u0915\u092E \u0926\u094B \u092C\u093F\u0902\u0926\u0941 \u091A\u093E\u0939\u093F\u090F\u0964","chart.noPoints":"\u0907\u0938 \u0938\u092E\u092F-\u0938\u0940\u092E\u093E \u092E\u0947\u0902 \u0905\u092D\u0940 {label} \u0915\u0947 \u0915\u094B\u0908 \u092C\u093F\u0902\u0926\u0941 \u0928\u0939\u0940\u0902 \u0939\u0948\u0902","chart.points":"{label} \xB7 {n} \u092C\u093F\u0902\u0926\u0941 \xB7 \u0938\u0930\u094D\u0935\u0930 \u092A\u094D\u0930\u093E\u092A\u094D\u0924\u093F \u0938\u092E\u092F (\u0936\u0902\u0918\u093E\u0908)","chart.sub":"\u0938\u0930\u094D\u0935\u0930 \u0915\u094B \u092A\u094D\u0930\u093E\u092A\u094D\u0924 \u0939\u094B\u0928\u0947 \u0915\u0947 \u0938\u092E\u092F \u0915\u0947 \u0905\u0928\u0941\u0938\u093E\u0930","chart.title":"\u0930\u0941\u091D\u093E\u0928","col.collector":"\u0938\u0902\u0917\u094D\u0930\u093E\u0939\u0915","col.conflicts":"\u091F\u0915\u0930\u093E\u0935","col.content":"\u0938\u093E\u092E\u0917\u094D\u0930\u0940","col.device":"\u0938\u0902\u0917\u094D\u0930\u093E\u0939\u0915","col.duplicates":"\u0921\u0941\u092A\u094D\u0932\u093F\u0915\u0947\u091F \u092A\u0941\u0937\u094D\u091F\u093F","col.events":"\u0918\u091F\u0928\u093E\u090F\u0901","col.keptHash":"\u0930\u0916\u093E \u0917\u092F\u093E \u0939\u0948\u0936","col.lastReport":"\u0905\u0902\u0924\u093F\u092E \u0930\u093F\u092A\u094B\u0930\u094D\u091F","col.lateHash":"\u092C\u093E\u0926 \u0915\u093E \u0939\u0948\u0936","col.name":"\u0928\u093E\u092E","col.opState":"\u0938\u0902\u091A\u093E\u0932\u0928 \u0938\u094D\u0925\u093F\u0924\u093F","col.sensor":"\u0938\u0947\u0902\u0938\u0930","col.status":"\u0938\u094D\u0925\u093F\u0924\u093F","col.time":"\u0938\u092E\u092F","collectors.all":"\u0938\u092D\u0940 \u0938\u0902\u0917\u094D\u0930\u093E\u0939\u0915","collectors.sub":"15 \u092E\u093F\u0928\u091F \u0924\u0915 \u0915\u094B\u0908 \u0928\u0908 \u0930\u0938\u0940\u0926 \u0928 \u0906\u0928\u0947 \u092A\u0930 \u092A\u0941\u0930\u093E\u0928\u093E \u091A\u093F\u0939\u094D\u0928\u093F\u0924 \u0939\u094B\u0924\u093E \u0939\u0948","collectors.title":"\u0938\u0902\u0917\u094D\u0930\u093E\u0939\u0915 \u0938\u094D\u0925\u093F\u0924\u093F","common.close":"\u092C\u0902\u0926 \u0915\u0930\u0947\u0902","common.loading":"\u0932\u094B\u0921 \u0939\u094B \u0930\u0939\u093E \u0939\u0948","common.wait":"\u090F\u0915 \u0915\u094D\u0937\u0923 \u0930\u0941\u0915\u0947\u0902\u0964","device.counts":"\u0918\u091F\u0928\u093E\u090F\u0901 {events} \xB7 \u091F\u0915\u0930\u093E\u0935 {conflicts} \xB7 \u0921\u0941\u092A\u094D\u0932\u093F\u0915\u0947\u091F {duplicates}","device.lastReport":"\u0905\u0902\u0924\u093F\u092E \u0930\u093F\u092A\u094B\u0930\u094D\u091F {when}","device.noReceipt":"\u0905\u092D\u0940 \u0915\u094B\u0908 \u0930\u0938\u0940\u0926 \u0928\u0939\u0940\u0902","device.noSensor":"\u0905\u092D\u0940 \u0915\u094B\u0908 \u0938\u0947\u0902\u0938\u0930 \u0928\u0939\u0940\u0902","devices.emptyOverview":"\u0910\u092A \u0916\u094B\u0932\u0928\u0947 \u092A\u0930 \u092B\u093C\u094B\u0928 \u0938\u094D\u0935\u092F\u0902 \u092A\u0902\u091C\u0940\u0915\u0943\u0924 \u0939\u094B \u091C\u093E\u0924\u093E \u0939\u0948\u0964","devices.emptyTable":"\u092A\u0902\u091C\u0940\u0915\u0943\u0924 \u0938\u0902\u0917\u094D\u0930\u093E\u0939\u0915 \u0907\u0938 \u0924\u093E\u0932\u093F\u0915\u093E \u092E\u0947\u0902 \u0926\u093F\u0916\u093E\u0908 \u0926\u0947\u0902\u0917\u0947\u0964","devices.emptyTitle":"\u0905\u092D\u0940 \u0915\u094B\u0908 \u0938\u0902\u0917\u094D\u0930\u093E\u0939\u0915 \u0928\u0939\u0940\u0902","devices.sub":"\u092B\u093C\u094B\u0928 \u0910\u092A \u0938\u094D\u0935\u092F\u0902 \u092A\u0902\u091C\u0940\u0915\u0930\u0923 \u0915\u0930\u0924\u093E \u0939\u0948\u0964 \u0935\u094D\u092F\u0935\u0938\u094D\u0925\u093E\u092A\u0915 \u0938\u0947\u091F\u093F\u0902\u0917\u094D\u0938 \u092E\u0947\u0902 \u092D\u0940 \u0938\u0902\u0917\u094D\u0930\u093E\u0939\u0915 \u091C\u094B\u0921\u093C \u0938\u0915\u0924\u0947 \u0939\u0948\u0902\u0964","err.adminRequired":"\u0935\u094D\u092F\u0935\u0938\u094D\u0925\u093E\u092A\u0915 \u0905\u0928\u0941\u092E\u0924\u093F \u0906\u0935\u0936\u094D\u092F\u0915 \u0939\u0948","err.badRequest":"\u0905\u0928\u0941\u0930\u094B\u0927 \u092E\u093E\u0928\u094D\u092F \u0928\u0939\u0940\u0902 \u0939\u0948","err.busy":"\u0938\u0930\u094D\u0935\u0930 \u0935\u094D\u092F\u0938\u094D\u0924 \u0939\u0948\u0964 \u0925\u094B\u0921\u093C\u0940 \u0926\u0947\u0930 \u092C\u093E\u0926 \u092B\u093F\u0930 \u0915\u094B\u0936\u093F\u0936 \u0915\u0930\u0947\u0902\u0964","err.conflict":"\u092E\u094C\u091C\u0942\u0926\u093E \u0930\u093F\u0915\u0949\u0930\u094D\u0921 \u0938\u0947 \u091F\u0915\u0930\u093E\u0935","err.deviceNotFound":"\u0910\u0938\u093E \u0915\u094B\u0908 \u0938\u0902\u0917\u094D\u0930\u093E\u0939\u0915 \u0928\u0939\u0940\u0902","err.forbidden":"\u0906\u092A\u0915\u094B \u092F\u0939 \u0915\u0930\u0928\u0947 \u0915\u0940 \u0905\u0928\u0941\u092E\u0924\u093F \u0928\u0939\u0940\u0902 \u0939\u0948","err.generic":"\u0915\u093E\u0930\u094D\u092F \u0935\u093F\u092B\u0932 \u0930\u0939\u093E ({status})","err.invalidCredentials":"\u0909\u092A\u092F\u094B\u0917\u0915\u0930\u094D\u0924\u093E \u0928\u093E\u092E \u092F\u093E \u092A\u093E\u0938\u0935\u0930\u094D\u0921 \u0917\u0932\u0924 \u0939\u0948","err.network":"\u0938\u0930\u094D\u0935\u0930 \u0924\u0915 \u0928\u0939\u0940\u0902 \u092A\u0939\u0941\u0901\u091A \u0938\u0915\u0947","err.notFound":"\u0928\u0939\u0940\u0902 \u092E\u093F\u0932\u093E","err.relogin":"\u0915\u0943\u092A\u092F\u093E \u092B\u093F\u0930 \u0938\u0947 \u0938\u093E\u0907\u0928 \u0907\u0928 \u0915\u0930\u0947\u0902","err.saveDevice":"\u0938\u0902\u0917\u094D\u0930\u093E\u0939\u0915 \u0938\u0939\u0947\u091C\u093E \u0928\u0939\u0940\u0902 \u091C\u093E \u0938\u0915\u093E","err.server":"\u0938\u0930\u094D\u0935\u0930 \u0924\u094D\u0930\u0941\u091F\u093F\u0964 \u0925\u094B\u0921\u093C\u0940 \u0926\u0947\u0930 \u092C\u093E\u0926 \u092B\u093F\u0930 \u0915\u094B\u0936\u093F\u0936 \u0915\u0930\u0947\u0902\u0964","err.tooLarge":"\u0905\u0928\u0941\u0930\u094B\u0927 \u092C\u0939\u0941\u0924 \u092C\u0921\u093C\u093E \u0939\u0948","export.csv":"\u0918\u091F\u0928\u093E\u090F\u0901 CSV","export.csvHint":"\u092A\u094D\u0930\u093E\u092A\u094D\u0924\u093F \u0938\u092E\u092F, \u0938\u0902\u0917\u094D\u0930\u093E\u0939\u0915 \u0914\u0930 \u092E\u093E\u0928","export.failed":"\u0928\u093F\u0930\u094D\u092F\u093E\u0924 \u0935\u093F\u092B\u0932","export.json":"\u0918\u091F\u0928\u093E\u090F\u0901 JSON","export.jsonHint":"\u092E\u0942\u0932 \u0930\u0938\u0940\u0926 \u0932\u0949\u0917","export.note":"\u0928\u093F\u0930\u094D\u092F\u093E\u0924 \u0938\u0930\u094D\u0935\u0930 \u0915\u0940 \u092E\u0942\u0932 \u0930\u0938\u0940\u0926\u0947\u0902 \u0914\u0930 \u0938\u093E\u0930\u093E\u0902\u0936 \u0939\u0948\u0902\u0964 \u0938\u0902\u0926\u0930\u094D\u092D \u0921\u0947\u091F\u093E \u0915\u0947 \u092C\u093F\u0928\u093E RQ \u0905\u0928\u0941\u092A\u093E\u0924 not_evaluable \u0939\u0948\u0902 \u0914\u0930 \u0907\u0928\u094D\u0939\u0947\u0902 \u0936\u094B\u0927-\u092A\u094D\u0930\u092C\u0902\u0927 \u092A\u0930\u093F\u0923\u093E\u092E \u0915\u0947 \u0930\u0942\u092A \u092E\u0947\u0902 \u092A\u094D\u0930\u0938\u094D\u0924\u0941\u0924 \u0928\u0939\u0940\u0902 \u0915\u093F\u092F\u093E \u091C\u093E\u0928\u093E \u091A\u093E\u0939\u093F\u090F\u0964","export.recon":"\u092E\u093F\u0932\u093E\u0928 JSON","export.reconHint":"\u0938\u0902\u0917\u094D\u0930\u0939\u0940\u0924, \u0921\u0941\u092A\u094D\u0932\u093F\u0915\u0947\u091F \u0914\u0930 \u091F\u0915\u0930\u093E\u0935 \u0917\u0923\u0928\u093E","export.rq1":"RQ1 JSON","export.rq1Hint":"\u0930\u093F\u092E\u093E\u0907\u0902\u0921\u0930 \u092A\u0941\u0937\u094D\u091F\u093F \u0914\u0930 \u0935\u093F\u0924\u0930\u0923","export.rq2":"RQ2 JSON","export.rq2Hint":"\u0938\u0902\u0926\u0930\u094D\u092D \u092D\u094D\u0930\u092E \u092E\u0948\u091F\u094D\u0930\u093F\u0915\u094D\u0938","export.rq3":"RQ3 JSON","export.rq3Hint":"\u0905\u092A\u0932\u094B\u0921 \u0930\u0938\u0940\u0926\u0947\u0902","export.rq4":"RQ4 JSON","export.rq4Hint":"\u0915\u093E\u0930\u094D\u092F \u0914\u0930 SUS","filter.allDevices":"\u0938\u092D\u0940 \u0938\u0902\u0917\u094D\u0930\u093E\u0939\u0915","filter.allTypes":"\u0938\u092D\u0940 \u092A\u094D\u0930\u0915\u093E\u0930","filter.device":"\u0938\u0902\u0917\u094D\u0930\u093E\u0939\u0915","filter.time":"\u0938\u092E\u092F","filter.type":"\u092A\u094D\u0930\u0915\u093E\u0930","kind.blood_pressure":"\u0930\u0915\u094D\u0924\u091A\u093E\u092A \u092E\u0949\u0928\u093F\u091F\u0930","kind.collector":"\u0938\u0902\u0917\u094D\u0930\u093E\u0939\u0915","kind.heart_rate":"\u0939\u0943\u0926\u092F \u0917\u0924\u093F \u0938\u094D\u091F\u094D\u0930\u0948\u092A","kind.ring":"\u0905\u0902\u0917\u0942\u0920\u0940","kpi.conflictsHint":"\u092A\u0939\u0932\u0940 \u0930\u0938\u0940\u0926 \u0930\u0916\u0940 \u0917\u0908","kpi.devices":"\u0938\u0902\u0917\u094D\u0930\u093E\u0939\u0915","kpi.devicesHint":"\u092A\u0902\u091C\u0940\u0915\u0943\u0924 \u0938\u0902\u0917\u094D\u0930\u093E\u0939\u0915","kpi.duplicatesHint":"\u0935\u0939\u0940 \u0939\u0948\u0936 \u0926\u094B\u092C\u093E\u0930\u093E \u0905\u092A\u0932\u094B\u0921 \u0939\u0941\u0906","kpi.events":"\u0915\u0941\u0932 \u0918\u091F\u0928\u093E\u090F\u0901","kpi.eventsHint":"\u0938\u092D\u0940 \u0938\u0902\u0917\u094D\u0930\u0939\u0940\u0924","kpi.none":"\u0915\u094B\u0908 \u0928\u0939\u0940\u0902","kpi.today":"\u0906\u091C \u0915\u0940 \u0918\u091F\u0928\u093E\u090F\u0901","kpi.todayHint":"\u0936\u0902\u0918\u093E\u0908 \u0938\u092E\u092F \xB7 \u0928\u0935\u0940\u0928\u0924\u092E 100 \u092E\u0947\u0902","lang.label":"\u092D\u093E\u0937\u093E","lang.name":"\u0939\u093F\u0928\u094D\u0926\u0940","login.failed":"\u0938\u093E\u0907\u0928-\u0907\u0928 \u0935\u093F\u092B\u0932 \u0930\u0939\u093E","login.foot":"\u092F\u0939 \u0915\u0902\u0938\u094B\u0932 \u0915\u0947\u0935\u0932 \u0935\u0939\u0940 \u092A\u094D\u0930\u0924\u093F\u092F\u093E\u0901 \u0926\u093F\u0916\u093E\u0924\u093E \u0939\u0948 \u091C\u094B \u0938\u0930\u094D\u0935\u0930 \u0915\u094B \u092E\u093F\u0932\u0940 \u0939\u0948\u0902\u0964 \u0928\u0935\u0940\u0928\u0924\u092E 100 \u092A\u0902\u0915\u094D\u0924\u093F\u092F\u093E\u0901 \u0939\u093E\u0928\u093F \u0930\u093F\u092A\u094B\u0930\u094D\u091F \u0928\u0939\u0940\u0902 \u0939\u0948\u0902 \u0914\u0930 \u0936\u094B\u0927-\u092A\u094D\u0930\u092C\u0902\u0927 \u0915\u0947 \u092A\u0930\u093F\u0923\u093E\u092E \u0928\u0939\u0940\u0902 \u0939\u0948\u0902\u0964","login.password":"\u092A\u093E\u0938\u0935\u0930\u094D\u0921","login.role":"\u0926\u0947\u0916\u092D\u093E\u0932\u0915\u0930\u094D\u0924\u093E / \u0935\u094D\u092F\u0935\u0938\u094D\u0925\u093E\u092A\u0915 \u0938\u093E\u0907\u0928-\u0907\u0928","login.submit":"\u0938\u093E\u0907\u0928 \u0907\u0928 \u0915\u0930\u0947\u0902","login.username":"\u0909\u092A\u092F\u094B\u0917\u0915\u0930\u094D\u0924\u093E \u0928\u093E\u092E","nav.devices":"\u0938\u0902\u0917\u094D\u0930\u093E\u0939\u0915","nav.exports":"\u0928\u093F\u0930\u094D\u092F\u093E\u0924","nav.overview":"\u0905\u0935\u0932\u094B\u0915\u0928","nav.reconcile":"\u092E\u093F\u0932\u093E\u0928","nav.records":"\u0930\u093F\u0915\u0949\u0930\u094D\u0921","nav.research":"\u0936\u094B\u0927 \u092E\u0947\u091F\u094D\u0930\u093F\u0915\u094D\u0938","nav.settings":"\u0938\u0947\u091F\u093F\u0902\u0917\u094D\u0938","op.AUTH_FAILURE":"\u092A\u094D\u0930\u092E\u093E\u0923\u0940\u0915\u0930\u0923 \u0935\u093F\u092B\u0932","op.BLE_DISCONNECTED":"\u092C\u094D\u0932\u0942\u091F\u0942\u0925 \u0921\u093F\u0938\u094D\u0915\u0928\u0947\u0915\u094D\u091F","op.CLOCK_DEGRADED":"\u0918\u0921\u093C\u0940 \u0905\u0935\u093F\u0936\u094D\u0935\u0938\u0928\u0940\u092F","op.NETWORK_DEGRADED":"\u0928\u0947\u091F\u0935\u0930\u094D\u0915 \u0915\u092E\u091C\u093C\u094B\u0930","op.NOMINAL":"\u0938\u093E\u092E\u093E\u0928\u094D\u092F","pager.label":"\u092A\u0943\u0937\u094D\u0920 {page} / {pages} \xB7 {total} \u092A\u0902\u0915\u094D\u0924\u093F\u092F\u093E\u0901","pager.next":"\u0905\u0917\u0932\u093E","pager.none":"\u0915\u094B\u0908 \u092E\u0947\u0932 \u0916\u093E\u0924\u093E \u0930\u093F\u0915\u0949\u0930\u094D\u0921 \u0928\u0939\u0940\u0902","pager.prev":"\u092A\u093F\u091B\u0932\u093E","pair.copied":"\u0915\u0949\u092A\u0940 \u0939\u094B \u0917\u092F\u093E","pair.copy":"\u0915\u0949\u092A\u0940 \u0915\u0930\u0947\u0902","pair.dialogTitle":"\u092A\u0947\u092F\u0930\u093F\u0902\u0917 \u0915\u094B\u0921","pair.generate":"\u092A\u0947\u092F\u0930\u093F\u0902\u0917 \u0915\u094B\u0921 \u092C\u0928\u093E\u090F\u0901","pair.note":"\u0938\u0902\u0917\u094D\u0930\u093E\u0939\u0915 {device} \xB7 10 \u092E\u093F\u0928\u091F \u0924\u0915 \u092E\u093E\u0928\u094D\u092F \xB7 \u090F\u0915 \u092C\u093E\u0930 \u0909\u092A\u092F\u094B\u0917","pair.sub":"10 \u092E\u093F\u0928\u091F \u0924\u0915 \u092E\u093E\u0928\u094D\u092F, \u090F\u0915 \u092C\u093E\u0930 \u0909\u092A\u092F\u094B\u0917 \u0915\u0947 \u092C\u093E\u0926 \u0938\u092E\u093E\u092A\u094D\u0924\u0964","pair.title":"6 \u0905\u0902\u0915\u094B\u0902 \u0915\u093E \u092A\u0947\u092F\u0930\u093F\u0902\u0917 \u0915\u094B\u0921","range.24h":"24 \u0918\u0902\u091F\u0947","range.30d":"30 \u0926\u093F\u0928","range.7d":"7 \u0926\u093F\u0928","range.all":"\u0938\u092D\u0940","range.allTime":"\u092A\u0942\u0930\u093E \u0938\u092E\u092F","reason.missingItem":"\u090F\u0915 \u0906\u0907\u091F\u092E \u091B\u0942\u091F\u093E \u0939\u0948","reason.noAttempts":"\u0915\u094B\u0908 \u092A\u094D\u0930\u093E\u092A\u094D\u0924\u093F \u092A\u094D\u0930\u092F\u093E\u0938 \u0928\u0939\u0940\u0902","reason.noFired":"\u0921\u093F\u0935\u093E\u0907\u0938 \u091C\u0930\u094D\u0928\u0932 \u092E\u0947\u0902 \u0915\u094B\u0908 \u091F\u094D\u0930\u093F\u0917\u0930 \u0939\u0941\u0906 \u0930\u093F\u092E\u093E\u0907\u0902\u0921\u0930 \u0928\u0939\u0940\u0902","reason.noNegative":"\u0915\u094B\u0908 \u092E\u093F\u0932\u093E\u0928 \u0939\u0941\u0908 \u0928\u0915\u093E\u0930\u093E\u0924\u094D\u092E\u0915 \u0938\u0902\u0926\u0930\u094D\u092D \u092A\u0902\u0915\u094D\u0924\u093F \u0928\u0939\u0940\u0902","reason.noObserver":"\u092A\u0930\u094D\u092F\u0935\u0947\u0915\u094D\u0937\u0915 \u0926\u094D\u0935\u093E\u0930\u093E \u091A\u093F\u0939\u094D\u0928\u093F\u0924 \u0915\u094B\u0908 \u092F\u094B\u0917\u094D\u092F \u0930\u093F\u092E\u093E\u0907\u0902\u0921\u0930 \u0928\u0939\u0940\u0902","reason.noPositive":"\u0915\u094B\u0908 \u092E\u093F\u0932\u093E\u0928 \u0939\u0941\u0908 \u0938\u0915\u093E\u0930\u093E\u0924\u094D\u092E\u0915 \u0938\u0902\u0926\u0930\u094D\u092D \u092A\u0902\u0915\u094D\u0924\u093F \u0928\u0939\u0940\u0902","reason.outOfRange":"\u090F\u0915 \u0906\u0907\u091F\u092E 1\u20135 \u0938\u0947 \u092C\u093E\u0939\u0930 \u0939\u0948","recon.emptyText":"\u0938\u092E\u093E\u0928 \u0938\u093E\u092E\u0917\u094D\u0930\u0940 \u0935\u093E\u0932\u0947 \u0926\u094B\u092C\u093E\u0930\u093E \u0905\u092A\u0932\u094B\u0921 \u092F\u0939\u093E\u0901 \u0928\u0939\u0940\u0902 \u0926\u093F\u0916\u0924\u0947\u0964","recon.emptyTitle":"\u0915\u094B\u0908 \u091F\u0915\u0930\u093E\u0935 \u0928\u0939\u0940\u0902","recon.hint":"\u0938\u0930\u094D\u0935\u0930 \u0930\u0938\u0940\u0926\u0947\u0902, \u0939\u093E\u0928\u093F \u0915\u093E \u0905\u0928\u0941\u092E\u093E\u0928 \u0928\u0939\u0940\u0902","recon.records":"\u091F\u0915\u0930\u093E\u0935 \u0930\u093F\u0915\u0949\u0930\u094D\u0921","recon.sub":"\u091C\u092C \u090F\u0915 \u0939\u0940 event_id \u0905\u0932\u0917 payload_hash \u0915\u0947 \u0938\u093E\u0925 \u0906\u0924\u093E \u0939\u0948, \u0924\u094B \u092A\u0939\u0932\u0940 \u0930\u0938\u0940\u0926 \u0930\u0916\u0940 \u091C\u093E\u0924\u0940 \u0939\u0948\u0964","records.emptyText":"\u0915\u094B\u0908 \u0926\u0942\u0938\u0930\u093E \u092A\u094D\u0930\u0915\u093E\u0930, \u0938\u0902\u0917\u094D\u0930\u093E\u0939\u0915 \u092F\u093E \u0938\u092E\u092F-\u0938\u0940\u092E\u093E \u0906\u091C\u093C\u092E\u093E\u090F\u0901\u0964","records.emptyTitle":"\u0915\u094B\u0908 \u0930\u093F\u0915\u0949\u0930\u094D\u0921 \u0928\u0939\u0940\u0902","records.note":"\u0928\u0935\u0940\u0928\u0924\u092E 100 \u0930\u0938\u0940\u0926\u0947\u0902\u0964 \u092E\u0942\u0932 JSON \u0926\u0947\u0916\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u0915\u093F\u0938\u0940 \u092A\u0902\u0915\u094D\u0924\u093F \u092A\u0930 \u0915\u094D\u0932\u093F\u0915 \u0915\u0930\u0947\u0902\u0964","role.admin":"\u0935\u094D\u092F\u0935\u0938\u094D\u0925\u093E\u092A\u0915","role.caregiver":"\u0926\u0947\u0916\u092D\u093E\u0932\u0915\u0930\u094D\u0924\u093E","role.user":"\u0909\u092A\u092F\u094B\u0917\u0915\u0930\u094D\u0924\u093E","rq.ack_rate":"\u092A\u0941\u0937\u094D\u091F\u093F \u0926\u0930","rq.computed":"\u0917\u0923\u0928\u093E \u0939\u0941\u0908","rq.delivery_rate":"\u092A\u0930\u094D\u092F\u0935\u0947\u0915\u094D\u0937\u0915 \u0935\u093F\u0924\u0930\u0923 \u0926\u0930","rq.duplicate_attempt_rate":"\u0921\u0941\u092A\u094D\u0932\u093F\u0915\u0947\u091F \u092A\u094D\u0930\u092F\u093E\u0938 \u0926\u0930","rq.integrity":"\u0935\u093E\u0938\u094D\u0924\u0935\u093F\u0915 \u0930\u093F\u0915\u0949\u0930\u094D\u0921 \u0915\u0947 \u092C\u093F\u0928\u093E \u0938\u092D\u0940 \u0905\u0928\u0941\u092A\u093E\u0924 not_evaluable \u0930\u0939\u0924\u0947 \u0939\u0948\u0902\u0964 \u0915\u0902\u0938\u094B\u0932 \u0915\u092D\u0940 \u092A\u0930\u093F\u0923\u093E\u092E \u0928\u0939\u0940\u0902 \u0917\u0922\u093C\u0924\u093E\u0964","rq.loadingText":"RQ1 \u0938\u0947 RQ4 \u0928\u093F\u0930\u094D\u092F\u093E\u0924 \u090F\u0902\u0921\u092A\u0949\u0907\u0902\u091F \u0938\u0947 \u0906\u0924\u0947 \u0939\u0948\u0902\u0964","rq.loadingTitle":"\u0936\u094B\u0927 \u092E\u0947\u091F\u094D\u0930\u093F\u0915\u094D\u0938 \u0932\u094B\u0921 \u0939\u094B \u0930\u0939\u0947 \u0939\u0948\u0902","rq.miss_rate":"\u091A\u0942\u0915 \u0926\u0930","rq.notEvaluable":"\u0905\u092D\u0940 \u092E\u0942\u0932\u094D\u092F\u093E\u0902\u0915\u0928 \u092F\u094B\u0917\u094D\u092F \u0928\u0939\u0940\u0902","rq.note1":"\u0921\u093F\u0935\u093E\u0907\u0938 \u091C\u0930\u094D\u0928\u0932 \u0915\u0940 \u0926\u0930\u0947\u0902 \u0915\u0947\u0935\u0932 \u0930\u093F\u092E\u093E\u0907\u0902\u0921\u0930 \u0918\u091F\u0928\u093E\u0913\u0902 \u0915\u093E \u0909\u092A\u092F\u094B\u0917 \u0915\u0930\u0924\u0940 \u0939\u0948\u0902\u0964 \u091C\u092C \u0924\u0915 \u0915\u093F\u0938\u0940 \u0938\u094D\u0935\u0924\u0902\u0924\u094D\u0930 \u0932\u0947\u091C\u0930 \u092E\u0947\u0902 \u092F\u094B\u0917\u094D\u092F \u092A\u0902\u0915\u094D\u0924\u093F\u092F\u093E\u0901 \u0928 \u0939\u094B\u0902, \u092A\u0930\u094D\u092F\u0935\u0947\u0915\u094D\u0937\u0915 \u0935\u093F\u0924\u0930\u0923 \u0926\u0930 not_evaluable \u0930\u0939\u0924\u0940 \u0939\u0948\u0964 \u0916\u093E\u0932\u0940 \u0906\u0909\u091F\u092A\u0941\u091F \u092E\u093E\u092A\u093E \u0917\u092F\u093E \u0936\u0942\u0928\u094D\u092F \u0928\u0939\u0940\u0902 \u0939\u0948\u0964","rq.note2":"\u092D\u094D\u0930\u092E \u092E\u0948\u091F\u094D\u0930\u093F\u0915\u094D\u0938 \u092E\u0947\u0902 \u0915\u0947\u0935\u0932 \u0935\u0947 \u0938\u0902\u0926\u0930\u094D\u092D \u092A\u0902\u0915\u094D\u0924\u093F\u092F\u093E\u0901 \u0906\u0924\u0940 \u0939\u0948\u0902 \u091C\u093F\u0928\u0915\u093E device_id \u0914\u0930 match_key \u0915\u093F\u0938\u0940 \u0921\u093F\u0935\u093E\u0907\u0938 \u0918\u091F\u0928\u093E \u0938\u0947 \u092E\u0947\u0932 \u0916\u093E\u0924\u093E \u0939\u0948\u0964 \u092C\u0947\u092E\u0947\u0932 \u092A\u0902\u0915\u094D\u0924\u093F\u092F\u094B\u0902 \u0915\u094B \u0924\u094D\u0930\u0941\u091F\u093F \u0928\u0939\u0940\u0902 \u092E\u093E\u0928\u093E \u091C\u093E\u0924\u093E\u0964","rq.note3":"\u0917\u093F\u0928\u0924\u0940 \u0938\u0930\u094D\u0935\u0930 \u092A\u0930 \u092A\u094D\u0930\u093E\u092A\u094D\u0924\u093F \u092A\u094D\u0930\u092F\u093E\u0938\u094B\u0902 \u0915\u0940 \u0939\u0948\u0964 \u091C\u094B \u0932\u0902\u092C\u093F\u0924 \u0918\u091F\u0928\u093E\u090F\u0901 \u0915\u092D\u0940 \u092B\u093C\u094B\u0928 \u0938\u0947 \u0928\u0939\u0940\u0902 \u0928\u093F\u0915\u0932\u0940\u0902, \u0935\u0947 \u092F\u0939\u093E\u0901 \u0928\u0939\u0940\u0902 \u0926\u093F\u0916\u0924\u0940\u0902\u0964 \u092F\u0939 \u0921\u0947\u091F\u093E \u0939\u093E\u0928\u093F \u0915\u093E \u0905\u0928\u0941\u092E\u093E\u0928 \u0928\u0939\u0940\u0902 \u0939\u0948\u0964","rq.note4":"SUS \u0924\u092D\u0940 \u0917\u093F\u0928\u093E \u091C\u093E\u0924\u093E \u0939\u0948 \u091C\u092C q1 \u0938\u0947 q10 \u0938\u092D\u0940 \u092E\u094C\u091C\u0942\u0926 \u0939\u094B\u0902\u0964 \u0915\u094B\u0908 \u0906\u0907\u091F\u092E \u091B\u0942\u091F\u0928\u0947 \u092A\u0930 \u0915\u0941\u0932 \u0928\u0939\u0940\u0902 \u092C\u0928\u0924\u093E\u0964 \u0915\u093E\u0930\u094D\u092F \u0917\u0923\u0928\u093E\u090F\u0901 \u0926\u0930\u094D\u091C \u092A\u0930\u093F\u0923\u093E\u092E \u0939\u0948\u0902, \u092A\u0942\u0930\u093E \u0939\u0941\u0906 \u0928\u0948\u0924\u093F\u0915 \u0905\u0927\u094D\u092F\u092F\u0928 \u0928\u0939\u0940\u0902\u0964","rq.recall":"\u0930\u093F\u0915\u0949\u0932","rq.rq1":"RQ1 \u0930\u093F\u092E\u093E\u0907\u0902\u0921\u0930","rq.rq2":"RQ2 \u0938\u0902\u0926\u0930\u094D\u092D \u0921\u0947\u091F\u093E","rq.rq3":"RQ3 \u0930\u0938\u0940\u0926\u0947\u0902","rq.rq4":"RQ4 \u0909\u092A\u092F\u094B\u0917\u093F\u0924\u093E","rq.specificity":"\u0935\u093F\u0936\u093F\u0937\u094D\u091F\u0924\u093E","rq.stored":"\u0938\u0902\u0917\u094D\u0930\u0939\u0940\u0924","rq.summary":"\u0938\u093E\u0930\u093E\u0902\u0936","rq.sus":"SUS {status}","rq.unmatched":"\u092C\u0947\u092E\u0947\u0932 \u0938\u0902\u0926\u0930\u094D\u092D \u0921\u0947\u091F\u093E, \u0924\u094D\u0930\u0941\u091F\u093F \u0915\u0947 \u0930\u0942\u092A \u092E\u0947\u0902 \u0928\u0939\u0940\u0902 \u0917\u093F\u0928\u093E \u091C\u093E\u0924\u093E","series.blood_pressure":"\u0938\u093F\u0938\u094D\u091F\u094B\u0932\u093F\u0915 \u0930\u0915\u094D\u0924\u091A\u093E\u092A","series.heart_rate":"\u0939\u0943\u0926\u092F \u0917\u0924\u093F","series.hrv":"\u0939\u0943\u0926\u092F \u0917\u0924\u093F \u092A\u0930\u093F\u0935\u0930\u094D\u0924\u0928\u0936\u0940\u0932\u0924\u093E","series.spo2":"\u0930\u0915\u094D\u0924 \u0911\u0915\u094D\u0938\u0940\u091C\u0928","series.steps":"\u0915\u0926\u092E","series.stress":"\u0924\u0928\u093E\u0935","series.temperature":"\u0936\u0930\u0940\u0930 \u0915\u093E \u0924\u093E\u092A\u092E\u093E\u0928","settings.deviceId":"\u0938\u0902\u0917\u094D\u0930\u093E\u0939\u0915 ID","settings.lockText":"\u0926\u0947\u0916\u092D\u093E\u0932\u0915\u0930\u094D\u0924\u093E \u0921\u0947\u091F\u093E \u0926\u0947\u0916 \u0938\u0915\u0924\u0947 \u0939\u0948\u0902\u0964 \u0938\u0902\u0917\u094D\u0930\u093E\u0939\u0915 \u092A\u0902\u091C\u0940\u0915\u0930\u0923 \u0914\u0930 \u092A\u0947\u092F\u0930\u093F\u0902\u0917 \u0915\u094B\u0921 \u0915\u0947\u0935\u0932 \u0935\u094D\u092F\u0935\u0938\u094D\u0925\u093E\u092A\u0915\u094B\u0902 \u0915\u0947 \u0932\u093F\u090F \u0939\u0948\u0902\u0964","settings.lockTitle":"\u0935\u094D\u092F\u0935\u0938\u094D\u0925\u093E\u092A\u0915 \u0906\u0935\u0936\u094D\u092F\u0915","settings.register":"\u092A\u0902\u091C\u0940\u0915\u0943\u0924 \u0915\u0930\u0947\u0902","settings.registerSub":"\u0909\u0928 \u092B\u093C\u094B\u0928 \u0915\u0947 \u0932\u093F\u090F \u091C\u093F\u0928\u094D\u0939\u094B\u0902\u0928\u0947 \u0938\u094D\u0935\u092F\u0902 \u092A\u0902\u091C\u0940\u0915\u0930\u0923 \u0928\u0939\u0940\u0902 \u0915\u093F\u092F\u093E\u0964","settings.registerTitle":"\u0938\u0902\u0917\u094D\u0930\u093E\u0939\u0915 \u092A\u0902\u091C\u0940\u0915\u0943\u0924 \u0915\u0930\u0947\u0902","side.note":"\u0928\u0935\u0940\u0928\u0924\u092E 100 \u092A\u0902\u0915\u094D\u0924\u093F\u092F\u093E\u0901 \u0915\u0947\u0935\u0932 \u0926\u0947\u0916\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F \u0939\u0948\u0902, \u0939\u093E\u0928\u093F \u0930\u093F\u092A\u094B\u0930\u094D\u091F \u0928\u0939\u0940\u0902 \u0939\u0948\u0902, \u0914\u0930 \u0936\u094B\u0927-\u092A\u094D\u0930\u092C\u0902\u0927 \u0915\u0947 \u092A\u0930\u093F\u0923\u093E\u092E \u0915\u0947 \u0930\u0942\u092A \u092E\u0947\u0902 \u0909\u092A\u092F\u094B\u0917 \u0928\u0939\u0940\u0902 \u0915\u0940 \u091C\u093E \u0938\u0915\u0924\u0940\u0902\u0964","status.none":"\u0915\u092D\u0940 \u0930\u093F\u092A\u094B\u0930\u094D\u091F \u0928\u0939\u0940\u0902","status.online":"\u0911\u0928\u0932\u093E\u0907\u0928","status.stale":"\u0938\u093F\u0902\u0915 \u092A\u0941\u0930\u093E\u0928\u093E","task.abandoned":"\u091B\u094B\u0921\u093C\u093E \u0917\u092F\u093E","task.assisted":"\u0938\u0939\u093E\u092F\u0924\u093E \u0938\u0947","task.not_started":"\u0936\u0941\u0930\u0942 \u0928\u0939\u0940\u0902 \u0939\u0941\u0906","task.unassisted":"\u092C\u093F\u0928\u093E \u0938\u0939\u093E\u092F\u0924\u093E","time.noReport":"\u0905\u092D\u0940 \u0915\u094B\u0908 \u0930\u093F\u092A\u094B\u0930\u094D\u091F \u0928\u0939\u0940\u0902","time.unknown":"\u0938\u092E\u092F \u0905\u091C\u094D\u091E\u093E\u0924","title.research":"\u0936\u094B\u0927 \u092E\u0947\u091F\u094D\u0930\u093F\u0915\u094D\u0938 RQ1\u2013RQ4","topbar.menu":"\u0928\u0947\u0935\u093F\u0917\u0947\u0936\u0928 \u0916\u094B\u0932\u0947\u0902","topbar.never":"\u0905\u092D\u0940 \u0924\u0915 \u0930\u0940\u092B\u093C\u094D\u0930\u0947\u0936 \u0928\u0939\u0940\u0902 \u0939\u0941\u0906","topbar.refresh":"\u0930\u0940\u092B\u093C\u094D\u0930\u0947\u0936 \u0915\u0930\u0947\u0902","topbar.updated":"{time} \u0915\u094B \u0905\u092A\u0921\u0947\u091F \u0939\u0941\u0906","type.blood_pressure":"\u0930\u0915\u094D\u0924\u091A\u093E\u092A","type.care_attention":"\u0926\u0947\u0916\u092D\u093E\u0932 \u0927\u094D\u092F\u093E\u0928","type.data_gap":"\u0921\u0947\u091F\u093E \u0905\u0902\u0924\u0930\u093E\u0932","type.heart_rate":"\u0939\u0943\u0926\u092F \u0917\u0924\u093F","type.hrv":"\u0939\u0943\u0926\u092F \u0917\u0924\u093F \u092A\u0930\u093F\u0935\u0930\u094D\u0924\u0928\u0936\u0940\u0932\u0924\u093E","type.operating_state":"\u0938\u0902\u091A\u093E\u0932\u0928 \u0938\u094D\u0925\u093F\u0924\u093F","type.record":"\u0930\u093F\u0915\u0949\u0930\u094D\u0921","type.reminder":"\u0930\u093F\u092E\u093E\u0907\u0902\u0921\u0930","type.sleep":"\u0928\u0940\u0902\u0926","type.sleep_session":"\u0928\u0940\u0902\u0926 \u0938\u0924\u094D\u0930","type.spo2":"\u0930\u0915\u094D\u0924 \u0911\u0915\u094D\u0938\u0940\u091C\u0928","type.steps":"\u0915\u0926\u092E","type.stress":"\u0924\u0928\u093E\u0935","type.sus":"SUS \u092A\u094D\u0930\u0936\u094D\u0928\u093E\u0935\u0932\u0940","type.temperature":"\u0936\u0930\u0940\u0930 \u0915\u093E \u0924\u093E\u092A\u092E\u093E\u0928","type.usability_task":"\u0909\u092A\u092F\u094B\u0917\u093F\u0924\u093E \u0915\u093E\u0930\u094D\u092F","type.worn_state":"\u092A\u0939\u0928\u0928\u0947 \u0915\u0940 \u0938\u094D\u0925\u093F\u0924\u093F","user.logout":"\u0938\u093E\u0907\u0928 \u0906\u0909\u091F \u0915\u0930\u0947\u0902","user.signedIn":"\u0938\u093E\u0907\u0928 \u0907\u0928 \u0939\u0948","value.bp":"\u0930\u0915\u094D\u0924\u091A\u093E\u092A {sys}/{dia} mmHg","value.bpPulse":"\u0930\u0915\u094D\u0924\u091A\u093E\u092A {sys}/{dia} mmHg \xB7 \u0928\u093E\u0921\u093C\u0940 {pulse}","value.heart_rate":"\u0939\u0943\u0926\u092F \u0917\u0924\u093F {bpm} bpm","value.hrv":"HRV {v} ms","value.minutes":"{v} \u092E\u093F\u0928\u091F","value.notWorn":"\u0928\u0939\u0940\u0902 \u092A\u0939\u0928\u093E","value.opState":"\u0938\u0902\u091A\u093E\u0932\u0928 {v}","value.reminder":"\u0930\u093F\u092E\u093E\u0907\u0902\u0921\u0930 {v}","value.spo2":"\u0930\u0915\u094D\u0924 \u0911\u0915\u094D\u0938\u0940\u091C\u0928 {v}%","value.steps":"\u0915\u0926\u092E {v}","value.stress":"\u0924\u0928\u093E\u0935 {v}","value.temperature":"\u0924\u093E\u092A\u092E\u093E\u0928 {v} \xB0C","value.worn":"\u092A\u0939\u0928\u093E \u0939\u0941\u0906"},"ja":{"app.subtitle":"\u30C7\u30FC\u30BF\u53CE\u96C6\u7BA1\u7406\u30B3\u30F3\u30BD\u30FC\u30EB","app.title":"bylwapp \u30C7\u30FC\u30BF\u53CE\u96C6\u7BA1\u7406\u30B3\u30F3\u30BD\u30FC\u30EB","chart.aria":"\u63A8\u79FB\u30B0\u30E9\u30D5","chart.empty":"\u307E\u3060\u5341\u5206\u306A\u30C7\u30FC\u30BF\u304C\u3042\u308A\u307E\u305B\u3093\u3002","chart.metric":"\u6307\u6A19","chart.needTwo":"\u63A8\u79FB\u3092\u63CF\u304F\u306B\u306F\u5C11\u306A\u304F\u3068\u3082 2 \u70B9\u304C\u5FC5\u8981\u3067\u3059\u3002","chart.noPoints":"\u3053\u306E\u671F\u9593\u306E{label}\u306E\u30C7\u30FC\u30BF\u70B9\u306F\u307E\u3060\u3042\u308A\u307E\u305B\u3093","chart.points":"{label} \xB7 {n} \u70B9 \xB7 \u30B5\u30FC\u30D0\u30FC\u53D7\u4FE1\u6642\u523B\uFF08\u4E0A\u6D77\uFF09","chart.sub":"\u30B5\u30FC\u30D0\u30FC\u53D7\u4FE1\u6642\u523B\u9806","chart.title":"\u63A8\u79FB","col.collector":"\u53CE\u96C6\u7AEF\u672B","col.conflicts":"\u7AF6\u5408","col.content":"\u5185\u5BB9","col.device":"\u7AEF\u672B","col.duplicates":"\u91CD\u8907\u78BA\u8A8D","col.events":"\u30A4\u30D9\u30F3\u30C8","col.keptHash":"\u4FDD\u6301\u3057\u305F\u30CF\u30C3\u30B7\u30E5","col.lastReport":"\u6700\u7D42\u5831\u544A","col.lateHash":"\u5F8C\u7740\u306E\u30CF\u30C3\u30B7\u30E5","col.name":"\u540D\u524D","col.opState":"\u52D5\u4F5C\u72B6\u614B","col.sensor":"\u30BB\u30F3\u30B5\u30FC","col.status":"\u72B6\u614B","col.time":"\u6642\u523B","collectors.all":"\u3059\u3079\u3066\u306E\u7AEF\u672B","collectors.sub":"15 \u5206\u9593\u65B0\u3057\u3044\u53D7\u4FE1\u304C\u306A\u3044\u3068\u540C\u671F\u9045\u5EF6\u3068\u3057\u3066\u8868\u793A\u3057\u307E\u3059","collectors.title":"\u53CE\u96C6\u7AEF\u672B\u306E\u72B6\u614B","common.close":"\u9589\u3058\u308B","common.loading":"\u8AAD\u307F\u8FBC\u307F\u4E2D","common.wait":"\u5C11\u3005\u304A\u5F85\u3061\u304F\u3060\u3055\u3044\u3002","device.counts":"\u30A4\u30D9\u30F3\u30C8 {events} \xB7 \u7AF6\u5408 {conflicts} \xB7 \u91CD\u8907 {duplicates}","device.lastReport":"\u6700\u7D42\u5831\u544A {when}","device.noReceipt":"\u53D7\u4FE1\u8A18\u9332\u306A\u3057","device.noSensor":"\u30BB\u30F3\u30B5\u30FC\u672A\u63A5\u7D9A","devices.emptyOverview":"\u30A2\u30D7\u30EA\u3092\u958B\u304F\u3068\u30B9\u30DE\u30FC\u30C8\u30D5\u30A9\u30F3\u304C\u81EA\u52D5\u767B\u9332\u3055\u308C\u307E\u3059\u3002","devices.emptyTable":"\u767B\u9332\u3057\u305F\u7AEF\u672B\u306F\u3053\u306E\u8868\u306B\u8868\u793A\u3055\u308C\u307E\u3059\u3002","devices.emptyTitle":"\u53CE\u96C6\u7AEF\u672B\u306F\u307E\u3060\u3042\u308A\u307E\u305B\u3093","devices.sub":"\u30B9\u30DE\u30FC\u30C8\u30D5\u30A9\u30F3\u30A2\u30D7\u30EA\u306F\u81EA\u52D5\u3067\u767B\u9332\u3055\u308C\u307E\u3059\u3002\u7BA1\u7406\u8005\u306F\u8A2D\u5B9A\u304B\u3089\u8FFD\u52A0\u3059\u308B\u3053\u3068\u3082\u3067\u304D\u307E\u3059\u3002","err.adminRequired":"\u7BA1\u7406\u8005\u6A29\u9650\u304C\u5FC5\u8981\u3067\u3059","err.badRequest":"\u30EA\u30AF\u30A8\u30B9\u30C8\u304C\u6B63\u3057\u304F\u3042\u308A\u307E\u305B\u3093","err.busy":"\u30B5\u30FC\u30D0\u30FC\u304C\u6DF7\u96D1\u3057\u3066\u3044\u307E\u3059\u3002\u3057\u3070\u3089\u304F\u3057\u3066\u304B\u3089\u518D\u8A66\u884C\u3057\u3066\u304F\u3060\u3055\u3044\u3002","err.conflict":"\u65E2\u5B58\u306E\u8A18\u9332\u3068\u7AF6\u5408\u3057\u3066\u3044\u307E\u3059","err.deviceNotFound":"\u305D\u306E\u53CE\u96C6\u7AEF\u672B\u306F\u3042\u308A\u307E\u305B\u3093","err.forbidden":"\u3053\u306E\u64CD\u4F5C\u3092\u884C\u3046\u6A29\u9650\u304C\u3042\u308A\u307E\u305B\u3093","err.generic":"\u64CD\u4F5C\u306B\u5931\u6557\u3057\u307E\u3057\u305F\uFF08{status}\uFF09","err.invalidCredentials":"\u30E6\u30FC\u30B6\u30FC\u540D\u307E\u305F\u306F\u30D1\u30B9\u30EF\u30FC\u30C9\u304C\u9055\u3044\u307E\u3059","err.network":"\u30B5\u30FC\u30D0\u30FC\u306B\u63A5\u7D9A\u3067\u304D\u307E\u305B\u3093","err.notFound":"\u898B\u3064\u304B\u308A\u307E\u305B\u3093","err.relogin":"\u3082\u3046\u4E00\u5EA6\u30ED\u30B0\u30A4\u30F3\u3057\u3066\u304F\u3060\u3055\u3044","err.saveDevice":"\u53CE\u96C6\u7AEF\u672B\u3092\u4FDD\u5B58\u3067\u304D\u307E\u305B\u3093\u3067\u3057\u305F","err.server":"\u30B5\u30FC\u30D0\u30FC\u30A8\u30E9\u30FC\u3067\u3059\u3002\u3057\u3070\u3089\u304F\u3057\u3066\u304B\u3089\u518D\u8A66\u884C\u3057\u3066\u304F\u3060\u3055\u3044\u3002","err.tooLarge":"\u30EA\u30AF\u30A8\u30B9\u30C8\u304C\u5927\u304D\u3059\u304E\u307E\u3059","export.csv":"\u30A4\u30D9\u30F3\u30C8 CSV","export.csvHint":"\u53D7\u4FE1\u6642\u523B\u3001\u7AEF\u672B\u3001\u6570\u5024","export.failed":"\u51FA\u529B\u306B\u5931\u6557\u3057\u307E\u3057\u305F","export.json":"\u30A4\u30D9\u30F3\u30C8 JSON","export.jsonHint":"\u5143\u306E\u53D7\u4FE1\u30ED\u30B0","export.note":"\u51FA\u529B\u3055\u308C\u308B\u306E\u306F\u30B5\u30FC\u30D0\u30FC\u306E\u5143\u306E\u53D7\u4FE1\u8A18\u9332\u3068\u96C6\u8A08\u3067\u3059\u3002\u6B63\u89E3\u30C7\u30FC\u30BF\u304C\u306A\u3044\u5834\u5408 RQ \u306E\u6BD4\u7387\u306F not_evaluable \u3067\u3042\u308A\u3001\u8AD6\u6587\u306E\u7D50\u679C\u3068\u3057\u3066\u5831\u544A\u3057\u3066\u306F\u3044\u3051\u307E\u305B\u3093\u3002","export.recon":"\u7167\u5408 JSON","export.reconHint":"\u4FDD\u5B58\u30FB\u91CD\u8907\u30FB\u7AF6\u5408\u306E\u4EF6\u6570","export.rq1":"RQ1 JSON","export.rq1Hint":"\u30EA\u30DE\u30A4\u30F3\u30C0\u30FC\u306E\u78BA\u8A8D\u3068\u5230\u9054","export.rq2":"RQ2 JSON","export.rq2Hint":"\u6B63\u89E3\u30C7\u30FC\u30BF\u306E\u6DF7\u540C\u884C\u5217","export.rq3":"RQ3 JSON","export.rq3Hint":"\u30A2\u30C3\u30D7\u30ED\u30FC\u30C9\u53D7\u4FE1\u8A18\u9332","export.rq4":"RQ4 JSON","export.rq4Hint":"\u8AB2\u984C\u3068 SUS","filter.allDevices":"\u3059\u3079\u3066\u306E\u7AEF\u672B","filter.allTypes":"\u3059\u3079\u3066\u306E\u7A2E\u985E","filter.device":"\u7AEF\u672B","filter.time":"\u671F\u9593","filter.type":"\u7A2E\u985E","kind.blood_pressure":"\u8840\u5727\u8A08","kind.collector":"\u53CE\u96C6\u7AEF\u672B","kind.heart_rate":"\u5FC3\u62CD\u30D9\u30EB\u30C8","kind.ring":"\u30EA\u30F3\u30B0","kpi.conflictsHint":"\u6700\u521D\u306E\u53D7\u4FE1\u3092\u4FDD\u6301","kpi.devices":"\u7AEF\u672B\u6570","kpi.devicesHint":"\u767B\u9332\u6E08\u307F\u306E\u53CE\u96C6\u7AEF\u672B","kpi.duplicatesHint":"\u540C\u3058\u30CF\u30C3\u30B7\u30E5\u306E\u518D\u9001","kpi.events":"\u30A4\u30D9\u30F3\u30C8\u7DCF\u6570","kpi.eventsHint":"\u3059\u3079\u3066\u4FDD\u5B58\u6E08\u307F","kpi.none":"\u306A\u3057","kpi.today":"\u672C\u65E5\u306E\u30A4\u30D9\u30F3\u30C8","kpi.todayHint":"\u4E0A\u6D77\u6642\u9593 \xB7 \u76F4\u8FD1 100 \u4EF6\u5185","lang.label":"\u8A00\u8A9E","lang.name":"\u65E5\u672C\u8A9E","login.failed":"\u30ED\u30B0\u30A4\u30F3\u306B\u5931\u6557\u3057\u307E\u3057\u305F","login.foot":"\u3053\u3053\u306B\u306F\u30B5\u30FC\u30D0\u30FC\u304C\u53D7\u4FE1\u3057\u305F\u30B3\u30D4\u30FC\u306E\u307F\u3092\u8868\u793A\u3057\u307E\u3059\u3002\u76F4\u8FD1 100 \u4EF6\u306F\u6B20\u640D\u30EC\u30DD\u30FC\u30C8\u3067\u306F\u306A\u304F\u3001\u8AD6\u6587\u306E\u7D50\u679C\u3068\u3057\u3066\u3082\u4F7F\u3048\u307E\u305B\u3093\u3002","login.password":"\u30D1\u30B9\u30EF\u30FC\u30C9","login.role":"\u4ECB\u8B77\u8005 / \u7BA1\u7406\u8005\u30ED\u30B0\u30A4\u30F3","login.submit":"\u30ED\u30B0\u30A4\u30F3","login.username":"\u30E6\u30FC\u30B6\u30FC\u540D","nav.devices":"\u53CE\u96C6\u30C7\u30D0\u30A4\u30B9","nav.exports":"\u30C7\u30FC\u30BF\u51FA\u529B","nav.overview":"\u6982\u8981","nav.reconcile":"\u7167\u5408\u3068\u7AF6\u5408","nav.records":"\u30C7\u30FC\u30BF\u8A18\u9332","nav.research":"\u7814\u7A76\u6307\u6A19","nav.settings":"\u8A2D\u5B9A","op.AUTH_FAILURE":"\u8A8D\u8A3C\u5931\u6557","op.BLE_DISCONNECTED":"Bluetooth \u5207\u65AD","op.CLOCK_DEGRADED":"\u6642\u8A08\u7570\u5E38","op.NETWORK_DEGRADED":"\u30CD\u30C3\u30C8\u30EF\u30FC\u30AF\u4F4E\u4E0B","op.NOMINAL":"\u6B63\u5E38","pager.label":"{page} / {pages} \u30DA\u30FC\u30B8 \xB7 \u5168 {total} \u4EF6","pager.next":"\u6B21\u3078","pager.none":"\u4E00\u81F4\u3059\u308B\u8A18\u9332\u306F\u3042\u308A\u307E\u305B\u3093","pager.prev":"\u524D\u3078","pair.copied":"\u30B3\u30D4\u30FC\u3057\u307E\u3057\u305F","pair.copy":"\u30B3\u30D4\u30FC","pair.dialogTitle":"\u30DA\u30A2\u30EA\u30F3\u30B0\u30B3\u30FC\u30C9","pair.generate":"\u30DA\u30A2\u30EA\u30F3\u30B0\u30B3\u30FC\u30C9\u3092\u751F\u6210","pair.note":"\u53CE\u96C6\u7AEF\u672B {device} \xB7 10 \u5206\u9593\u6709\u52B9 \xB7 1 \u56DE\u306E\u307F\u4F7F\u7528\u53EF","pair.sub":"10 \u5206\u9593\u6709\u52B9\u3067\u30011 \u56DE\u4F7F\u3046\u3068\u7121\u52B9\u306B\u306A\u308A\u307E\u3059\u3002","pair.title":"6 \u6841\u306E\u30DA\u30A2\u30EA\u30F3\u30B0\u30B3\u30FC\u30C9","range.24h":"24 \u6642\u9593","range.30d":"30 \u65E5","range.7d":"7 \u65E5","range.all":"\u3059\u3079\u3066","range.allTime":"\u5168\u671F\u9593","reason.missingItem":"\u672A\u56DE\u7B54\u306E\u9805\u76EE\u304C\u3042\u308A\u307E\u3059","reason.noAttempts":"\u53D7\u4FE1\u8A66\u884C\u304C\u3042\u308A\u307E\u305B\u3093","reason.noFired":"\u7AEF\u672B\u30ED\u30B0\u306B\u767A\u706B\u3057\u305F\u30EA\u30DE\u30A4\u30F3\u30C0\u30FC\u304C\u3042\u308A\u307E\u305B\u3093","reason.noNegative":"\u7167\u5408\u3055\u308C\u305F\u9670\u6027\u306E\u6B63\u89E3\u30C7\u30FC\u30BF\u884C\u304C\u3042\u308A\u307E\u305B\u3093","reason.noObserver":"\u89B3\u5BDF\u8005\u304C\u8A18\u9332\u3057\u305F\u6709\u52B9\u306A\u30EA\u30DE\u30A4\u30F3\u30C0\u30FC\u304C\u3042\u308A\u307E\u305B\u3093","reason.noPositive":"\u7167\u5408\u3055\u308C\u305F\u967D\u6027\u306E\u6B63\u89E3\u30C7\u30FC\u30BF\u884C\u304C\u3042\u308A\u307E\u305B\u3093","reason.outOfRange":"1\u20135 \u306E\u7BC4\u56F2\u5916\u306E\u9805\u76EE\u304C\u3042\u308A\u307E\u3059","recon.emptyText":"\u540C\u4E00\u5185\u5BB9\u306E\u518D\u9001\u306F\u3053\u3053\u306B\u8868\u793A\u3055\u308C\u307E\u305B\u3093\u3002","recon.emptyTitle":"\u7AF6\u5408\u306F\u3042\u308A\u307E\u305B\u3093","recon.hint":"\u30B5\u30FC\u30D0\u30FC\u306E\u53D7\u4FE1\u8A18\u9332\u3067\u3042\u308A\u3001\u6B20\u640D\u306E\u63A8\u5B9A\u3067\u306F\u3042\u308A\u307E\u305B\u3093","recon.records":"\u7AF6\u5408\u8A18\u9332","recon.sub":"\u540C\u3058 event_id \u3067 payload_hash \u304C\u7570\u306A\u308B\u5834\u5408\u3001\u6700\u521D\u306E\u53D7\u4FE1\u3092\u4FDD\u6301\u3057\u307E\u3059\u3002","records.emptyText":"\u7A2E\u985E\u3001\u7AEF\u672B\u3001\u671F\u9593\u3092\u5909\u3048\u3066\u307F\u3066\u304F\u3060\u3055\u3044\u3002","records.emptyTitle":"\u8A18\u9332\u304C\u3042\u308A\u307E\u305B\u3093","records.note":"\u76F4\u8FD1 100 \u4EF6\u306E\u53D7\u4FE1\u8A18\u9332\u3002\u884C\u3092\u30AF\u30EA\u30C3\u30AF\u3059\u308B\u3068\u5143\u306E JSON \u3092\u8868\u793A\u3057\u307E\u3059\u3002","role.admin":"\u7BA1\u7406\u8005","role.caregiver":"\u4ECB\u8B77\u8005","role.user":"\u30E6\u30FC\u30B6\u30FC","rq.ack_rate":"\u78BA\u8A8D\u7387","rq.computed":"\u7B97\u51FA\u6E08\u307F","rq.delivery_rate":"\u89B3\u5BDF\u8005\u306B\u3088\u308B\u5230\u9054\u7387","rq.duplicate_attempt_rate":"\u91CD\u8907\u8A66\u884C\u7387","rq.integrity":"\u5B9F\u969B\u306E\u8A18\u9332\u304C\u306A\u3044\u5834\u5408\u3001\u3059\u3079\u3066\u306E\u6BD4\u7387\u306F not_evaluable \u306E\u307E\u307E\u3067\u3059\u3002\u30B3\u30F3\u30BD\u30FC\u30EB\u304C\u7D50\u679C\u3092\u88DC\u3046\u3053\u3068\u306F\u3042\u308A\u307E\u305B\u3093\u3002","rq.loadingText":"RQ1 \u304B\u3089 RQ4 \u306F\u51FA\u529B\u30A8\u30F3\u30C9\u30DD\u30A4\u30F3\u30C8\u304B\u3089\u53D6\u5F97\u3057\u307E\u3059\u3002","rq.loadingTitle":"\u7814\u7A76\u6307\u6A19\u3092\u8AAD\u307F\u8FBC\u307F\u4E2D","rq.miss_rate":"\u898B\u9003\u3057\u7387","rq.notEvaluable":"\u307E\u3060\u8A55\u4FA1\u3067\u304D\u307E\u305B\u3093","rq.note1":"\u7AEF\u672B\u30ED\u30B0\u306E\u6BD4\u7387\u306F\u30EA\u30DE\u30A4\u30F3\u30C0\u30FC\u30A4\u30D9\u30F3\u30C8\u306E\u307F\u3092\u4F7F\u3044\u307E\u3059\u3002\u72EC\u7ACB\u3057\u305F\u89B3\u5BDF\u8A18\u9332\u306B\u6709\u52B9\u306A\u884C\u304C\u306A\u3044\u9593\u3001\u89B3\u5BDF\u8005\u306B\u3088\u308B\u5230\u9054\u7387\u306F not_evaluable \u306E\u307E\u307E\u3067\u3059\u3002\u7A7A\u306E\u51FA\u529B\u306F\u6E2C\u5B9A\u3055\u308C\u305F\u30BC\u30ED\u3067\u306F\u3042\u308A\u307E\u305B\u3093\u3002","rq.note2":"\u7AEF\u672B\u30A4\u30D9\u30F3\u30C8\u3068 device_id \u304A\u3088\u3073 match_key \u304C\u4E00\u81F4\u3059\u308B\u6B63\u89E3\u30C7\u30FC\u30BF\u884C\u306E\u307F\u304C\u6DF7\u540C\u884C\u5217\u306B\u5165\u308A\u307E\u3059\u3002\u7167\u5408\u3055\u308C\u306A\u3044\u884C\u306F\u8AA4\u308A\u3068\u3057\u3066\u6271\u3044\u307E\u305B\u3093\u3002","rq.note3":"\u4EF6\u6570\u306F\u30B5\u30FC\u30D0\u30FC\u3067\u306E\u53D7\u4FE1\u8A66\u884C\u3067\u3059\u3002\u30B9\u30DE\u30FC\u30C8\u30D5\u30A9\u30F3\u304B\u3089\u9001\u4FE1\u3055\u308C\u3066\u3044\u306A\u3044\u4FDD\u7559\u30A4\u30D9\u30F3\u30C8\u306F\u3053\u3053\u306B\u8868\u793A\u3055\u308C\u307E\u305B\u3093\u3002\u30C7\u30FC\u30BF\u6B20\u640D\u306E\u63A8\u5B9A\u3067\u306F\u3042\u308A\u307E\u305B\u3093\u3002","rq.note4":"SUS \u306F q1 \u304B\u3089 q10 \u304C\u3059\u3079\u3066\u63C3\u3063\u305F\u5834\u5408\u306E\u307F\u63A1\u70B9\u3057\u307E\u3059\u30021 \u554F\u3067\u3082\u6B20\u3051\u308B\u3068\u5408\u8A08\u306F\u51FA\u3057\u307E\u305B\u3093\u3002\u8AB2\u984C\u4EF6\u6570\u306F\u8A18\u9332\u3055\u308C\u305F\u7D50\u679C\u3067\u3042\u308A\u3001\u502B\u7406\u5BE9\u67FB\u6E08\u307F\u306E\u7814\u7A76\u5B8C\u4E86\u3092\u610F\u5473\u3057\u307E\u305B\u3093\u3002","rq.recall":"\u518D\u73FE\u7387","rq.rq1":"RQ1 \u30EA\u30DE\u30A4\u30F3\u30C0\u30FC","rq.rq2":"RQ2 \u6B63\u89E3\u30C7\u30FC\u30BF","rq.rq3":"RQ3 \u53D7\u4FE1\u8A18\u9332","rq.rq4":"RQ4 \u30E6\u30FC\u30B6\u30D3\u30EA\u30C6\u30A3","rq.specificity":"\u7279\u7570\u5EA6","rq.stored":"\u4FDD\u5B58\u6E08\u307F","rq.summary":"\u96C6\u8A08","rq.sus":"SUS {status}","rq.unmatched":"\u7167\u5408\u3055\u308C\u306A\u3044\u6B63\u89E3\u30C7\u30FC\u30BF\uFF08\u8AA4\u308A\u3068\u3057\u3066\u6570\u3048\u307E\u305B\u3093\uFF09","series.blood_pressure":"\u53CE\u7E2E\u671F\u8840\u5727","series.heart_rate":"\u5FC3\u62CD\u6570","series.hrv":"\u5FC3\u62CD\u5909\u52D5","series.spo2":"\u8840\u4E2D\u9178\u7D20","series.steps":"\u6B69\u6570","series.stress":"\u30B9\u30C8\u30EC\u30B9","series.temperature":"\u4F53\u6E29","settings.deviceId":"\u53CE\u96C6\u7AEF\u672B ID","settings.lockText":"\u4ECB\u8B77\u8005\u306F\u30C7\u30FC\u30BF\u3092\u95B2\u89A7\u3067\u304D\u307E\u3059\u3002\u7AEF\u672B\u306E\u767B\u9332\u3068\u30DA\u30A2\u30EA\u30F3\u30B0\u30B3\u30FC\u30C9\u306F\u7BA1\u7406\u8005\u306E\u307F\u304C\u5229\u7528\u3067\u304D\u307E\u3059\u3002","settings.lockTitle":"\u7BA1\u7406\u8005\u304C\u5FC5\u8981\u3067\u3059","settings.register":"\u767B\u9332","settings.registerSub":"\u81EA\u52D5\u767B\u9332\u3055\u308C\u3066\u3044\u306A\u3044\u30B9\u30DE\u30FC\u30C8\u30D5\u30A9\u30F3\u7528\u3067\u3059\u3002","settings.registerTitle":"\u53CE\u96C6\u7AEF\u672B\u3092\u767B\u9332","side.note":"\u76F4\u8FD1 100 \u4EF6\u306F\u53EF\u8996\u5316\u7528\u306E\u8868\u793A\u3067\u3042\u308A\u3001\u6B20\u640D\u30EC\u30DD\u30FC\u30C8\u3067\u306F\u306A\u304F\u3001\u8AD6\u6587\u306E\u7D50\u679C\u3068\u3057\u3066\u3082\u4F7F\u3048\u307E\u305B\u3093\u3002","status.none":"\u672A\u5831\u544A","status.online":"\u30AA\u30F3\u30E9\u30A4\u30F3","status.stale":"\u540C\u671F\u9045\u5EF6","task.abandoned":"\u4E2D\u65AD","task.assisted":"\u652F\u63F4\u3042\u308A","task.not_started":"\u672A\u7740\u624B","task.unassisted":"\u81EA\u529B\u3067\u5B8C\u4E86","time.noReport":"\u5831\u544A\u306A\u3057","time.unknown":"\u6642\u523B\u4E0D\u660E","title.research":"\u7814\u7A76\u6307\u6A19 RQ1\u2013RQ4","topbar.menu":"\u30CA\u30D3\u30B2\u30FC\u30B7\u30E7\u30F3\u3092\u958B\u304F","topbar.never":"\u307E\u3060\u66F4\u65B0\u3057\u3066\u3044\u307E\u305B\u3093","topbar.refresh":"\u66F4\u65B0","topbar.updated":"{time} \u306B\u66F4\u65B0","type.blood_pressure":"\u8840\u5727","type.care_attention":"\u898B\u5B88\u308A\u6CE8\u610F","type.data_gap":"\u30C7\u30FC\u30BF\u6B20\u843D","type.heart_rate":"\u5FC3\u62CD\u6570","type.hrv":"\u5FC3\u62CD\u5909\u52D5","type.operating_state":"\u52D5\u4F5C\u72B6\u614B","type.record":"\u8A18\u9332","type.reminder":"\u30EA\u30DE\u30A4\u30F3\u30C0\u30FC","type.sleep":"\u7761\u7720","type.sleep_session":"\u7761\u7720\u30BB\u30C3\u30B7\u30E7\u30F3","type.spo2":"\u8840\u4E2D\u9178\u7D20","type.steps":"\u6B69\u6570","type.stress":"\u30B9\u30C8\u30EC\u30B9","type.sus":"SUS \u30A2\u30F3\u30B1\u30FC\u30C8","type.temperature":"\u4F53\u6E29","type.usability_task":"\u30E6\u30FC\u30B6\u30D3\u30EA\u30C6\u30A3\u8AB2\u984C","type.worn_state":"\u88C5\u7740\u72B6\u614B","user.logout":"\u30ED\u30B0\u30A2\u30A6\u30C8","user.signedIn":"\u30ED\u30B0\u30A4\u30F3\u4E2D","value.bp":"\u8840\u5727 {sys}/{dia} mmHg","value.bpPulse":"\u8840\u5727 {sys}/{dia} mmHg \xB7 \u8108\u62CD {pulse}","value.heart_rate":"\u5FC3\u62CD\u6570 {bpm} bpm","value.hrv":"HRV {v} ms","value.minutes":"{v} \u5206","value.notWorn":"\u672A\u88C5\u7740","value.opState":"\u52D5\u4F5C {v}","value.reminder":"\u30EA\u30DE\u30A4\u30F3\u30C0\u30FC {v}","value.spo2":"\u8840\u4E2D\u9178\u7D20 {v}%","value.steps":"\u6B69\u6570 {v}","value.stress":"\u30B9\u30C8\u30EC\u30B9 {v}","value.temperature":"\u4F53\u6E29 {v} \xB0C","value.worn":"\u88C5\u7740\u4E2D"},"ko":{"app.subtitle":"\uB370\uC774\uD130 \uC218\uC9D1 \uAD00\uB9AC \uCF58\uC194","app.title":"bylwapp \uB370\uC774\uD130 \uC218\uC9D1 \uAD00\uB9AC \uCF58\uC194","chart.aria":"\uCD94\uC774 \uCC28\uD2B8","chart.empty":"\uC544\uC9C1 \uB370\uC774\uD130\uAC00 \uCDA9\uBD84\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.","chart.metric":"\uC9C0\uD45C","chart.needTwo":"\uCD94\uC774\uB97C \uADF8\uB9AC\uB824\uBA74 \uCD5C\uC18C \uB450 \uAC1C\uC758 \uC9C0\uC810\uC774 \uD544\uC694\uD569\uB2C8\uB2E4.","chart.noPoints":"\uC774 \uAE30\uAC04\uC5D0\uB294 \uC544\uC9C1 {label} \uC9C0\uC810\uC774 \uC5C6\uC2B5\uB2C8\uB2E4","chart.points":"{label} \xB7 {n}\uAC1C \uC9C0\uC810 \xB7 \uC11C\uBC84 \uC218\uC2E0 \uC2DC\uAC04(\uC0C1\uD558\uC774)","chart.sub":"\uC11C\uBC84 \uC218\uC2E0 \uC2DC\uAC04 \uAE30\uC900","chart.title":"\uCD94\uC774","col.collector":"\uC218\uC9D1 \uAE30\uAE30","col.conflicts":"\uCDA9\uB3CC","col.content":"\uB0B4\uC6A9","col.device":"\uAE30\uAE30","col.duplicates":"\uC911\uBCF5 \uD655\uC778","col.events":"\uC774\uBCA4\uD2B8","col.keptHash":"\uBCF4\uC874\uB41C \uD574\uC2DC","col.lastReport":"\uCD5C\uADFC \uBCF4\uACE0","col.lateHash":"\uB098\uC911 \uD574\uC2DC","col.name":"\uC774\uB984","col.opState":"\uC791\uB3D9 \uC0C1\uD0DC","col.sensor":"\uC13C\uC11C","col.status":"\uC0C1\uD0DC","col.time":"\uC2DC\uAC04","collectors.all":"\uBAA8\uB4E0 \uAE30\uAE30","collectors.sub":"15\uBD84 \uB3D9\uC548 \uC0C8 \uC218\uC2E0\uC774 \uC5C6\uC73C\uBA74 \uB3D9\uAE30\uD654 \uC9C0\uC5F0\uC73C\uB85C \uD45C\uC2DC\uD569\uB2C8\uB2E4","collectors.title":"\uC218\uC9D1 \uAE30\uAE30 \uC0C1\uD0DC","common.close":"\uB2EB\uAE30","common.loading":"\uBD88\uB7EC\uC624\uB294 \uC911","common.wait":"\uC7A0\uC2DC\uB9CC \uAE30\uB2E4\uB824 \uC8FC\uC138\uC694.","device.counts":"\uC774\uBCA4\uD2B8 {events} \xB7 \uCDA9\uB3CC {conflicts} \xB7 \uC911\uBCF5 {duplicates}","device.lastReport":"\uCD5C\uADFC \uBCF4\uACE0 {when}","device.noReceipt":"\uC544\uC9C1 \uC218\uC2E0 \uAE30\uB85D \uC5C6\uC74C","device.noSensor":"\uC13C\uC11C \uC5C6\uC74C","devices.emptyOverview":"\uC571\uC744 \uC5F4\uBA74 \uD734\uB300\uD3F0\uC774 \uC790\uB3D9\uC73C\uB85C \uB4F1\uB85D\uB429\uB2C8\uB2E4.","devices.emptyTable":"\uB4F1\uB85D\uD55C \uAE30\uAE30\uB294 \uC774 \uD45C\uC5D0 \uD45C\uC2DC\uB429\uB2C8\uB2E4.","devices.emptyTitle":"\uC544\uC9C1 \uC218\uC9D1 \uAE30\uAE30\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4","devices.sub":"\uD734\uB300\uD3F0 \uC571\uC774 \uC790\uB3D9\uC73C\uB85C \uB4F1\uB85D\uD569\uB2C8\uB2E4. \uAD00\uB9AC\uC790\uB294 \uC124\uC815\uC5D0\uC11C \uCD94\uAC00\uD560 \uC218\uB3C4 \uC788\uC2B5\uB2C8\uB2E4.","err.adminRequired":"\uAD00\uB9AC\uC790 \uAD8C\uD55C\uC774 \uD544\uC694\uD569\uB2C8\uB2E4","err.badRequest":"\uC694\uCCAD\uC774 \uC62C\uBC14\uB974\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4","err.busy":"\uC11C\uBC84\uAC00 \uBC14\uC069\uB2C8\uB2E4. \uC7A0\uC2DC \uD6C4 \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694.","err.conflict":"\uAE30\uC874 \uAE30\uB85D\uACFC \uCDA9\uB3CC\uD569\uB2C8\uB2E4","err.deviceNotFound":"\uD574\uB2F9 \uC218\uC9D1 \uAE30\uAE30\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4","err.forbidden":"\uC774 \uC791\uC5C5\uC744 \uD560 \uAD8C\uD55C\uC774 \uC5C6\uC2B5\uB2C8\uB2E4","err.generic":"\uC791\uC5C5\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4({status})","err.invalidCredentials":"\uC0AC\uC6A9\uC790 \uC774\uB984 \uB610\uB294 \uBE44\uBC00\uBC88\uD638\uAC00 \uC798\uBABB\uB418\uC5C8\uC2B5\uB2C8\uB2E4","err.network":"\uC11C\uBC84\uC5D0 \uC5F0\uACB0\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4","err.notFound":"\uCC3E\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4","err.relogin":"\uB2E4\uC2DC \uB85C\uADF8\uC778\uD574 \uC8FC\uC138\uC694","err.saveDevice":"\uC218\uC9D1 \uAE30\uAE30\uB97C \uC800\uC7A5\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4","err.server":"\uC11C\uBC84 \uC624\uB958\uC785\uB2C8\uB2E4. \uC7A0\uC2DC \uD6C4 \uB2E4\uC2DC \uC2DC\uB3C4\uD574 \uC8FC\uC138\uC694.","err.tooLarge":"\uC694\uCCAD\uC774 \uB108\uBB34 \uD07D\uB2C8\uB2E4","export.csv":"\uC774\uBCA4\uD2B8 CSV","export.csvHint":"\uC218\uC2E0 \uC2DC\uAC04, \uAE30\uAE30 \uBC0F \uAC12","export.failed":"\uB0B4\uBCF4\uB0B4\uAE30 \uC2E4\uD328","export.json":"\uC774\uBCA4\uD2B8 JSON","export.jsonHint":"\uC6D0\uBCF8 \uC218\uC2E0 \uB85C\uADF8","export.note":"\uB0B4\uBCF4\uB0B4\uAE30\uB294 \uC11C\uBC84\uC758 \uC6D0\uBCF8 \uC218\uC2E0 \uAE30\uB85D\uACFC \uC694\uC57D\uC785\uB2C8\uB2E4. \uAE30\uC900 \uB370\uC774\uD130\uAC00 \uC5C6\uC73C\uBA74 RQ \uBE44\uC728\uC740 not_evaluable\uC774\uBA70 \uB17C\uBB38 \uACB0\uACFC\uB85C \uBCF4\uACE0\uD574\uC11C\uB294 \uC548 \uB429\uB2C8\uB2E4.","export.recon":"\uB300\uC870 JSON","export.reconHint":"\uC800\uC7A5, \uC911\uBCF5, \uCDA9\uB3CC \uAC1C\uC218","export.rq1":"RQ1 JSON","export.rq1Hint":"\uC54C\uB9BC \uD655\uC778 \uBC0F \uC804\uB2EC","export.rq2":"RQ2 JSON","export.rq2Hint":"\uAE30\uC900 \uB370\uC774\uD130 \uD63C\uB3D9 \uD589\uB82C","export.rq3":"RQ3 JSON","export.rq3Hint":"\uC5C5\uB85C\uB4DC \uC218\uC2E0 \uAE30\uB85D","export.rq4":"RQ4 JSON","export.rq4Hint":"\uACFC\uC81C \uBC0F SUS","filter.allDevices":"\uBAA8\uB4E0 \uAE30\uAE30","filter.allTypes":"\uBAA8\uB4E0 \uC720\uD615","filter.device":"\uAE30\uAE30","filter.time":"\uAE30\uAC04","filter.type":"\uC720\uD615","kind.blood_pressure":"\uD608\uC555\uACC4","kind.collector":"\uC218\uC9D1 \uAE30\uAE30","kind.heart_rate":"\uC2EC\uBC15 \uBCA8\uD2B8","kind.ring":"\uB9C1","kpi.conflictsHint":"\uCCAB \uC218\uC2E0 \uBCF4\uC874","kpi.devices":"\uAE30\uAE30 \uC218","kpi.devicesHint":"\uB4F1\uB85D\uB41C \uC218\uC9D1 \uAE30\uAE30","kpi.duplicatesHint":"\uAC19\uC740 \uD574\uC2DC \uC7AC\uC5C5\uB85C\uB4DC","kpi.events":"\uCD1D \uC774\uBCA4\uD2B8","kpi.eventsHint":"\uBAA8\uB450 \uC800\uC7A5\uB428","kpi.none":"\uC5C6\uC74C","kpi.today":"\uC624\uB298 \uC774\uBCA4\uD2B8","kpi.todayHint":"\uC0C1\uD558\uC774 \uC2DC\uAC04 \xB7 \uCD5C\uADFC 100\uAC74 \uC774\uB0B4","lang.label":"\uC5B8\uC5B4","lang.name":"\uD55C\uAD6D\uC5B4","login.failed":"\uB85C\uADF8\uC778\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4","login.foot":"\uC774 \uCF58\uC194\uC740 \uC11C\uBC84\uAC00 \uBC1B\uC740 \uC0AC\uBCF8\uB9CC \uBCF4\uC5EC \uC90D\uB2C8\uB2E4. \uCD5C\uADFC 100\uAC74\uC740 \uB204\uB77D \uBCF4\uACE0\uC11C\uAC00 \uC544\uB2C8\uBA70 \uB17C\uBB38 \uACB0\uACFC\uB85C \uC0AC\uC6A9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4.","login.password":"\uBE44\uBC00\uBC88\uD638","login.role":"\uBCF4\uD638\uC790 / \uAD00\uB9AC\uC790 \uB85C\uADF8\uC778","login.submit":"\uB85C\uADF8\uC778","login.username":"\uC0AC\uC6A9\uC790 \uC774\uB984","nav.devices":"\uC218\uC9D1 \uAE30\uAE30","nav.exports":"\uB370\uC774\uD130 \uB0B4\uBCF4\uB0B4\uAE30","nav.overview":"\uAC1C\uC694","nav.reconcile":"\uB300\uC870 \uBC0F \uCDA9\uB3CC","nav.records":"\uB370\uC774\uD130 \uAE30\uB85D","nav.research":"\uC5F0\uAD6C \uC9C0\uD45C","nav.settings":"\uC124\uC815","op.AUTH_FAILURE":"\uC778\uC99D \uC2E4\uD328","op.BLE_DISCONNECTED":"\uBE14\uB8E8\uD22C\uC2A4 \uC5F0\uACB0 \uB04A\uAE40","op.CLOCK_DEGRADED":"\uC2DC\uACC4 \uC774\uC0C1","op.NETWORK_DEGRADED":"\uB124\uD2B8\uC6CC\uD06C \uC800\uD558","op.NOMINAL":"\uC815\uC0C1","pager.label":"{page} / {pages} \uD398\uC774\uC9C0 \xB7 \uCD1D {total}\uAC74","pager.next":"\uB2E4\uC74C","pager.none":"\uC77C\uCE58\uD558\uB294 \uAE30\uB85D\uC774 \uC5C6\uC2B5\uB2C8\uB2E4","pager.prev":"\uC774\uC804","pair.copied":"\uBCF5\uC0AC\uB428","pair.copy":"\uBCF5\uC0AC","pair.dialogTitle":"\uD398\uC5B4\uB9C1 \uCF54\uB4DC","pair.generate":"\uD398\uC5B4\uB9C1 \uCF54\uB4DC \uC0DD\uC131","pair.note":"\uC218\uC9D1 \uAE30\uAE30 {device} \xB7 10\uBD84 \uB3D9\uC548 \uC720\uD6A8 \xB7 1\uD68C\uC6A9","pair.sub":"10\uBD84 \uB3D9\uC548 \uC720\uD6A8\uD558\uBA70 \uD55C \uBC88 \uC0AC\uC6A9\uD558\uBA74 \uB9CC\uB8CC\uB429\uB2C8\uB2E4.","pair.title":"6\uC790\uB9AC \uD398\uC5B4\uB9C1 \uCF54\uB4DC","range.24h":"24\uC2DC\uAC04","range.30d":"30\uC77C","range.7d":"7\uC77C","range.all":"\uC804\uCCB4","range.allTime":"\uC804\uCCB4 \uAE30\uAC04","reason.missingItem":"\uBE60\uC9C4 \uBB38\uD56D\uC774 \uC788\uC2B5\uB2C8\uB2E4","reason.noAttempts":"\uC218\uC2E0 \uC2DC\uB3C4\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4","reason.noFired":"\uAE30\uAE30 \uAE30\uB85D\uC5D0 \uBC1C\uC0DD\uD55C \uC54C\uB9BC\uC774 \uC5C6\uC2B5\uB2C8\uB2E4","reason.noNegative":"\uB9E4\uCE6D\uB41C \uC74C\uC131 \uAE30\uC900 \uB370\uC774\uD130 \uD589\uC774 \uC5C6\uC2B5\uB2C8\uB2E4","reason.noObserver":"\uAD00\uCC30\uC790\uAC00 \uD45C\uC2DC\uD55C \uC720\uD6A8 \uC54C\uB9BC\uC774 \uC5C6\uC2B5\uB2C8\uB2E4","reason.noPositive":"\uB9E4\uCE6D\uB41C \uC591\uC131 \uAE30\uC900 \uB370\uC774\uD130 \uD589\uC774 \uC5C6\uC2B5\uB2C8\uB2E4","reason.outOfRange":"1\u20135 \uBC94\uC704\uB97C \uBC97\uC5B4\uB09C \uBB38\uD56D\uC774 \uC788\uC2B5\uB2C8\uB2E4","recon.emptyText":"\uB0B4\uC6A9\uC774 \uAC19\uC740 \uC7AC\uC5C5\uB85C\uB4DC\uB294 \uC5EC\uAE30\uC5D0 \uB098\uD0C0\uB098\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.","recon.emptyTitle":"\uCDA9\uB3CC \uC5C6\uC74C","recon.hint":"\uC11C\uBC84 \uC218\uC2E0 \uAE30\uB85D\uC774\uBA70 \uC190\uC2E4 \uCD94\uC815\uCE58\uAC00 \uC544\uB2D9\uB2C8\uB2E4","recon.records":"\uCDA9\uB3CC \uAE30\uB85D","recon.sub":"\uAC19\uC740 event_id\uAC00 \uB2E4\uB978 payload_hash\uB85C \uB3C4\uCC29\uD558\uBA74 \uCCAB \uC218\uC2E0\uC744 \uBCF4\uC874\uD569\uB2C8\uB2E4.","records.emptyText":"\uB2E4\uB978 \uC720\uD615, \uAE30\uAE30 \uB610\uB294 \uAE30\uAC04\uC744 \uC120\uD0DD\uD574 \uBCF4\uC138\uC694.","records.emptyTitle":"\uAE30\uB85D \uC5C6\uC74C","records.note":"\uCD5C\uADFC 100\uAC74\uC758 \uC218\uC2E0 \uAE30\uB85D\uC785\uB2C8\uB2E4. \uD589\uC744 \uD074\uB9AD\uD558\uBA74 \uC6D0\uBCF8 JSON\uC744 \uBCFC \uC218 \uC788\uC2B5\uB2C8\uB2E4.","role.admin":"\uAD00\uB9AC\uC790","role.caregiver":"\uBCF4\uD638\uC790","role.user":"\uC0AC\uC6A9\uC790","rq.ack_rate":"\uD655\uC778\uC728","rq.computed":"\uACC4\uC0B0\uB428","rq.delivery_rate":"\uAD00\uCC30\uC790 \uC804\uB2EC\uB960","rq.duplicate_attempt_rate":"\uC911\uBCF5 \uC2DC\uB3C4\uC728","rq.integrity":"\uC2E4\uC81C \uAE30\uB85D\uC774 \uC5C6\uC73C\uBA74 \uBAA8\uB4E0 \uBE44\uC728\uC740 not_evaluable\uB85C \uC720\uC9C0\uB429\uB2C8\uB2E4. \uCF58\uC194\uC740 \uACB0\uACFC\uB97C \uB9CC\uB4E4\uC5B4 \uB0B4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.","rq.loadingText":"RQ1\uBD80\uD130 RQ4\uAE4C\uC9C0\uB294 \uB0B4\uBCF4\uB0B4\uAE30 \uC5D4\uB4DC\uD3EC\uC778\uD2B8\uC5D0\uC11C \uAC00\uC838\uC635\uB2C8\uB2E4.","rq.loadingTitle":"\uC5F0\uAD6C \uC9C0\uD45C\uB97C \uBD88\uB7EC\uC624\uB294 \uC911","rq.miss_rate":"\uB204\uB77D\uB960","rq.notEvaluable":"\uC544\uC9C1 \uD3C9\uAC00\uD560 \uC218 \uC5C6\uC74C","rq.note1":"\uAE30\uAE30 \uAE30\uB85D \uBE44\uC728\uC740 \uC54C\uB9BC \uC774\uBCA4\uD2B8\uB9CC \uC0AC\uC6A9\uD569\uB2C8\uB2E4. \uB3C5\uB9BD \uAD00\uCC30 \uAE30\uB85D\uC5D0 \uC720\uD6A8\uD55C \uD589\uC774 \uC0DD\uAE30\uAE30 \uC804\uAE4C\uC9C0 \uAD00\uCC30\uC790 \uC804\uB2EC\uB960\uC740 not_evaluable\uB85C \uC720\uC9C0\uB429\uB2C8\uB2E4. \uBE48 \uCD9C\uB825\uC740 \uCE21\uC815\uB41C 0\uC774 \uC544\uB2D9\uB2C8\uB2E4.","rq.note2":"\uAE30\uAE30 \uC774\uBCA4\uD2B8\uC640 device_id \uBC0F match_key\uAC00 \uAC19\uC740 \uAE30\uC900 \uB370\uC774\uD130 \uD589\uB9CC \uD63C\uB3D9 \uD589\uB82C\uC5D0 \uB4E4\uC5B4\uAC11\uB2C8\uB2E4. \uB9E4\uCE6D\uB418\uC9C0 \uC54A\uC740 \uD589\uC740 \uC624\uB958\uB85C \uCC98\uB9AC\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.","rq.note3":"\uAC1C\uC218\uB294 \uC11C\uBC84\uC758 \uC218\uC2E0 \uC2DC\uB3C4\uC785\uB2C8\uB2E4. \uD734\uB300\uD3F0\uC744 \uB5A0\uB098\uC9C0 \uC54A\uC740 \uB300\uAE30 \uC774\uBCA4\uD2B8\uB294 \uC5EC\uAE30 \uBCF4\uC774\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uB370\uC774\uD130 \uC190\uC2E4 \uCD94\uC815\uCE58\uAC00 \uC544\uB2D9\uB2C8\uB2E4.","rq.note4":"SUS\uB294 q1\uBD80\uD130 q10\uAE4C\uC9C0 \uBAA8\uB450 \uC788\uC744 \uB54C\uB9CC \uCC44\uC810\uD569\uB2C8\uB2E4. \uD55C \uBB38\uD56D\uC774\uB77C\uB3C4 \uBE60\uC9C0\uBA74 \uCD1D\uC810\uC744 \uB0B4\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uACFC\uC81C \uAC1C\uC218\uB294 \uAE30\uB85D\uB41C \uCC98\uB9AC \uACB0\uACFC\uC774\uBA70 \uC644\uB8CC\uB41C \uC724\uB9AC \uC5F0\uAD6C\uAC00 \uC544\uB2D9\uB2C8\uB2E4.","rq.recall":"\uC7AC\uD604\uC728","rq.rq1":"RQ1 \uC54C\uB9BC","rq.rq2":"RQ2 \uAE30\uC900 \uB370\uC774\uD130","rq.rq3":"RQ3 \uC218\uC2E0 \uAE30\uB85D","rq.rq4":"RQ4 \uC0AC\uC6A9\uC131","rq.specificity":"\uD2B9\uC774\uB3C4","rq.stored":"\uC800\uC7A5\uB428","rq.summary":"\uC694\uC57D","rq.sus":"SUS {status}","rq.unmatched":"\uB9E4\uCE6D\uB418\uC9C0 \uC54A\uC740 \uAE30\uC900 \uB370\uC774\uD130(\uC624\uB958\uB85C \uC138\uC9C0 \uC54A\uC74C)","series.blood_pressure":"\uC218\uCD95\uAE30 \uD608\uC555","series.heart_rate":"\uC2EC\uBC15\uC218","series.hrv":"\uC2EC\uBC15 \uBCC0\uC774\uB3C4","series.spo2":"\uD608\uC911 \uC0B0\uC18C","series.steps":"\uAC78\uC74C \uC218","series.stress":"\uC2A4\uD2B8\uB808\uC2A4","series.temperature":"\uCCB4\uC628","settings.deviceId":"\uC218\uC9D1 \uAE30\uAE30 ID","settings.lockText":"\uBCF4\uD638\uC790\uB294 \uB370\uC774\uD130\uB97C \uBCFC \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uAE30\uAE30 \uB4F1\uB85D\uACFC \uD398\uC5B4\uB9C1 \uCF54\uB4DC\uB294 \uAD00\uB9AC\uC790\uB9CC \uC0AC\uC6A9\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4.","settings.lockTitle":"\uAD00\uB9AC\uC790 \uD544\uC694","settings.register":"\uB4F1\uB85D","settings.registerSub":"\uC790\uB3D9\uC73C\uB85C \uB4F1\uB85D\uB418\uC9C0 \uC54A\uC740 \uD734\uB300\uD3F0\uC6A9\uC785\uB2C8\uB2E4.","settings.registerTitle":"\uC218\uC9D1 \uAE30\uAE30 \uB4F1\uB85D","side.note":"\uCD5C\uADFC 100\uAC74\uC740 \uAC00\uC2DC\uC131\uC6A9 \uBCF4\uAE30\uC774\uBA70 \uB204\uB77D \uBCF4\uACE0\uC11C\uAC00 \uC544\uB2C8\uACE0 \uB17C\uBB38 \uACB0\uACFC\uB85C \uC0AC\uC6A9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4.","status.none":"\uBCF4\uACE0 \uC5C6\uC74C","status.online":"\uC628\uB77C\uC778","status.stale":"\uB3D9\uAE30\uD654 \uC9C0\uC5F0","task.abandoned":"\uD3EC\uAE30","task.assisted":"\uB3C4\uC6C0 \uBC1B\uC544 \uC644\uB8CC","task.not_started":"\uC2DC\uC791 \uC548 \uD568","task.unassisted":"\uB3C4\uC6C0 \uC5C6\uC774 \uC644\uB8CC","time.noReport":"\uC544\uC9C1 \uBCF4\uACE0 \uC5C6\uC74C","time.unknown":"\uC2DC\uAC04 \uC54C \uC218 \uC5C6\uC74C","title.research":"\uC5F0\uAD6C \uC9C0\uD45C RQ1\u2013RQ4","topbar.menu":"\uD0D0\uC0C9 \uC5F4\uAE30","topbar.never":"\uC544\uC9C1 \uC0C8\uB85C \uACE0\uCE58\uC9C0 \uC54A\uC74C","topbar.refresh":"\uC0C8\uB85C \uACE0\uCE68","topbar.updated":"{time} \uC5C5\uB370\uC774\uD2B8","type.blood_pressure":"\uD608\uC555","type.care_attention":"\uB3CC\uBD04 \uC8FC\uC758","type.data_gap":"\uB370\uC774\uD130 \uACF5\uBC31","type.heart_rate":"\uC2EC\uBC15\uC218","type.hrv":"\uC2EC\uBC15 \uBCC0\uC774\uB3C4","type.operating_state":"\uC791\uB3D9 \uC0C1\uD0DC","type.record":"\uAE30\uB85D","type.reminder":"\uC54C\uB9BC","type.sleep":"\uC218\uBA74","type.sleep_session":"\uC218\uBA74 \uC138\uC158","type.spo2":"\uD608\uC911 \uC0B0\uC18C","type.steps":"\uAC78\uC74C \uC218","type.stress":"\uC2A4\uD2B8\uB808\uC2A4","type.sus":"SUS \uC124\uBB38","type.temperature":"\uCCB4\uC628","type.usability_task":"\uC0AC\uC6A9\uC131 \uACFC\uC81C","type.worn_state":"\uCC29\uC6A9 \uC0C1\uD0DC","user.logout":"\uB85C\uADF8\uC544\uC6C3","user.signedIn":"\uB85C\uADF8\uC778\uB428","value.bp":"\uD608\uC555 {sys}/{dia} mmHg","value.bpPulse":"\uD608\uC555 {sys}/{dia} mmHg \xB7 \uB9E5\uBC15 {pulse}","value.heart_rate":"\uC2EC\uBC15\uC218 {bpm} bpm","value.hrv":"HRV {v} ms","value.minutes":"{v}\uBD84","value.notWorn":"\uBBF8\uCC29\uC6A9","value.opState":"\uC791\uB3D9 {v}","value.reminder":"\uC54C\uB9BC {v}","value.spo2":"\uD608\uC911 \uC0B0\uC18C {v}%","value.steps":"\uAC78\uC74C \uC218 {v}","value.stress":"\uC2A4\uD2B8\uB808\uC2A4 {v}","value.temperature":"\uCCB4\uC628 {v} \xB0C","value.worn":"\uCC29\uC6A9 \uC911"},"pt":{"app.subtitle":"Console de coleta de dados","app.title":"bylwapp Console de coleta de dados","chart.aria":"Gr\xE1fico de tend\xEAncia","chart.empty":"Ainda n\xE3o h\xE1 dados suficientes.","chart.metric":"M\xE9trica","chart.needTwo":"S\xE3o necess\xE1rios pelo menos dois pontos para tra\xE7ar uma tend\xEAncia.","chart.noPoints":"Ainda n\xE3o h\xE1 pontos de {label} neste intervalo","chart.points":"{label} \xB7 {n} pontos \xB7 hor\xE1rio de recebimento no servidor (Xangai)","chart.sub":"Pelo hor\xE1rio de recebimento no servidor","chart.title":"Tend\xEAncia","col.collector":"Coletor","col.conflicts":"Conflitos","col.content":"Conte\xFAdo","col.device":"Coletor","col.duplicates":"Confirma\xE7\xF5es duplicadas","col.events":"Eventos","col.keptHash":"Hash mantido","col.lastReport":"\xDAltimo relat\xF3rio","col.lateHash":"Hash posterior","col.name":"Nome","col.opState":"Estado operacional","col.sensor":"Sensor","col.status":"Status","col.time":"Hor\xE1rio","collectors.all":"Todos os coletores","collectors.sub":"Marcado como desatualizado quando nenhum recibo chega em 15 minutos","collectors.title":"Status dos coletores","common.close":"Fechar","common.loading":"Carregando","common.wait":"S\xF3 um momento.","device.counts":"Eventos {events} \xB7 Conflitos {conflicts} \xB7 Duplicados {duplicates}","device.lastReport":"\xDAltimo relat\xF3rio {when}","device.noReceipt":"Ainda sem recibos","device.noSensor":"Ainda sem sensor","devices.emptyOverview":"O celular se registra ao abrir o app.","devices.emptyTable":"Os coletores registrados aparecer\xE3o nesta tabela.","devices.emptyTitle":"Ainda n\xE3o h\xE1 coletores","devices.sub":"O app do celular se registra sozinho. Administradores tamb\xE9m podem adicionar coletores em Configura\xE7\xF5es.","err.adminRequired":"Permiss\xE3o de administrador necess\xE1ria","err.badRequest":"A solicita\xE7\xE3o n\xE3o \xE9 v\xE1lida","err.busy":"O servidor est\xE1 ocupado. Tente novamente em instantes.","err.conflict":"Conflita com um registro existente","err.deviceNotFound":"Coletor inexistente","err.forbidden":"Voc\xEA n\xE3o tem permiss\xE3o para fazer isso","err.generic":"A opera\xE7\xE3o falhou ({status})","err.invalidCredentials":"Usu\xE1rio ou senha incorretos","err.network":"N\xE3o foi poss\xEDvel conectar ao servidor","err.notFound":"N\xE3o encontrado","err.relogin":"Entre novamente","err.saveDevice":"N\xE3o foi poss\xEDvel salvar o coletor","err.server":"Erro no servidor. Tente novamente em instantes.","err.tooLarge":"A solicita\xE7\xE3o \xE9 grande demais","export.csv":"Eventos CSV","export.csvHint":"Hor\xE1rio de recebimento, coletor e valores","export.failed":"Falha na exporta\xE7\xE3o","export.json":"Eventos JSON","export.jsonHint":"Log original de recibos","export.note":"As exporta\xE7\xF5es s\xE3o recibos e resumos originais do servidor. Sem refer\xEAncia, as propor\xE7\xF5es RQ s\xE3o not_evaluable e n\xE3o devem ser apresentadas como resultados da tese.","export.recon":"Concilia\xE7\xE3o JSON","export.reconHint":"Contagens de armazenados, duplicados e conflitos","export.rq1":"RQ1 JSON","export.rq1Hint":"Confirma\xE7\xE3o e entrega de lembretes","export.rq2":"RQ2 JSON","export.rq2Hint":"Matriz de confus\xE3o de refer\xEAncia","export.rq3":"RQ3 JSON","export.rq3Hint":"Recibos de envio","export.rq4":"RQ4 JSON","export.rq4Hint":"Tarefas e SUS","filter.allDevices":"Todos os coletores","filter.allTypes":"Todos os tipos","filter.device":"Coletor","filter.time":"Per\xEDodo","filter.type":"Tipo","kind.blood_pressure":"Medidor de press\xE3o","kind.collector":"Coletor","kind.heart_rate":"Cinta card\xEDaca","kind.ring":"Anel","kpi.conflictsHint":"Primeiro recibo mantido","kpi.devices":"Coletores","kpi.devicesHint":"Coletores registrados","kpi.duplicatesHint":"Mesmo hash enviado de novo","kpi.events":"Total de eventos","kpi.eventsHint":"Todos armazenados","kpi.none":"Nenhum","kpi.today":"Eventos de hoje","kpi.todayHint":"Hor\xE1rio de Xangai \xB7 entre os \xFAltimos 100","lang.label":"Idioma","lang.name":"Portugu\xEAs","login.failed":"Falha ao entrar","login.foot":"Este console mostra apenas as c\xF3pias recebidas pelo servidor. As \xFAltimas 100 linhas n\xE3o s\xE3o um relat\xF3rio de perdas nem resultados da tese.","login.password":"Senha","login.role":"Acesso de cuidador / administrador","login.submit":"Entrar","login.username":"Usu\xE1rio","nav.devices":"Coletores","nav.exports":"Exporta\xE7\xF5es","nav.overview":"Vis\xE3o geral","nav.reconcile":"Concilia\xE7\xE3o","nav.records":"Registros","nav.research":"M\xE9tricas de pesquisa","nav.settings":"Configura\xE7\xF5es","op.AUTH_FAILURE":"Falha de autentica\xE7\xE3o","op.BLE_DISCONNECTED":"Bluetooth desconectado","op.CLOCK_DEGRADED":"Rel\xF3gio n\xE3o confi\xE1vel","op.NETWORK_DEGRADED":"Rede degradada","op.NOMINAL":"Normal","pager.label":"P\xE1gina {page} de {pages} \xB7 {total} linhas","pager.next":"Pr\xF3xima","pager.none":"Nenhum registro correspondente","pager.prev":"Anterior","pair.copied":"Copiado","pair.copy":"Copiar","pair.dialogTitle":"C\xF3digo de pareamento","pair.generate":"Gerar c\xF3digo","pair.note":"Coletor {device} \xB7 v\xE1lido por 10 minutos \xB7 uso \xFAnico","pair.sub":"V\xE1lido por 10 minutos e expira ap\xF3s um uso.","pair.title":"C\xF3digo de pareamento de 6 d\xEDgitos","range.24h":"24 horas","range.30d":"30 dias","range.7d":"7 dias","range.all":"Tudo","range.allTime":"Todo o per\xEDodo","reason.missingItem":"Falta um item","reason.noAttempts":"Nenhuma tentativa de ingest\xE3o","reason.noFired":"Nenhum lembrete disparado no di\xE1rio do dispositivo","reason.noNegative":"Nenhuma linha de refer\xEAncia negativa correspondente","reason.noObserver":"Nenhum lembrete v\xE1lido marcado por observador","reason.noPositive":"Nenhuma linha de refer\xEAncia positiva correspondente","reason.outOfRange":"Um item est\xE1 fora de 1\u20135","recon.emptyText":"Reenvios com conte\xFAdo id\xEAntico n\xE3o aparecem aqui.","recon.emptyTitle":"Sem conflitos","recon.hint":"Recibos do servidor, n\xE3o uma estimativa de perdas","recon.records":"Registros de conflito","recon.sub":"Quando um event_id chega com outro payload_hash, o primeiro recibo \xE9 mantido.","records.emptyText":"Tente outro tipo, coletor ou intervalo.","records.emptyTitle":"Nenhum registro","records.note":"\xDAltimos 100 recibos. Clique em uma linha para ver o JSON original.","role.admin":"Administrador","role.caregiver":"Cuidador","role.user":"Usu\xE1rio","rq.ack_rate":"Taxa de confirma\xE7\xE3o","rq.computed":"Calculado","rq.delivery_rate":"Taxa de entrega observada","rq.duplicate_attempt_rate":"Taxa de tentativas duplicadas","rq.integrity":"Sem registros reais, todas as propor\xE7\xF5es continuam not_evaluable. O console nunca inventa resultados.","rq.loadingText":"RQ1 a RQ4 v\xEAm dos endpoints de exporta\xE7\xE3o.","rq.loadingTitle":"Carregando m\xE9tricas de pesquisa","rq.miss_rate":"Taxa de perda","rq.notEvaluable":"Ainda n\xE3o avali\xE1vel","rq.note1":"As taxas do di\xE1rio do dispositivo usam apenas eventos de lembrete. A taxa de entrega observada fica not_evaluable at\xE9 que um registro independente tenha linhas v\xE1lidas. Sa\xEDda vazia n\xE3o \xE9 um zero medido.","rq.note2":"S\xF3 entram na matriz de confus\xE3o as linhas de refer\xEAncia que compartilham device_id e match_key com um evento do dispositivo. Linhas sem correspond\xEAncia n\xE3o s\xE3o tratadas como erros.","rq.note3":"As contagens s\xE3o tentativas de ingest\xE3o no servidor. Eventos pendentes que nunca sa\xEDram do celular n\xE3o aparecem aqui. Isto n\xE3o \xE9 uma estimativa de perda de dados.","rq.note4":"O SUS s\xF3 \xE9 pontuado quando q1 a q10 est\xE3o todos presentes. Um item ausente n\xE3o gera total. As contagens de tarefas s\xE3o disposi\xE7\xF5es registradas, n\xE3o um estudo \xE9tico conclu\xEDdo.","rq.recall":"Sensibilidade","rq.rq1":"RQ1 Lembretes","rq.rq2":"RQ2 Refer\xEAncia","rq.rq3":"RQ3 Recibos","rq.rq4":"RQ4 Usabilidade","rq.specificity":"Especificidade","rq.stored":"Armazenados","rq.summary":"Resumo","rq.sus":"SUS {status}","rq.unmatched":"Refer\xEAncias sem correspond\xEAncia, n\xE3o contadas como erros","series.blood_pressure":"Press\xE3o sist\xF3lica","series.heart_rate":"Frequ\xEAncia card\xEDaca","series.hrv":"Variabilidade da frequ\xEAncia card\xEDaca","series.spo2":"Oxig\xEAnio no sangue","series.steps":"Passos","series.stress":"Estresse","series.temperature":"Temperatura corporal","settings.deviceId":"ID do coletor","settings.lockText":"Cuidadores podem ver os dados. Registrar coletores e c\xF3digos de pareamento s\xE3o apenas para administradores.","settings.lockTitle":"Administrador necess\xE1rio","settings.register":"Registrar","settings.registerSub":"Para celulares que n\xE3o se registraram sozinhos.","settings.registerTitle":"Registrar um coletor","side.note":"As \xFAltimas 100 linhas s\xE3o uma vis\xE3o de visibilidade, n\xE3o um relat\xF3rio de perdas, e n\xE3o podem ser usadas como resultados da tese.","status.none":"Nunca relatou","status.online":"On-line","status.stale":"Sincroniza\xE7\xE3o desatualizada","task.abandoned":"Abandonada","task.assisted":"Com ajuda","task.not_started":"N\xE3o iniciada","task.unassisted":"Sem ajuda","time.noReport":"Ainda sem relat\xF3rios","time.unknown":"Hor\xE1rio desconhecido","title.research":"M\xE9tricas de pesquisa RQ1\u2013RQ4","topbar.menu":"Abrir navega\xE7\xE3o","topbar.never":"Ainda n\xE3o atualizado","topbar.refresh":"Atualizar","topbar.updated":"Atualizado {time}","type.blood_pressure":"Press\xE3o arterial","type.care_attention":"Aten\xE7\xE3o de cuidado","type.data_gap":"Lacuna de dados","type.heart_rate":"Frequ\xEAncia card\xEDaca","type.hrv":"Variabilidade card\xEDaca","type.operating_state":"Estado operacional","type.record":"Registro","type.reminder":"Lembrete","type.sleep":"Sono","type.sleep_session":"Sess\xE3o de sono","type.spo2":"Oxig\xEAnio no sangue","type.steps":"Passos","type.stress":"Estresse","type.sus":"Question\xE1rio SUS","type.temperature":"Temperatura corporal","type.usability_task":"Tarefa de usabilidade","type.worn_state":"Estado de uso","user.logout":"Sair","user.signedIn":"Conectado","value.bp":"Press\xE3o {sys}/{dia} mmHg","value.bpPulse":"Press\xE3o {sys}/{dia} mmHg \xB7 pulso {pulse}","value.heart_rate":"Frequ\xEAncia card\xEDaca {bpm} bpm","value.hrv":"VFC {v} ms","value.minutes":"{v} min","value.notWorn":"Fora de uso","value.opState":"Opera\xE7\xE3o {v}","value.reminder":"Lembrete {v}","value.spo2":"Oxig\xEAnio no sangue {v}%","value.steps":"Passos {v}","value.stress":"Estresse {v}","value.temperature":"Temperatura {v} \xB0C","value.worn":"Em uso"},"ru":{"app.subtitle":"\u041A\u043E\u043D\u0441\u043E\u043B\u044C \u0441\u0431\u043E\u0440\u0430 \u0434\u0430\u043D\u043D\u044B\u0445","app.title":"bylwapp \u041A\u043E\u043D\u0441\u043E\u043B\u044C \u0441\u0431\u043E\u0440\u0430 \u0434\u0430\u043D\u043D\u044B\u0445","chart.aria":"\u0413\u0440\u0430\u0444\u0438\u043A \u0434\u0438\u043D\u0430\u043C\u0438\u043A\u0438","chart.empty":"\u0414\u0430\u043D\u043D\u044B\u0445 \u043F\u043E\u043A\u0430 \u043D\u0435\u0434\u043E\u0441\u0442\u0430\u0442\u043E\u0447\u043D\u043E.","chart.metric":"\u041F\u043E\u043A\u0430\u0437\u0430\u0442\u0435\u043B\u044C","chart.needTwo":"\u0414\u043B\u044F \u043F\u043E\u0441\u0442\u0440\u043E\u0435\u043D\u0438\u044F \u0434\u0438\u043D\u0430\u043C\u0438\u043A\u0438 \u043D\u0443\u0436\u043D\u043E \u043C\u0438\u043D\u0438\u043C\u0443\u043C \u0434\u0432\u0435 \u0442\u043E\u0447\u043A\u0438.","chart.noPoints":"\u0417\u0430 \u044D\u0442\u043E\u0442 \u043F\u0435\u0440\u0438\u043E\u0434 \u0442\u043E\u0447\u0435\u043A \xAB{label}\xBB \u043F\u043E\u043A\u0430 \u043D\u0435\u0442","chart.points":"{label} \xB7 \u0442\u043E\u0447\u0435\u043A: {n} \xB7 \u0432\u0440\u0435\u043C\u044F \u043F\u043E\u043B\u0443\u0447\u0435\u043D\u0438\u044F \u0441\u0435\u0440\u0432\u0435\u0440\u043E\u043C (\u0428\u0430\u043D\u0445\u0430\u0439)","chart.sub":"\u041F\u043E \u0432\u0440\u0435\u043C\u0435\u043D\u0438 \u043F\u043E\u043B\u0443\u0447\u0435\u043D\u0438\u044F \u0441\u0435\u0440\u0432\u0435\u0440\u043E\u043C","chart.title":"\u0414\u0438\u043D\u0430\u043C\u0438\u043A\u0430","col.collector":"\u0421\u0431\u043E\u0440\u0449\u0438\u043A","col.conflicts":"\u041A\u043E\u043D\u0444\u043B\u0438\u043A\u0442\u044B","col.content":"\u0421\u043E\u0434\u0435\u0440\u0436\u0438\u043C\u043E\u0435","col.device":"\u0421\u0431\u043E\u0440\u0449\u0438\u043A","col.duplicates":"\u041F\u043E\u0432\u0442\u043E\u0440\u043D\u044B\u0435 \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u0438\u044F","col.events":"\u0421\u043E\u0431\u044B\u0442\u0438\u044F","col.keptHash":"\u0421\u043E\u0445\u0440\u0430\u043D\u0451\u043D\u043D\u044B\u0439 \u0445\u0435\u0448","col.lastReport":"\u041F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0439 \u043E\u0442\u0447\u0451\u0442","col.lateHash":"\u041F\u043E\u0437\u0434\u043D\u0438\u0439 \u0445\u0435\u0448","col.name":"\u041D\u0430\u0437\u0432\u0430\u043D\u0438\u0435","col.opState":"\u0420\u0430\u0431\u043E\u0447\u0435\u0435 \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435","col.sensor":"\u0414\u0430\u0442\u0447\u0438\u043A","col.status":"\u0421\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435","col.time":"\u0412\u0440\u0435\u043C\u044F","collectors.all":"\u0412\u0441\u0435 \u0441\u0431\u043E\u0440\u0449\u0438\u043A\u0438","collectors.sub":"\u041F\u043E\u043C\u0435\u0447\u0430\u0435\u0442\u0441\u044F \u043A\u0430\u043A \u0443\u0441\u0442\u0430\u0440\u0435\u0432\u0448\u0438\u0439, \u0435\u0441\u043B\u0438 15 \u043C\u0438\u043D\u0443\u0442 \u043D\u0435\u0442 \u043D\u043E\u0432\u044B\u0445 \u043A\u0432\u0438\u0442\u0430\u043D\u0446\u0438\u0439","collectors.title":"\u0421\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435 \u0441\u0431\u043E\u0440\u0449\u0438\u043A\u043E\u0432","common.close":"\u0417\u0430\u043A\u0440\u044B\u0442\u044C","common.loading":"\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430","common.wait":"\u041C\u0438\u043D\u0443\u0442\u043A\u0443.","device.counts":"\u0421\u043E\u0431\u044B\u0442\u0438\u044F {events} \xB7 \u041A\u043E\u043D\u0444\u043B\u0438\u043A\u0442\u044B {conflicts} \xB7 \u0414\u0443\u0431\u043B\u0438\u043A\u0430\u0442\u044B {duplicates}","device.lastReport":"\u041F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0439 \u043E\u0442\u0447\u0451\u0442 {when}","device.noReceipt":"\u041A\u0432\u0438\u0442\u0430\u043D\u0446\u0438\u0439 \u043F\u043E\u043A\u0430 \u043D\u0435\u0442","device.noSensor":"\u0414\u0430\u0442\u0447\u0438\u043A\u0430 \u043F\u043E\u043A\u0430 \u043D\u0435\u0442","devices.emptyOverview":"\u0422\u0435\u043B\u0435\u0444\u043E\u043D \u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0438\u0440\u0443\u0435\u0442\u0441\u044F \u043F\u0440\u0438 \u043E\u0442\u043A\u0440\u044B\u0442\u0438\u0438 \u043F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u044F.","devices.emptyTable":"\u0417\u0430\u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u044B\u0435 \u0441\u0431\u043E\u0440\u0449\u0438\u043A\u0438 \u043F\u043E\u044F\u0432\u044F\u0442\u0441\u044F \u0432 \u044D\u0442\u043E\u0439 \u0442\u0430\u0431\u043B\u0438\u0446\u0435.","devices.emptyTitle":"\u0421\u0431\u043E\u0440\u0449\u0438\u043A\u043E\u0432 \u043F\u043E\u043A\u0430 \u043D\u0435\u0442","devices.sub":"\u041F\u0440\u0438\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u043D\u0430 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0435 \u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0438\u0440\u0443\u0435\u0442\u0441\u044F \u0441\u0430\u043C\u043E. \u0410\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0442\u043E\u0440\u044B \u0442\u0430\u043A\u0436\u0435 \u043C\u043E\u0433\u0443\u0442 \u0434\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u0441\u0431\u043E\u0440\u0449\u0438\u043A\u0438 \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445.","err.adminRequired":"\u041D\u0443\u0436\u043D\u044B \u043F\u0440\u0430\u0432\u0430 \u0430\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0442\u043E\u0440\u0430","err.badRequest":"\u041D\u0435\u043A\u043E\u0440\u0440\u0435\u043A\u0442\u043D\u044B\u0439 \u0437\u0430\u043F\u0440\u043E\u0441","err.busy":"\u0421\u0435\u0440\u0432\u0435\u0440 \u0437\u0430\u043D\u044F\u0442. \u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443 \u043F\u043E\u0437\u0436\u0435.","err.conflict":"\u041A\u043E\u043D\u0444\u043B\u0438\u043A\u0442 \u0441 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044E\u0449\u0435\u0439 \u0437\u0430\u043F\u0438\u0441\u044C\u044E","err.deviceNotFound":"\u0422\u0430\u043A\u043E\u0433\u043E \u0441\u0431\u043E\u0440\u0449\u0438\u043A\u0430 \u043D\u0435\u0442","err.forbidden":"\u0423 \u0432\u0430\u0441 \u043D\u0435\u0442 \u043F\u0440\u0430\u0432 \u043D\u0430 \u044D\u0442\u043E \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435","err.generic":"\u041E\u043F\u0435\u0440\u0430\u0446\u0438\u044F \u043D\u0435 \u0432\u044B\u043F\u043E\u043B\u043D\u0435\u043D\u0430 ({status})","err.invalidCredentials":"\u041D\u0435\u0432\u0435\u0440\u043D\u043E\u0435 \u0438\u043C\u044F \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044F \u0438\u043B\u0438 \u043F\u0430\u0440\u043E\u043B\u044C","err.network":"\u041D\u0435\u0442 \u0441\u0432\u044F\u0437\u0438 \u0441 \u0441\u0435\u0440\u0432\u0435\u0440\u043E\u043C","err.notFound":"\u041D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E","err.relogin":"\u0412\u043E\u0439\u0434\u0438\u0442\u0435 \u0441\u043D\u043E\u0432\u0430","err.saveDevice":"\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u0441\u0431\u043E\u0440\u0449\u0438\u043A","err.server":"\u041E\u0448\u0438\u0431\u043A\u0430 \u0441\u0435\u0440\u0432\u0435\u0440\u0430. \u041F\u043E\u0432\u0442\u043E\u0440\u0438\u0442\u0435 \u043F\u043E\u043F\u044B\u0442\u043A\u0443 \u043F\u043E\u0437\u0436\u0435.","err.tooLarge":"\u0417\u0430\u043F\u0440\u043E\u0441 \u0441\u043B\u0438\u0448\u043A\u043E\u043C \u0431\u043E\u043B\u044C\u0448\u043E\u0439","export.csv":"\u0421\u043E\u0431\u044B\u0442\u0438\u044F CSV","export.csvHint":"\u0412\u0440\u0435\u043C\u044F \u043F\u043E\u043B\u0443\u0447\u0435\u043D\u0438\u044F, \u0441\u0431\u043E\u0440\u0449\u0438\u043A \u0438 \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u044F","export.failed":"\u041E\u0448\u0438\u0431\u043A\u0430 \u044D\u043A\u0441\u043F\u043E\u0440\u0442\u0430","export.json":"\u0421\u043E\u0431\u044B\u0442\u0438\u044F JSON","export.jsonHint":"\u0418\u0441\u0445\u043E\u0434\u043D\u044B\u0439 \u0436\u0443\u0440\u043D\u0430\u043B \u043A\u0432\u0438\u0442\u0430\u043D\u0446\u0438\u0439","export.note":"\u042D\u043A\u0441\u043F\u043E\u0440\u0442\u0438\u0440\u0443\u044E\u0442\u0441\u044F \u0438\u0441\u0445\u043E\u0434\u043D\u044B\u0435 \u043A\u0432\u0438\u0442\u0430\u043D\u0446\u0438\u0438 \u0438 \u0441\u0432\u043E\u0434\u043A\u0438 \u0441\u0435\u0440\u0432\u0435\u0440\u0430. \u0411\u0435\u0437 \u044D\u0442\u0430\u043B\u043E\u043D\u043D\u044B\u0445 \u0434\u0430\u043D\u043D\u044B\u0445 \u0434\u043E\u043B\u0438 RQ \u0440\u0430\u0432\u043D\u044B not_evaluable \u0438 \u043D\u0435 \u0434\u043E\u043B\u0436\u043D\u044B \u043F\u0440\u0435\u0434\u0441\u0442\u0430\u0432\u043B\u044F\u0442\u044C\u0441\u044F \u043A\u0430\u043A \u0440\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442\u044B \u0434\u0438\u0441\u0441\u0435\u0440\u0442\u0430\u0446\u0438\u0438.","export.recon":"\u0421\u0432\u0435\u0440\u043A\u0430 JSON","export.reconHint":"\u0421\u0447\u0451\u0442\u0447\u0438\u043A\u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D\u043D\u044B\u0445, \u0434\u0443\u0431\u043B\u0438\u043A\u0430\u0442\u043E\u0432 \u0438 \u043A\u043E\u043D\u0444\u043B\u0438\u043A\u0442\u043E\u0432","export.rq1":"RQ1 JSON","export.rq1Hint":"\u041F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u0438\u0435 \u0438 \u0434\u043E\u0441\u0442\u0430\u0432\u043A\u0430 \u043D\u0430\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u0439","export.rq2":"RQ2 JSON","export.rq2Hint":"\u041C\u0430\u0442\u0440\u0438\u0446\u0430 \u043E\u0448\u0438\u0431\u043E\u043A \u043F\u043E \u044D\u0442\u0430\u043B\u043E\u043D\u0443","export.rq3":"RQ3 JSON","export.rq3Hint":"\u041A\u0432\u0438\u0442\u0430\u043D\u0446\u0438\u0438 \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0438","export.rq4":"RQ4 JSON","export.rq4Hint":"\u0417\u0430\u0434\u0430\u0447\u0438 \u0438 SUS","filter.allDevices":"\u0412\u0441\u0435 \u0441\u0431\u043E\u0440\u0449\u0438\u043A\u0438","filter.allTypes":"\u0412\u0441\u0435 \u0442\u0438\u043F\u044B","filter.device":"\u0421\u0431\u043E\u0440\u0449\u0438\u043A","filter.time":"\u041F\u0435\u0440\u0438\u043E\u0434","filter.type":"\u0422\u0438\u043F","kind.blood_pressure":"\u0422\u043E\u043D\u043E\u043C\u0435\u0442\u0440","kind.collector":"\u0421\u0431\u043E\u0440\u0449\u0438\u043A","kind.heart_rate":"\u041D\u0430\u0433\u0440\u0443\u0434\u043D\u044B\u0439 \u043F\u0443\u043B\u044C\u0441\u043E\u043C\u0435\u0442\u0440","kind.ring":"\u041A\u043E\u043B\u044C\u0446\u043E","kpi.conflictsHint":"\u0421\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442\u0441\u044F \u043F\u0435\u0440\u0432\u0430\u044F \u043A\u0432\u0438\u0442\u0430\u043D\u0446\u0438\u044F","kpi.devices":"\u0421\u0431\u043E\u0440\u0449\u0438\u043A\u0438","kpi.devicesHint":"\u0417\u0430\u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u044B\u0435 \u0441\u0431\u043E\u0440\u0449\u0438\u043A\u0438","kpi.duplicatesHint":"\u0422\u043E\u0442 \u0436\u0435 \u0445\u0435\u0448 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D \u0441\u043D\u043E\u0432\u0430","kpi.events":"\u0412\u0441\u0435\u0433\u043E \u0441\u043E\u0431\u044B\u0442\u0438\u0439","kpi.eventsHint":"\u0412\u0441\u0435 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u044B","kpi.none":"\u041D\u0435\u0442","kpi.today":"\u0421\u043E\u0431\u044B\u0442\u0438\u044F \u0437\u0430 \u0441\u0435\u0433\u043E\u0434\u043D\u044F","kpi.todayHint":"\u0412\u0440\u0435\u043C\u044F \u0428\u0430\u043D\u0445\u0430\u044F \xB7 \u0441\u0440\u0435\u0434\u0438 \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0445 100","lang.label":"\u042F\u0437\u044B\u043A","lang.name":"\u0420\u0443\u0441\u0441\u043A\u0438\u0439","login.failed":"\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0432\u043E\u0439\u0442\u0438","login.foot":"\u041A\u043E\u043D\u0441\u043E\u043B\u044C \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442 \u0442\u043E\u043B\u044C\u043A\u043E \u043A\u043E\u043F\u0438\u0438, \u043F\u043E\u043B\u0443\u0447\u0435\u043D\u043D\u044B\u0435 \u0441\u0435\u0440\u0432\u0435\u0440\u043E\u043C. \u041F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0435 100 \u0441\u0442\u0440\u043E\u043A \u2014 \u043D\u0435 \u043E\u0442\u0447\u0451\u0442 \u043E \u043F\u043E\u0442\u0435\u0440\u044F\u0445 \u0438 \u043D\u0435 \u0440\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442\u044B \u0434\u0438\u0441\u0441\u0435\u0440\u0442\u0430\u0446\u0438\u0438.","login.password":"\u041F\u0430\u0440\u043E\u043B\u044C","login.role":"\u0412\u0445\u043E\u0434 \u0434\u043B\u044F \u043E\u043F\u0435\u043A\u0443\u043D\u0430 / \u0430\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0442\u043E\u0440\u0430","login.submit":"\u0412\u043E\u0439\u0442\u0438","login.username":"\u0418\u043C\u044F \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044F","nav.devices":"\u0421\u0431\u043E\u0440\u0449\u0438\u043A\u0438","nav.exports":"\u042D\u043A\u0441\u043F\u043E\u0440\u0442","nav.overview":"\u041E\u0431\u0437\u043E\u0440","nav.reconcile":"\u0421\u0432\u0435\u0440\u043A\u0430","nav.records":"\u0417\u0430\u043F\u0438\u0441\u0438","nav.research":"\u0418\u0441\u0441\u043B\u0435\u0434\u043E\u0432\u0430\u0442\u0435\u043B\u044C\u0441\u043A\u0438\u0435 \u043C\u0435\u0442\u0440\u0438\u043A\u0438","nav.settings":"\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438","op.AUTH_FAILURE":"\u041E\u0448\u0438\u0431\u043A\u0430 \u0430\u0443\u0442\u0435\u043D\u0442\u0438\u0444\u0438\u043A\u0430\u0446\u0438\u0438","op.BLE_DISCONNECTED":"Bluetooth \u043E\u0442\u043A\u043B\u044E\u0447\u0451\u043D","op.CLOCK_DEGRADED":"\u0427\u0430\u0441\u044B \u043D\u0435\u043D\u0430\u0434\u0451\u0436\u043D\u044B","op.NETWORK_DEGRADED":"\u0421\u0435\u0442\u044C \u0443\u0445\u0443\u0434\u0448\u0435\u043D\u0430","op.NOMINAL":"\u041D\u043E\u0440\u043C\u0430","pager.label":"\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u0430 {page} \u0438\u0437 {pages} \xB7 \u0441\u0442\u0440\u043E\u043A: {total}","pager.next":"\u0414\u0430\u043B\u0435\u0435","pager.none":"\u041F\u043E\u0434\u0445\u043E\u0434\u044F\u0449\u0438\u0445 \u0437\u0430\u043F\u0438\u0441\u0435\u0439 \u043D\u0435\u0442","pager.prev":"\u041D\u0430\u0437\u0430\u0434","pair.copied":"\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u043E","pair.copy":"\u041A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C","pair.dialogTitle":"\u041A\u043E\u0434 \u0441\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u044F","pair.generate":"\u0421\u043E\u0437\u0434\u0430\u0442\u044C \u043A\u043E\u0434","pair.note":"\u0421\u0431\u043E\u0440\u0449\u0438\u043A {device} \xB7 \u0434\u0435\u0439\u0441\u0442\u0432\u0443\u0435\u0442 10 \u043C\u0438\u043D\u0443\u0442 \xB7 \u043E\u0434\u043D\u043E\u0440\u0430\u0437\u043E\u0432\u044B\u0439","pair.sub":"\u0414\u0435\u0439\u0441\u0442\u0432\u0443\u0435\u0442 10 \u043C\u0438\u043D\u0443\u0442 \u0438 \u0438\u0441\u0442\u0435\u043A\u0430\u0435\u0442 \u043F\u043E\u0441\u043B\u0435 \u043E\u0434\u043D\u043E\u0433\u043E \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u043D\u0438\u044F.","pair.title":"6-\u0437\u043D\u0430\u0447\u043D\u044B\u0439 \u043A\u043E\u0434 \u0441\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u044F","range.24h":"24 \u0447\u0430\u0441\u0430","range.30d":"30 \u0434\u043D\u0435\u0439","range.7d":"7 \u0434\u043D\u0435\u0439","range.all":"\u0412\u0441\u0451","range.allTime":"\u0417\u0430 \u0432\u0441\u0451 \u0432\u0440\u0435\u043C\u044F","reason.missingItem":"\u041D\u0435 \u0445\u0432\u0430\u0442\u0430\u0435\u0442 \u043F\u0443\u043D\u043A\u0442\u0430","reason.noAttempts":"\u041D\u0435\u0442 \u043F\u043E\u043F\u044B\u0442\u043E\u043A \u043F\u0440\u0438\u0451\u043C\u0430","reason.noFired":"\u0412 \u0436\u0443\u0440\u043D\u0430\u043B\u0435 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430 \u043D\u0435\u0442 \u0441\u0440\u0430\u0431\u043E\u0442\u0430\u0432\u0448\u0438\u0445 \u043D\u0430\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u0439","reason.noNegative":"\u041D\u0435\u0442 \u0441\u043E\u043F\u043E\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u043D\u044B\u0445 \u043E\u0442\u0440\u0438\u0446\u0430\u0442\u0435\u043B\u044C\u043D\u044B\u0445 \u044D\u0442\u0430\u043B\u043E\u043D\u043D\u044B\u0445 \u0441\u0442\u0440\u043E\u043A","reason.noObserver":"\u041D\u0435\u0442 \u043F\u043E\u0434\u0445\u043E\u0434\u044F\u0449\u0438\u0445 \u043D\u0430\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u0439, \u043E\u0442\u043C\u0435\u0447\u0435\u043D\u043D\u044B\u0445 \u043D\u0430\u0431\u043B\u044E\u0434\u0430\u0442\u0435\u043B\u0435\u043C","reason.noPositive":"\u041D\u0435\u0442 \u0441\u043E\u043F\u043E\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u043D\u044B\u0445 \u043F\u043E\u043B\u043E\u0436\u0438\u0442\u0435\u043B\u044C\u043D\u044B\u0445 \u044D\u0442\u0430\u043B\u043E\u043D\u043D\u044B\u0445 \u0441\u0442\u0440\u043E\u043A","reason.outOfRange":"\u041F\u0443\u043D\u043A\u0442 \u0432\u043D\u0435 \u0434\u0438\u0430\u043F\u0430\u0437\u043E\u043D\u0430 1\u20135","recon.emptyText":"\u041F\u043E\u0432\u0442\u043E\u0440\u043D\u044B\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0438 \u0441 \u0442\u0435\u043C \u0436\u0435 \u0441\u043E\u0434\u0435\u0440\u0436\u0438\u043C\u044B\u043C \u0437\u0434\u0435\u0441\u044C \u043D\u0435 \u043E\u0442\u043E\u0431\u0440\u0430\u0436\u0430\u044E\u0442\u0441\u044F.","recon.emptyTitle":"\u041A\u043E\u043D\u0444\u043B\u0438\u043A\u0442\u043E\u0432 \u043D\u0435\u0442","recon.hint":"\u041A\u0432\u0438\u0442\u0430\u043D\u0446\u0438\u0438 \u0441\u0435\u0440\u0432\u0435\u0440\u0430, \u0430 \u043D\u0435 \u043E\u0446\u0435\u043D\u043A\u0430 \u043F\u043E\u0442\u0435\u0440\u044C","recon.records":"\u041A\u043E\u043D\u0444\u043B\u0438\u043A\u0442\u0443\u044E\u0449\u0438\u0435 \u0437\u0430\u043F\u0438\u0441\u0438","recon.sub":"\u0415\u0441\u043B\u0438 event_id \u043F\u0440\u0438\u0445\u043E\u0434\u0438\u0442 \u0441 \u0434\u0440\u0443\u0433\u0438\u043C payload_hash, \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442\u0441\u044F \u043F\u0435\u0440\u0432\u0430\u044F \u043A\u0432\u0438\u0442\u0430\u043D\u0446\u0438\u044F.","records.emptyText":"\u041F\u043E\u043F\u0440\u043E\u0431\u0443\u0439\u0442\u0435 \u0434\u0440\u0443\u0433\u043E\u0439 \u0442\u0438\u043F, \u0441\u0431\u043E\u0440\u0449\u0438\u043A \u0438\u043B\u0438 \u043F\u0435\u0440\u0438\u043E\u0434.","records.emptyTitle":"\u0417\u0430\u043F\u0438\u0441\u0435\u0439 \u043D\u0435\u0442","records.note":"\u041F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0435 100 \u043A\u0432\u0438\u0442\u0430\u043D\u0446\u0438\u0439. \u041D\u0430\u0436\u043C\u0438\u0442\u0435 \u043D\u0430 \u0441\u0442\u0440\u043E\u043A\u0443, \u0447\u0442\u043E\u0431\u044B \u0443\u0432\u0438\u0434\u0435\u0442\u044C \u0438\u0441\u0445\u043E\u0434\u043D\u044B\u0439 JSON.","role.admin":"\u0410\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0442\u043E\u0440","role.caregiver":"\u041E\u043F\u0435\u043A\u0443\u043D","role.user":"\u041F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u0435\u043B\u044C","rq.ack_rate":"\u0414\u043E\u043B\u044F \u043F\u043E\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043D\u0438\u0439","rq.computed":"\u0412\u044B\u0447\u0438\u0441\u043B\u0435\u043D\u043E","rq.delivery_rate":"\u0414\u043E\u043B\u044F \u0434\u043E\u0441\u0442\u0430\u0432\u043A\u0438 \u043F\u043E \u043D\u0430\u0431\u043B\u044E\u0434\u0430\u0442\u0435\u043B\u044E","rq.duplicate_attempt_rate":"\u0414\u043E\u043B\u044F \u043F\u043E\u0432\u0442\u043E\u0440\u043D\u044B\u0445 \u043F\u043E\u043F\u044B\u0442\u043E\u043A","rq.integrity":"\u0411\u0435\u0437 \u0440\u0435\u0430\u043B\u044C\u043D\u044B\u0445 \u0437\u0430\u043F\u0438\u0441\u0435\u0439 \u0432\u0441\u0435 \u0434\u043E\u043B\u0438 \u043E\u0441\u0442\u0430\u044E\u0442\u0441\u044F not_evaluable. \u041A\u043E\u043D\u0441\u043E\u043B\u044C \u043D\u0438\u043A\u043E\u0433\u0434\u0430 \u043D\u0435 \u043F\u043E\u0434\u0441\u0442\u0430\u0432\u043B\u044F\u0435\u0442 \u0440\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442\u044B.","rq.loadingText":"RQ1\u2013RQ4 \u0431\u0435\u0440\u0443\u0442\u0441\u044F \u0438\u0437 \u043A\u043E\u043D\u0435\u0447\u043D\u044B\u0445 \u0442\u043E\u0447\u0435\u043A \u044D\u043A\u0441\u043F\u043E\u0440\u0442\u0430.","rq.loadingTitle":"\u0417\u0430\u0433\u0440\u0443\u0437\u043A\u0430 \u0438\u0441\u0441\u043B\u0435\u0434\u043E\u0432\u0430\u0442\u0435\u043B\u044C\u0441\u043A\u0438\u0445 \u043C\u0435\u0442\u0440\u0438\u043A","rq.miss_rate":"\u0414\u043E\u043B\u044F \u043F\u0440\u043E\u043F\u0443\u0441\u043A\u043E\u0432","rq.notEvaluable":"\u041F\u043E\u043A\u0430 \u043D\u0435\u043B\u044C\u0437\u044F \u043E\u0446\u0435\u043D\u0438\u0442\u044C","rq.note1":"\u0414\u043E\u043B\u0438 \u0438\u0437 \u0436\u0443\u0440\u043D\u0430\u043B\u0430 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430 \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u044E\u0442 \u0442\u043E\u043B\u044C\u043A\u043E \u0441\u043E\u0431\u044B\u0442\u0438\u044F \u043D\u0430\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u0439. \u0414\u043E\u043B\u044F \u0434\u043E\u0441\u0442\u0430\u0432\u043A\u0438 \u043F\u043E \u043D\u0430\u0431\u043B\u044E\u0434\u0430\u0442\u0435\u043B\u044E \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F not_evaluable, \u043F\u043E\u043A\u0430 \u0432 \u043D\u0435\u0437\u0430\u0432\u0438\u0441\u0438\u043C\u043E\u043C \u0436\u0443\u0440\u043D\u0430\u043B\u0435 \u043D\u0435\u0442 \u043F\u043E\u0434\u0445\u043E\u0434\u044F\u0449\u0438\u0445 \u0441\u0442\u0440\u043E\u043A. \u041F\u0443\u0441\u0442\u043E\u0439 \u0432\u044B\u0432\u043E\u0434 \u2014 \u043D\u0435 \u0438\u0437\u043C\u0435\u0440\u0435\u043D\u043D\u044B\u0439 \u043D\u043E\u043B\u044C.","rq.note2":"\u0412 \u043C\u0430\u0442\u0440\u0438\u0446\u0443 \u043E\u0448\u0438\u0431\u043E\u043A \u0432\u0445\u043E\u0434\u044F\u0442 \u0442\u043E\u043B\u044C\u043A\u043E \u044D\u0442\u0430\u043B\u043E\u043D\u043D\u044B\u0435 \u0441\u0442\u0440\u043E\u043A\u0438 \u0441 \u0442\u0435\u043C\u0438 \u0436\u0435 device_id \u0438 match_key, \u0447\u0442\u043E \u0438 \u0443 \u0441\u043E\u0431\u044B\u0442\u0438\u044F \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430. \u041D\u0435\u0441\u043E\u043F\u043E\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u043D\u044B\u0435 \u0441\u0442\u0440\u043E\u043A\u0438 \u043D\u0435 \u0441\u0447\u0438\u0442\u0430\u044E\u0442\u0441\u044F \u043E\u0448\u0438\u0431\u043A\u0430\u043C\u0438.","rq.note3":"\u041F\u043E\u0434\u0441\u0447\u0438\u0442\u044B\u0432\u0430\u044E\u0442\u0441\u044F \u043F\u043E\u043F\u044B\u0442\u043A\u0438 \u043F\u0440\u0438\u0451\u043C\u0430 \u043D\u0430 \u0441\u0435\u0440\u0432\u0435\u0440\u0435. \u041E\u0436\u0438\u0434\u0430\u044E\u0449\u0438\u0435 \u0441\u043E\u0431\u044B\u0442\u0438\u044F, \u043D\u0435 \u043F\u043E\u043A\u0438\u043D\u0443\u0432\u0448\u0438\u0435 \u0442\u0435\u043B\u0435\u0444\u043E\u043D, \u0437\u0434\u0435\u0441\u044C \u043D\u0435 \u0432\u0438\u0434\u043D\u044B. \u042D\u0442\u043E \u043D\u0435 \u043E\u0446\u0435\u043D\u043A\u0430 \u043F\u043E\u0442\u0435\u0440\u0438 \u0434\u0430\u043D\u043D\u044B\u0445.","rq.note4":"SUS \u0440\u0430\u0441\u0441\u0447\u0438\u0442\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0442\u043E\u043B\u044C\u043A\u043E \u043F\u0440\u0438 \u043D\u0430\u043B\u0438\u0447\u0438\u0438 \u0432\u0441\u0435\u0445 \u043E\u0442\u0432\u0435\u0442\u043E\u0432 q1\u2013q10. \u041F\u0440\u043E\u043F\u0443\u0449\u0435\u043D\u043D\u044B\u0439 \u043F\u0443\u043D\u043A\u0442 \u043D\u0435 \u0434\u0430\u0451\u0442 \u0438\u0442\u043E\u0433\u043E\u0432\u043E\u0439 \u0441\u0443\u043C\u043C\u044B. \u0421\u0447\u0451\u0442\u0447\u0438\u043A\u0438 \u0437\u0430\u0434\u0430\u0447 \u2014 \u044D\u0442\u043E \u0437\u0430\u0444\u0438\u043A\u0441\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u044B\u0435 \u0438\u0441\u0445\u043E\u0434\u044B, \u0430 \u043D\u0435 \u0437\u0430\u0432\u0435\u0440\u0448\u0451\u043D\u043D\u043E\u0435 \u044D\u0442\u0438\u0447\u0435\u0441\u043A\u043E\u0435 \u0438\u0441\u0441\u043B\u0435\u0434\u043E\u0432\u0430\u043D\u0438\u0435.","rq.recall":"\u041F\u043E\u043B\u043D\u043E\u0442\u0430","rq.rq1":"RQ1 \u041D\u0430\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u044F","rq.rq2":"RQ2 \u042D\u0442\u0430\u043B\u043E\u043D\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435","rq.rq3":"RQ3 \u041A\u0432\u0438\u0442\u0430\u043D\u0446\u0438\u0438","rq.rq4":"RQ4 \u0423\u0434\u043E\u0431\u0441\u0442\u0432\u043E","rq.specificity":"\u0421\u043F\u0435\u0446\u0438\u0444\u0438\u0447\u043D\u043E\u0441\u0442\u044C","rq.stored":"\u0421\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u043E","rq.summary":"\u0421\u0432\u043E\u0434\u043A\u0430","rq.sus":"SUS {status}","rq.unmatched":"\u041D\u0435\u0441\u043E\u043F\u043E\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u043D\u044B\u0435 \u044D\u0442\u0430\u043B\u043E\u043D\u043D\u044B\u0435 \u0434\u0430\u043D\u043D\u044B\u0435, \u043D\u0435 \u0441\u0447\u0438\u0442\u0430\u044E\u0442\u0441\u044F \u043E\u0448\u0438\u0431\u043A\u0430\u043C\u0438","series.blood_pressure":"\u0421\u0438\u0441\u0442\u043E\u043B\u0438\u0447\u0435\u0441\u043A\u043E\u0435 \u0434\u0430\u0432\u043B\u0435\u043D\u0438\u0435","series.heart_rate":"\u041F\u0443\u043B\u044C\u0441","series.hrv":"\u0412\u0430\u0440\u0438\u0430\u0431\u0435\u043B\u044C\u043D\u043E\u0441\u0442\u044C \u0441\u0435\u0440\u0434\u0435\u0447\u043D\u043E\u0433\u043E \u0440\u0438\u0442\u043C\u0430","series.spo2":"\u041A\u0438\u0441\u043B\u043E\u0440\u043E\u0434 \u0432 \u043A\u0440\u043E\u0432\u0438","series.steps":"\u0428\u0430\u0433\u0438","series.stress":"\u0421\u0442\u0440\u0435\u0441\u0441","series.temperature":"\u0422\u0435\u043C\u043F\u0435\u0440\u0430\u0442\u0443\u0440\u0430 \u0442\u0435\u043B\u0430","settings.deviceId":"ID \u0441\u0431\u043E\u0440\u0449\u0438\u043A\u0430","settings.lockText":"\u041E\u043F\u0435\u043A\u0443\u043D\u044B \u043C\u043E\u0433\u0443\u0442 \u043F\u0440\u043E\u0441\u043C\u0430\u0442\u0440\u0438\u0432\u0430\u0442\u044C \u0434\u0430\u043D\u043D\u044B\u0435. \u0420\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u044F \u0441\u0431\u043E\u0440\u0449\u0438\u043A\u043E\u0432 \u0438 \u043A\u043E\u0434\u044B \u0441\u043E\u043F\u0440\u044F\u0436\u0435\u043D\u0438\u044F \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B \u0442\u043E\u043B\u044C\u043A\u043E \u0430\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0442\u043E\u0440\u0430\u043C.","settings.lockTitle":"\u0422\u0440\u0435\u0431\u0443\u0435\u0442\u0441\u044F \u0430\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0442\u043E\u0440","settings.register":"\u0417\u0430\u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0438\u0440\u043E\u0432\u0430\u0442\u044C","settings.registerSub":"\u0414\u043B\u044F \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u043E\u0432, \u043A\u043E\u0442\u043E\u0440\u044B\u0435 \u043D\u0435 \u0437\u0430\u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0438\u0440\u043E\u0432\u0430\u043B\u0438\u0441\u044C \u0441\u0430\u043C\u0438.","settings.registerTitle":"\u0420\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u044F \u0441\u0431\u043E\u0440\u0449\u0438\u043A\u0430","side.note":"\u041F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0435 100 \u0441\u0442\u0440\u043E\u043A \u2014 \u044D\u0442\u043E \u043E\u0431\u0437\u043E\u0440\u043D\u043E\u0435 \u043F\u0440\u0435\u0434\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u0438\u0435, \u0430 \u043D\u0435 \u043E\u0442\u0447\u0451\u0442 \u043E \u043F\u043E\u0442\u0435\u0440\u044F\u0445, \u0438 \u0438\u0445 \u043D\u0435\u043B\u044C\u0437\u044F \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u044C \u043A\u0430\u043A \u0440\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442\u044B \u0434\u0438\u0441\u0441\u0435\u0440\u0442\u0430\u0446\u0438\u0438.","status.none":"\u041D\u0435\u0442 \u043E\u0442\u0447\u0451\u0442\u043E\u0432","status.online":"\u0412 \u0441\u0435\u0442\u0438","status.stale":"\u0421\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0430\u0446\u0438\u044F \u0443\u0441\u0442\u0430\u0440\u0435\u043B\u0430","task.abandoned":"\u041F\u0440\u0435\u0440\u0432\u0430\u043D\u043E","task.assisted":"\u0421 \u043F\u043E\u043C\u043E\u0449\u044C\u044E","task.not_started":"\u041D\u0435 \u043D\u0430\u0447\u0430\u0442\u043E","task.unassisted":"\u0411\u0435\u0437 \u043F\u043E\u043C\u043E\u0449\u0438","time.noReport":"\u041E\u0442\u0447\u0451\u0442\u043E\u0432 \u043F\u043E\u043A\u0430 \u043D\u0435\u0442","time.unknown":"\u0412\u0440\u0435\u043C\u044F \u043D\u0435\u0438\u0437\u0432\u0435\u0441\u0442\u043D\u043E","title.research":"\u0418\u0441\u0441\u043B\u0435\u0434\u043E\u0432\u0430\u0442\u0435\u043B\u044C\u0441\u043A\u0438\u0435 \u043C\u0435\u0442\u0440\u0438\u043A\u0438 RQ1\u2013RQ4","topbar.menu":"\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u043D\u0430\u0432\u0438\u0433\u0430\u0446\u0438\u044E","topbar.never":"\u0415\u0449\u0451 \u043D\u0435 \u043E\u0431\u043D\u043E\u0432\u043B\u044F\u043B\u043E\u0441\u044C","topbar.refresh":"\u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C","topbar.updated":"\u041E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u043E {time}","type.blood_pressure":"\u0414\u0430\u0432\u043B\u0435\u043D\u0438\u0435","type.care_attention":"\u0412\u043D\u0438\u043C\u0430\u043D\u0438\u0435 \u0443\u0445\u043E\u0434\u0430","type.data_gap":"\u041F\u0440\u043E\u0431\u0435\u043B \u0432 \u0434\u0430\u043D\u043D\u044B\u0445","type.heart_rate":"\u041F\u0443\u043B\u044C\u0441","type.hrv":"\u0412\u0430\u0440\u0438\u0430\u0431\u0435\u043B\u044C\u043D\u043E\u0441\u0442\u044C \u0440\u0438\u0442\u043C\u0430","type.operating_state":"\u0420\u0430\u0431\u043E\u0447\u0435\u0435 \u0441\u043E\u0441\u0442\u043E\u044F\u043D\u0438\u0435","type.record":"\u0417\u0430\u043F\u0438\u0441\u044C","type.reminder":"\u041D\u0430\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u0435","type.sleep":"\u0421\u043E\u043D","type.sleep_session":"\u041F\u0435\u0440\u0438\u043E\u0434 \u0441\u043D\u0430","type.spo2":"\u041A\u0438\u0441\u043B\u043E\u0440\u043E\u0434 \u0432 \u043A\u0440\u043E\u0432\u0438","type.steps":"\u0428\u0430\u0433\u0438","type.stress":"\u0421\u0442\u0440\u0435\u0441\u0441","type.sus":"\u0410\u043D\u043A\u0435\u0442\u0430 SUS","type.temperature":"\u0422\u0435\u043C\u043F\u0435\u0440\u0430\u0442\u0443\u0440\u0430 \u0442\u0435\u043B\u0430","type.usability_task":"\u0417\u0430\u0434\u0430\u0447\u0430 \u044E\u0437\u0430\u0431\u0438\u043B\u0438\u0442\u0438","type.worn_state":"\u041D\u043E\u0448\u0435\u043D\u0438\u0435","user.logout":"\u0412\u044B\u0439\u0442\u0438","user.signedIn":"\u0412\u0445\u043E\u0434 \u0432\u044B\u043F\u043E\u043B\u043D\u0435\u043D","value.bp":"\u0414\u0430\u0432\u043B\u0435\u043D\u0438\u0435 {sys}/{dia} \u043C\u043C \u0440\u0442. \u0441\u0442.","value.bpPulse":"\u0414\u0430\u0432\u043B\u0435\u043D\u0438\u0435 {sys}/{dia} \u043C\u043C \u0440\u0442. \u0441\u0442. \xB7 \u043F\u0443\u043B\u044C\u0441 {pulse}","value.heart_rate":"\u041F\u0443\u043B\u044C\u0441 {bpm} \u0443\u0434/\u043C\u0438\u043D","value.hrv":"\u0412\u0421\u0420 {v} \u043C\u0441","value.minutes":"{v} \u043C\u0438\u043D","value.notWorn":"\u041D\u0435 \u043D\u0430\u0434\u0435\u0442\u043E","value.opState":"\u0420\u0430\u0431\u043E\u0442\u0430 {v}","value.reminder":"\u041D\u0430\u043F\u043E\u043C\u0438\u043D\u0430\u043D\u0438\u0435 {v}","value.spo2":"\u041A\u0438\u0441\u043B\u043E\u0440\u043E\u0434 \u0432 \u043A\u0440\u043E\u0432\u0438 {v}%","value.steps":"\u0428\u0430\u0433\u0438 {v}","value.stress":"\u0421\u0442\u0440\u0435\u0441\u0441 {v}","value.temperature":"\u0422\u0435\u043C\u043F\u0435\u0440\u0430\u0442\u0443\u0440\u0430 {v} \xB0C","value.worn":"\u041D\u0430\u0434\u0435\u0442\u043E"},"zh-CN":{"app.subtitle":"\u6570\u636E\u91C7\u96C6\u7BA1\u7406\u7CFB\u7EDF","app.title":"bylwapp \u6570\u636E\u91C7\u96C6\u7BA1\u7406\u7CFB\u7EDF","chart.aria":"\u8D8B\u52BF\u56FE","chart.empty":"\u8FD8\u6CA1\u6709\u8DB3\u591F\u7684\u6570\u636E\u3002","chart.metric":"\u6307\u6807","chart.needTwo":"\u81F3\u5C11\u9700\u8981\u4E24\u4E2A\u70B9\u624D\u753B\u8D8B\u52BF\u3002","chart.noPoints":"{label}\u5728\u8FD9\u4E2A\u65F6\u95F4\u8303\u56F4\u5185\u8FD8\u6CA1\u6709\u70B9","chart.points":"{label} \xB7 {n} \u4E2A\u70B9 \xB7 \u670D\u52A1\u5668\u6536\u5230\u65F6\u95F4\uFF08\u4E0A\u6D77\uFF09","chart.sub":"\u6309\u670D\u52A1\u5668\u6536\u5230\u7684\u65F6\u95F4","chart.title":"\u8D8B\u52BF","col.collector":"\u91C7\u96C6\u7AEF","col.conflicts":"\u51B2\u7A81","col.content":"\u5185\u5BB9","col.device":"\u8BBE\u5907","col.duplicates":"\u91CD\u590D\u786E\u8BA4","col.events":"\u4E8B\u4EF6","col.keptHash":"\u5DF2\u4FDD\u7559\u54C8\u5E0C","col.lastReport":"\u6700\u8FD1\u4E0A\u62A5","col.lateHash":"\u540E\u5230\u54C8\u5E0C","col.name":"\u540D\u79F0","col.opState":"\u8FD0\u884C\u72B6\u6001","col.sensor":"\u4F20\u611F\u5668","col.status":"\u72B6\u6001","col.time":"\u65F6\u95F4","collectors.all":"\u5168\u90E8\u8BBE\u5907","collectors.sub":"\u8D85\u8FC7 15 \u5206\u949F\u6CA1\u6709\u65B0\u56DE\u6267\u4F1A\u6807\u6210\u540C\u6B65\u504F\u65E7","collectors.title":"\u91C7\u96C6\u7AEF\u72B6\u6001","common.close":"\u5173\u95ED","common.loading":"\u6B63\u5728\u8BFB\u53D6","common.wait":"\u7A0D\u7B49\u4E00\u4E0B\u3002","device.counts":"\u4E8B\u4EF6 {events} \xB7 \u51B2\u7A81 {conflicts} \xB7 \u91CD\u590D {duplicates}","device.lastReport":"\u6700\u8FD1\u4E0A\u62A5 {when}","device.noReceipt":"\u8FD8\u6CA1\u6709\u56DE\u6267","device.noSensor":"\u5C1A\u65E0\u4F20\u611F\u5668","devices.emptyOverview":"\u624B\u673A\u6253\u5F00\u5E94\u7528\u540E\u4F1A\u81EA\u52A8\u767B\u8BB0\u3002","devices.emptyTable":"\u767B\u8BB0\u4E4B\u540E\u4F1A\u51FA\u73B0\u5728\u8FD9\u5F20\u8868\u91CC\u3002","devices.emptyTitle":"\u8FD8\u6CA1\u6709\u91C7\u96C6\u7AEF","devices.sub":"\u624B\u673A\u5E94\u7528\u4F1A\u81EA\u52A8\u767B\u8BB0\u3002\u7BA1\u7406\u5458\u4E5F\u53EF\u4EE5\u5728\u8BBE\u7F6E\u91CC\u6DFB\u52A0\u3002","err.adminRequired":"\u9700\u8981\u7BA1\u7406\u5458\u6743\u9650","err.badRequest":"\u8BF7\u6C42\u5185\u5BB9\u6709\u8BEF","err.busy":"\u670D\u52A1\u5668\u7E41\u5FD9\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5","err.conflict":"\u4E0E\u5DF2\u6709\u8BB0\u5F55\u51B2\u7A81","err.deviceNotFound":"\u6CA1\u6709\u8FD9\u4E2A\u91C7\u96C6\u7AEF","err.forbidden":"\u6CA1\u6709\u6743\u9650\u6267\u884C\u8FD9\u4E2A\u64CD\u4F5C","err.generic":"\u64CD\u4F5C\u5931\u8D25\uFF08{status}\uFF09","err.invalidCredentials":"\u7528\u6237\u540D\u6216\u5BC6\u7801\u9519\u8BEF","err.network":"\u65E0\u6CD5\u8FDE\u63A5\u670D\u52A1\u5668","err.notFound":"\u6CA1\u6709\u627E\u5230","err.relogin":"\u8BF7\u91CD\u65B0\u767B\u5F55","err.saveDevice":"\u65E0\u6CD5\u4FDD\u5B58\u91C7\u96C6\u7AEF","err.server":"\u670D\u52A1\u5668\u51FA\u9519\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5","err.tooLarge":"\u8BF7\u6C42\u5185\u5BB9\u8FC7\u5927","export.csv":"\u4E8B\u4EF6 CSV","export.csvHint":"\u56DE\u6267\u65F6\u95F4\u3001\u8BBE\u5907\u548C\u6570\u503C","export.failed":"\u5BFC\u51FA\u5931\u8D25","export.json":"\u4E8B\u4EF6 JSON","export.jsonHint":"\u539F\u59CB\u56DE\u6267\u65E5\u5FD7","export.note":"\u5BFC\u51FA\u7684\u662F\u670D\u52A1\u5668\u539F\u59CB\u56DE\u6267\u548C\u6C47\u603B\u3002\u6CA1\u6709\u5BF9\u7167\u6570\u636E\u65F6 RQ \u6BD4\u7387\u4E3A not_evaluable\uFF0C\u4E0D\u80FD\u5F53\u4F5C\u8BBA\u6587\u7ED3\u679C\u3002","export.recon":"\u5BF9\u8D26 JSON","export.reconHint":"\u5B58\u50A8\u3001\u91CD\u590D\u548C\u51B2\u7A81\u8BA1\u6570","export.rq1":"RQ1 JSON","export.rq1Hint":"\u63D0\u9192\u786E\u8BA4\u4E0E\u9001\u8FBE","export.rq2":"RQ2 JSON","export.rq2Hint":"\u5BF9\u7167\u6DF7\u6DC6\u77E9\u9635","export.rq3":"RQ3 JSON","export.rq3Hint":"\u4E0A\u4F20\u56DE\u6267","export.rq4":"RQ4 JSON","export.rq4Hint":"\u4EFB\u52A1\u4E0E SUS","filter.allDevices":"\u5168\u90E8\u8BBE\u5907","filter.allTypes":"\u5168\u90E8\u7C7B\u578B","filter.device":"\u8BBE\u5907","filter.time":"\u65F6\u95F4","filter.type":"\u7C7B\u578B","kind.blood_pressure":"\u8840\u538B\u8BA1","kind.collector":"\u91C7\u96C6\u7AEF","kind.heart_rate":"\u5FC3\u7387\u5E26","kind.ring":"\u6212\u6307","kpi.conflictsHint":"\u4FDD\u7559\u9996\u6B21\u56DE\u6267","kpi.devices":"\u8BBE\u5907\u6570","kpi.devicesHint":"\u5DF2\u767B\u8BB0\u91C7\u96C6\u7AEF","kpi.duplicatesHint":"\u76F8\u540C\u54C8\u5E0C\u518D\u6B21\u4E0A\u4F20","kpi.events":"\u4E8B\u4EF6\u603B\u6570","kpi.eventsHint":"\u5168\u90E8\u5DF2\u5165\u5E93","kpi.none":"\u5C1A\u65E0","kpi.today":"\u4ECA\u65E5\u4E8B\u4EF6","kpi.todayHint":"\u4E0A\u6D77\u65F6\u533A \xB7 \u6700\u8FD1 100 \u6761\u5185","lang.label":"\u8BED\u8A00","lang.name":"\u7B80\u4F53\u4E2D\u6587","login.failed":"\u767B\u5F55\u5931\u8D25","login.foot":"\u8FD9\u91CC\u53EA\u5C55\u793A\u670D\u52A1\u5668\u5DF2\u7ECF\u6536\u5230\u7684\u526F\u672C\u3002\u6700\u8FD1 100 \u6761\u4E0D\u662F\u4E22\u5931\u6E05\u5355\uFF0C\u4E5F\u4E0D\u80FD\u5F53\u4F5C\u8BBA\u6587\u7ED3\u679C\u3002","login.password":"\u5BC6\u7801","login.role":"\u62A4\u7406\u8005 / \u7BA1\u7406\u5458\u767B\u5F55","login.submit":"\u767B\u5F55","login.username":"\u7528\u6237\u540D","nav.devices":"\u91C7\u96C6\u8BBE\u5907","nav.exports":"\u6570\u636E\u5BFC\u51FA","nav.overview":"\u6982\u89C8","nav.reconcile":"\u5BF9\u8D26\u4E0E\u51B2\u7A81","nav.records":"\u6570\u636E\u8BB0\u5F55","nav.research":"\u7814\u7A76\u6307\u6807","nav.settings":"\u8BBE\u7F6E","op.AUTH_FAILURE":"\u8BA4\u8BC1\u5931\u8D25","op.BLE_DISCONNECTED":"\u84DD\u7259\u65AD\u5F00","op.CLOCK_DEGRADED":"\u65F6\u949F\u5F02\u5E38","op.NETWORK_DEGRADED":"\u7F51\u7EDC\u964D\u7EA7","op.NOMINAL":"\u6B63\u5E38","pager.label":"\u7B2C {page} / {pages} \u9875 \xB7 \u5171 {total} \u6761","pager.next":"\u4E0B\u4E00\u9875","pager.none":"\u6CA1\u6709\u5339\u914D\u7684\u8BB0\u5F55","pager.prev":"\u4E0A\u4E00\u9875","pair.copied":"\u5DF2\u590D\u5236","pair.copy":"\u590D\u5236","pair.dialogTitle":"\u914D\u5BF9\u7801","pair.generate":"\u751F\u6210\u914D\u5BF9\u7801","pair.note":"\u91C7\u96C6\u7AEF {device} \xB7 10 \u5206\u949F\u5185\u6709\u6548 \xB7 \u53EA\u80FD\u4F7F\u7528\u4E00\u6B21","pair.sub":"10 \u5206\u949F\u5185\u6709\u6548\uFF0C\u624B\u673A\u7528\u4E00\u6B21\u540E\u5931\u6548\u3002","pair.title":"6 \u4F4D\u914D\u5BF9\u7801","range.24h":"24 \u5C0F\u65F6","range.30d":"30 \u5929","range.7d":"7 \u5929","range.all":"\u5168\u90E8","range.allTime":"\u5168\u90E8\u65F6\u95F4","reason.missingItem":"\u7F3A\u5C11\u9898\u76EE","reason.noAttempts":"\u8FD8\u6CA1\u6709\u4E0A\u4F20\u5C1D\u8BD5","reason.noFired":"\u8BBE\u5907\u65E5\u5FD7\u91CC\u6CA1\u6709\u5DF2\u89E6\u53D1\u7684\u63D0\u9192","reason.noNegative":"\u6CA1\u6709\u5339\u914D\u7684\u9634\u6027\u5BF9\u7167\u8BB0\u5F55","reason.noObserver":"\u6CA1\u6709\u89C2\u5BDF\u8005\u6807\u8BB0\u7684\u5408\u683C\u63D0\u9192","reason.noPositive":"\u6CA1\u6709\u5339\u914D\u7684\u9633\u6027\u5BF9\u7167\u8BB0\u5F55","reason.outOfRange":"\u6709\u9898\u76EE\u8D85\u51FA 1\u20135","recon.emptyText":"\u76F8\u540C\u5185\u5BB9\u7684\u91CD\u590D\u4E0A\u4F20\u4E0D\u4F1A\u51FA\u73B0\u5728\u8FD9\u91CC\u3002","recon.emptyTitle":"\u6CA1\u6709\u51B2\u7A81","recon.hint":"\u670D\u52A1\u5668\u56DE\u6267\uFF0C\u4E0D\u662F\u4E22\u5931\u4F30\u8BA1","recon.records":"\u51B2\u7A81\u8BB0\u5F55","recon.sub":"\u76F8\u540C event_id\u3001\u4E0D\u540C payload_hash \u65F6\u4FDD\u7559\u7B2C\u4E00\u4EFD\u56DE\u6267\u3002","records.emptyText":"\u6362\u4E00\u4E2A\u7C7B\u578B\u3001\u8BBE\u5907\u6216\u65F6\u95F4\u8303\u56F4\u3002","records.emptyTitle":"\u6CA1\u6709\u8BB0\u5F55","records.note":"\u6700\u8FD1 100 \u6761\u56DE\u6267\u3002\u70B9\u51FB\u4E00\u884C\u67E5\u770B\u539F\u59CB JSON\u3002","role.admin":"\u7BA1\u7406\u5458","role.caregiver":"\u62A4\u7406\u8005","role.user":"\u7528\u6237","rq.ack_rate":"\u786E\u8BA4\u7387","rq.computed":"\u5DF2\u8BA1\u7B97","rq.delivery_rate":"\u89C2\u5BDF\u8005\u9001\u8FBE\u7387","rq.duplicate_attempt_rate":"\u91CD\u590D\u5C1D\u8BD5\u7387","rq.integrity":"\u6CA1\u6709\u771F\u5B9E\u8BB0\u5F55\u65F6\uFF0C\u6240\u6709\u6BD4\u7387\u4FDD\u6301 not_evaluable\uFF0C\u7BA1\u7406\u9875\u4E0D\u4F1A\u8865\u9020\u7ED3\u679C\u3002","rq.loadingText":"RQ1 \u5230 RQ4 \u6765\u81EA\u5BFC\u51FA\u63A5\u53E3\u3002","rq.loadingTitle":"\u6B63\u5728\u8BFB\u53D6\u7814\u7A76\u6307\u6807","rq.miss_rate":"\u6F0F\u62A5\u7387","rq.notEvaluable":"\u5C1A\u4E0D\u53EF\u8BA1\u7B97","rq.note1":"\u8BBE\u5907\u65E5\u5FD7\u6BD4\u7387\u53EA\u4F7F\u7528\u63D0\u9192\u4E8B\u4EF6\u3002\u72EC\u7ACB\u89C2\u5BDF\u8D26\u6CA1\u6709\u5408\u683C\u8BB0\u5F55\u65F6\uFF0C\u89C2\u5BDF\u8005\u9001\u8FBE\u7387\u4FDD\u6301 not_evaluable\u3002\u7A7A\u8F93\u51FA\u4E0D\u4EE3\u8868\u6D4B\u5F97\u7684\u96F6\u3002","rq.note2":"\u53EA\u6709\u4E0E\u8BBE\u5907\u4E8B\u4EF6 device_id \u548C match_key \u90FD\u76F8\u540C\u7684\u5BF9\u7167\u8BB0\u5F55\u624D\u8BA1\u5165\u6DF7\u6DC6\u77E9\u9635\u3002\u672A\u5339\u914D\u7684\u8BB0\u5F55\u4E0D\u7B97\u9519\u8BEF\u3002","rq.note3":"\u8BA1\u6570\u662F\u670D\u52A1\u5668\u6536\u5230\u7684\u4E0A\u4F20\u5C1D\u8BD5\u3002\u4ECE\u672A\u79BB\u5F00\u624B\u673A\u7684\u5F85\u4F20\u4E8B\u4EF6\u5728\u8FD9\u91CC\u770B\u4E0D\u5230\u3002\u8FD9\u4E0D\u662F\u6570\u636E\u4E22\u5931\u4F30\u8BA1\u3002","rq.note4":"\u53EA\u6709 q1 \u5230 q10 \u5168\u90E8\u4F5C\u7B54\u65F6\u624D\u8BA1\u7B97 SUS\u3002\u7F3A\u4E00\u9898\u4E0D\u4F1A\u7B97\u603B\u5206\u3002\u4EFB\u52A1\u8BA1\u6570\u662F\u8BB0\u5F55\u4E0B\u7684\u5904\u7F6E\uFF0C\u4E0D\u4EE3\u8868\u4F26\u7406\u7814\u7A76\u5DF2\u5B8C\u6210\u3002","rq.recall":"\u53EC\u56DE\u7387","rq.rq1":"RQ1 \u63D0\u9192","rq.rq2":"RQ2 \u5BF9\u7167","rq.rq3":"RQ3 \u56DE\u6267","rq.rq4":"RQ4 \u53EF\u7528\u6027","rq.specificity":"\u7279\u5F02\u5EA6","rq.stored":"\u5DF2\u5B58\u50A8","rq.summary":"\u6C47\u603B","rq.sus":"SUS {status}","rq.unmatched":"\u672A\u5339\u914D\u5BF9\u7167\uFF0C\u4E0D\u8BA1\u5165\u9519\u8BEF","series.blood_pressure":"\u8840\u538B\u6536\u7F29\u538B","series.heart_rate":"\u5FC3\u7387","series.hrv":"\u5FC3\u7387\u53D8\u5F02","series.spo2":"\u8840\u6C27","series.steps":"\u6B65\u6570","series.stress":"\u538B\u529B","series.temperature":"\u4F53\u6E29","settings.deviceId":"\u91C7\u96C6\u7AEF ID","settings.lockText":"\u62A4\u7406\u8005\u53EF\u4EE5\u67E5\u770B\u6570\u636E\uFF0C\u767B\u8BB0\u8BBE\u5907\u548C\u914D\u5BF9\u7801\u53EA\u5BF9\u7BA1\u7406\u5458\u5F00\u653E\u3002","settings.lockTitle":"\u9700\u8981\u7BA1\u7406\u5458","settings.register":"\u767B\u8BB0","settings.registerSub":"\u53D1\u7ED9\u8FD8\u6CA1\u6709\u81EA\u52A8\u767B\u8BB0\u7684\u624B\u673A\u3002","settings.registerTitle":"\u767B\u8BB0\u91C7\u96C6\u7AEF","side.note":"\u6700\u8FD1 100 \u6761\u662F\u53EF\u89C1\u6027\u89C6\u56FE\uFF0C\u4E0D\u662F\u4E22\u5931\u6E05\u5355\uFF0C\u4E5F\u4E0D\u80FD\u5F53\u4F5C\u8BBA\u6587\u7ED3\u679C\u3002","status.none":"\u672A\u4E0A\u62A5","status.online":"\u5728\u7EBF","status.stale":"\u540C\u6B65\u504F\u65E7","task.abandoned":"\u653E\u5F03","task.assisted":"\u534F\u52A9\u5B8C\u6210","task.not_started":"\u672A\u5F00\u59CB","task.unassisted":"\u72EC\u7ACB\u5B8C\u6210","time.noReport":"\u5C1A\u65E0\u4E0A\u62A5","time.unknown":"\u65F6\u95F4\u672A\u77E5","title.research":"\u7814\u7A76\u6307\u6807 RQ1\u2013RQ4","topbar.menu":"\u6253\u5F00\u5BFC\u822A","topbar.never":"\u5C1A\u672A\u5237\u65B0","topbar.refresh":"\u5237\u65B0","topbar.updated":"\u66F4\u65B0\u4E8E {time}","type.blood_pressure":"\u8840\u538B","type.care_attention":"\u7167\u62A4\u5173\u6CE8","type.data_gap":"\u6570\u636E\u7F3A\u53E3","type.heart_rate":"\u5FC3\u7387","type.hrv":"\u5FC3\u7387\u53D8\u5F02","type.operating_state":"\u8FD0\u884C\u72B6\u6001","type.record":"\u8BB0\u5F55","type.reminder":"\u63D0\u9192","type.sleep":"\u7761\u7720","type.sleep_session":"\u7761\u7720\u65F6\u6BB5","type.spo2":"\u8840\u6C27","type.steps":"\u6B65\u6570","type.stress":"\u538B\u529B","type.sus":"SUS \u95EE\u5377","type.temperature":"\u4F53\u6E29","type.usability_task":"\u53EF\u7528\u6027\u4EFB\u52A1","type.worn_state":"\u4F69\u6234","user.logout":"\u9000\u51FA\u767B\u5F55","user.signedIn":"\u5DF2\u767B\u5F55","value.bp":"\u8840\u538B {sys}/{dia} mmHg","value.bpPulse":"\u8840\u538B {sys}/{dia} mmHg \xB7 \u8109\u640F {pulse}","value.heart_rate":"\u5FC3\u7387 {bpm} bpm","value.hrv":"HRV {v} ms","value.minutes":"{v} \u5206\u949F","value.notWorn":"\u672A\u4F69\u6234","value.opState":"\u8FD0\u884C {v}","value.reminder":"\u63D0\u9192 {v}","value.spo2":"\u8840\u6C27 {v}%","value.steps":"\u6B65\u6570 {v}","value.stress":"\u538B\u529B {v}","value.temperature":"\u4F53\u6E29 {v} \xB0C","value.worn":"\u4F69\u6234\u4E2D"},"zh-TW":{"app.subtitle":"\u8CC7\u6599\u63A1\u96C6\u7BA1\u7406\u7CFB\u7D71","app.title":"bylwapp \u8CC7\u6599\u63A1\u96C6\u7BA1\u7406\u7CFB\u7D71","chart.aria":"\u8DA8\u52E2\u5716","chart.empty":"\u8CC7\u6599\u9084\u4E0D\u5920\u3002","chart.metric":"\u6307\u6A19","chart.needTwo":"\u81F3\u5C11\u9700\u8981\u5169\u500B\u9EDE\u624D\u80FD\u756B\u51FA\u8DA8\u52E2\u3002","chart.noPoints":"{label}\u5728\u9019\u500B\u6642\u9593\u7BC4\u570D\u5167\u9084\u6C92\u6709\u8CC7\u6599\u9EDE","chart.points":"{label} \xB7 {n} \u500B\u9EDE \xB7 \u4F3A\u670D\u5668\u6536\u5230\u6642\u9593\uFF08\u4E0A\u6D77\uFF09","chart.sub":"\u4F9D\u4F3A\u670D\u5668\u6536\u5230\u7684\u6642\u9593","chart.title":"\u8DA8\u52E2","col.collector":"\u63A1\u96C6\u7AEF","col.conflicts":"\u885D\u7A81","col.content":"\u5167\u5BB9","col.device":"\u88DD\u7F6E","col.duplicates":"\u91CD\u8907\u78BA\u8A8D","col.events":"\u4E8B\u4EF6","col.keptHash":"\u5DF2\u4FDD\u7559\u96DC\u6E4A","col.lastReport":"\u6700\u8FD1\u56DE\u5831","col.lateHash":"\u5F8C\u5230\u96DC\u6E4A","col.name":"\u540D\u7A31","col.opState":"\u904B\u4F5C\u72C0\u614B","col.sensor":"\u611F\u6E2C\u5668","col.status":"\u72C0\u614B","col.time":"\u6642\u9593","collectors.all":"\u5168\u90E8\u88DD\u7F6E","collectors.sub":"\u8D85\u904E 15 \u5206\u9418\u6C92\u6709\u65B0\u56DE\u57F7\u6703\u6A19\u70BA\u540C\u6B65\u504F\u820A","collectors.title":"\u63A1\u96C6\u7AEF\u72C0\u614B","common.close":"\u95DC\u9589","common.loading":"\u8B80\u53D6\u4E2D","common.wait":"\u8ACB\u7A0D\u5019\u3002","device.counts":"\u4E8B\u4EF6 {events} \xB7 \u885D\u7A81 {conflicts} \xB7 \u91CD\u8907 {duplicates}","device.lastReport":"\u6700\u8FD1\u56DE\u5831 {when}","device.noReceipt":"\u9084\u6C92\u6709\u56DE\u57F7","device.noSensor":"\u5C1A\u7121\u611F\u6E2C\u5668","devices.emptyOverview":"\u624B\u6A5F\u958B\u555F\u61C9\u7528\u7A0B\u5F0F\u5F8C\u6703\u81EA\u52D5\u767B\u8A18\u3002","devices.emptyTable":"\u767B\u8A18\u5F8C\u6703\u51FA\u73FE\u5728\u9019\u5F35\u8868\u4E2D\u3002","devices.emptyTitle":"\u9084\u6C92\u6709\u63A1\u96C6\u7AEF","devices.sub":"\u624B\u6A5F\u61C9\u7528\u7A0B\u5F0F\u6703\u81EA\u52D5\u767B\u8A18\u3002\u7BA1\u7406\u54E1\u4E5F\u53EF\u4EE5\u5728\u8A2D\u5B9A\u4E2D\u65B0\u589E\u3002","err.adminRequired":"\u9700\u8981\u7BA1\u7406\u54E1\u6B0A\u9650","err.badRequest":"\u8ACB\u6C42\u5167\u5BB9\u6709\u8AA4","err.busy":"\u4F3A\u670D\u5668\u5FD9\u788C\u4E2D\uFF0C\u8ACB\u7A0D\u5F8C\u518D\u8A66","err.conflict":"\u8207\u73FE\u6709\u7D00\u9304\u885D\u7A81","err.deviceNotFound":"\u6C92\u6709\u9019\u500B\u63A1\u96C6\u7AEF","err.forbidden":"\u6C92\u6709\u6B0A\u9650\u57F7\u884C\u6B64\u64CD\u4F5C","err.generic":"\u64CD\u4F5C\u5931\u6557\uFF08{status}\uFF09","err.invalidCredentials":"\u4F7F\u7528\u8005\u540D\u7A31\u6216\u5BC6\u78BC\u932F\u8AA4","err.network":"\u7121\u6CD5\u9023\u7DDA\u5230\u4F3A\u670D\u5668","err.notFound":"\u627E\u4E0D\u5230","err.relogin":"\u8ACB\u91CD\u65B0\u767B\u5165","err.saveDevice":"\u7121\u6CD5\u5132\u5B58\u63A1\u96C6\u7AEF","err.server":"\u4F3A\u670D\u5668\u767C\u751F\u932F\u8AA4\uFF0C\u8ACB\u7A0D\u5F8C\u518D\u8A66","err.tooLarge":"\u8ACB\u6C42\u5167\u5BB9\u904E\u5927","export.csv":"\u4E8B\u4EF6 CSV","export.csvHint":"\u56DE\u57F7\u6642\u9593\u3001\u88DD\u7F6E\u548C\u6578\u503C","export.failed":"\u532F\u51FA\u5931\u6557","export.json":"\u4E8B\u4EF6 JSON","export.jsonHint":"\u539F\u59CB\u56DE\u57F7\u65E5\u8A8C","export.note":"\u532F\u51FA\u7684\u662F\u4F3A\u670D\u5668\u539F\u59CB\u56DE\u57F7\u548C\u5F59\u7E3D\u3002\u6C92\u6709\u5C0D\u7167\u8CC7\u6599\u6642 RQ \u6BD4\u7387\u70BA not_evaluable\uFF0C\u4E0D\u80FD\u7576\u4F5C\u8AD6\u6587\u7D50\u679C\u3002","export.recon":"\u5C0D\u5E33 JSON","export.reconHint":"\u5132\u5B58\u3001\u91CD\u8907\u548C\u885D\u7A81\u8A08\u6578","export.rq1":"RQ1 JSON","export.rq1Hint":"\u63D0\u9192\u78BA\u8A8D\u8207\u9001\u9054","export.rq2":"RQ2 JSON","export.rq2Hint":"\u5C0D\u7167\u6DF7\u6DC6\u77E9\u9663","export.rq3":"RQ3 JSON","export.rq3Hint":"\u4E0A\u50B3\u56DE\u57F7","export.rq4":"RQ4 JSON","export.rq4Hint":"\u4EFB\u52D9\u8207 SUS","filter.allDevices":"\u5168\u90E8\u88DD\u7F6E","filter.allTypes":"\u5168\u90E8\u985E\u578B","filter.device":"\u88DD\u7F6E","filter.time":"\u6642\u9593","filter.type":"\u985E\u578B","kind.blood_pressure":"\u8840\u58D3\u8A08","kind.collector":"\u63A1\u96C6\u7AEF","kind.heart_rate":"\u5FC3\u7387\u5E36","kind.ring":"\u6212\u6307","kpi.conflictsHint":"\u4FDD\u7559\u9996\u6B21\u56DE\u57F7","kpi.devices":"\u88DD\u7F6E\u6578","kpi.devicesHint":"\u5DF2\u767B\u8A18\u63A1\u96C6\u7AEF","kpi.duplicatesHint":"\u76F8\u540C\u96DC\u6E4A\u518D\u6B21\u4E0A\u50B3","kpi.events":"\u4E8B\u4EF6\u7E3D\u6578","kpi.eventsHint":"\u5168\u90E8\u5DF2\u5165\u5EAB","kpi.none":"\u5C1A\u7121","kpi.today":"\u4ECA\u65E5\u4E8B\u4EF6","kpi.todayHint":"\u4E0A\u6D77\u6642\u5340 \xB7 \u6700\u8FD1 100 \u7B46\u5167","lang.label":"\u8A9E\u8A00","lang.name":"\u7E41\u9AD4\u4E2D\u6587","login.failed":"\u767B\u5165\u5931\u6557","login.foot":"\u9019\u88E1\u53EA\u986F\u793A\u4F3A\u670D\u5668\u5DF2\u6536\u5230\u7684\u526F\u672C\u3002\u6700\u8FD1 100 \u7B46\u4E0D\u662F\u907A\u5931\u6E05\u55AE\uFF0C\u4E5F\u4E0D\u80FD\u7576\u4F5C\u8AD6\u6587\u7D50\u679C\u3002","login.password":"\u5BC6\u78BC","login.role":"\u7167\u8B77\u8005 / \u7BA1\u7406\u54E1\u767B\u5165","login.submit":"\u767B\u5165","login.username":"\u4F7F\u7528\u8005\u540D\u7A31","nav.devices":"\u63A1\u96C6\u88DD\u7F6E","nav.exports":"\u8CC7\u6599\u532F\u51FA","nav.overview":"\u7E3D\u89BD","nav.reconcile":"\u5C0D\u5E33\u8207\u885D\u7A81","nav.records":"\u8CC7\u6599\u7D00\u9304","nav.research":"\u7814\u7A76\u6307\u6A19","nav.settings":"\u8A2D\u5B9A","op.AUTH_FAILURE":"\u9A57\u8B49\u5931\u6557","op.BLE_DISCONNECTED":"\u85CD\u7259\u4E2D\u65B7","op.CLOCK_DEGRADED":"\u6642\u9418\u7570\u5E38","op.NETWORK_DEGRADED":"\u7DB2\u8DEF\u964D\u7D1A","op.NOMINAL":"\u6B63\u5E38","pager.label":"\u7B2C {page} / {pages} \u9801 \xB7 \u5171 {total} \u7B46","pager.next":"\u4E0B\u4E00\u9801","pager.none":"\u6C92\u6709\u7B26\u5408\u7684\u7D00\u9304","pager.prev":"\u4E0A\u4E00\u9801","pair.copied":"\u5DF2\u8907\u88FD","pair.copy":"\u8907\u88FD","pair.dialogTitle":"\u914D\u5C0D\u78BC","pair.generate":"\u7522\u751F\u914D\u5C0D\u78BC","pair.note":"\u63A1\u96C6\u7AEF {device} \xB7 10 \u5206\u9418\u5167\u6709\u6548 \xB7 \u53EA\u80FD\u4F7F\u7528\u4E00\u6B21","pair.sub":"10 \u5206\u9418\u5167\u6709\u6548\uFF0C\u624B\u6A5F\u4F7F\u7528\u4E00\u6B21\u5F8C\u5931\u6548\u3002","pair.title":"6 \u4F4D\u6578\u914D\u5C0D\u78BC","range.24h":"24 \u5C0F\u6642","range.30d":"30 \u5929","range.7d":"7 \u5929","range.all":"\u5168\u90E8","range.allTime":"\u5168\u90E8\u6642\u9593","reason.missingItem":"\u7F3A\u5C11\u984C\u76EE","reason.noAttempts":"\u9084\u6C92\u6709\u4E0A\u50B3\u5617\u8A66","reason.noFired":"\u88DD\u7F6E\u65E5\u8A8C\u4E2D\u6C92\u6709\u5DF2\u89F8\u767C\u7684\u63D0\u9192","reason.noNegative":"\u6C92\u6709\u914D\u5C0D\u7684\u9670\u6027\u5C0D\u7167\u7D00\u9304","reason.noObserver":"\u6C92\u6709\u89C0\u5BDF\u8005\u6A19\u8A18\u7684\u5408\u683C\u63D0\u9192","reason.noPositive":"\u6C92\u6709\u914D\u5C0D\u7684\u967D\u6027\u5C0D\u7167\u7D00\u9304","reason.outOfRange":"\u6709\u984C\u76EE\u8D85\u51FA 1\u20135","recon.emptyText":"\u76F8\u540C\u5167\u5BB9\u7684\u91CD\u8907\u4E0A\u50B3\u4E0D\u6703\u51FA\u73FE\u5728\u9019\u88E1\u3002","recon.emptyTitle":"\u6C92\u6709\u885D\u7A81","recon.hint":"\u4F3A\u670D\u5668\u56DE\u57F7\uFF0C\u4E0D\u662F\u907A\u5931\u4F30\u8A08","recon.records":"\u885D\u7A81\u7D00\u9304","recon.sub":"\u76F8\u540C event_id\u3001\u4E0D\u540C payload_hash \u6642\u4FDD\u7559\u7B2C\u4E00\u4EFD\u56DE\u57F7\u3002","records.emptyText":"\u63DB\u4E00\u500B\u985E\u578B\u3001\u88DD\u7F6E\u6216\u6642\u9593\u7BC4\u570D\u3002","records.emptyTitle":"\u6C92\u6709\u7D00\u9304","records.note":"\u6700\u8FD1 100 \u7B46\u56DE\u57F7\u3002\u9EDE\u9078\u4E00\u5217\u67E5\u770B\u539F\u59CB JSON\u3002","role.admin":"\u7BA1\u7406\u54E1","role.caregiver":"\u7167\u8B77\u8005","role.user":"\u4F7F\u7528\u8005","rq.ack_rate":"\u78BA\u8A8D\u7387","rq.computed":"\u5DF2\u8A08\u7B97","rq.delivery_rate":"\u89C0\u5BDF\u8005\u9001\u9054\u7387","rq.duplicate_attempt_rate":"\u91CD\u8907\u5617\u8A66\u7387","rq.integrity":"\u6C92\u6709\u771F\u5BE6\u7D00\u9304\u6642\uFF0C\u6240\u6709\u6BD4\u7387\u7DAD\u6301 not_evaluable\uFF0C\u7BA1\u7406\u9801\u4E0D\u6703\u88DC\u9020\u7D50\u679C\u3002","rq.loadingText":"RQ1 \u5230 RQ4 \u4F86\u81EA\u532F\u51FA\u4ECB\u9762\u3002","rq.loadingTitle":"\u6B63\u5728\u8B80\u53D6\u7814\u7A76\u6307\u6A19","rq.miss_rate":"\u6F0F\u5831\u7387","rq.notEvaluable":"\u5C1A\u7121\u6CD5\u8A08\u7B97","rq.note1":"\u88DD\u7F6E\u65E5\u8A8C\u6BD4\u7387\u53EA\u4F7F\u7528\u63D0\u9192\u4E8B\u4EF6\u3002\u7368\u7ACB\u89C0\u5BDF\u5E33\u6C92\u6709\u5408\u683C\u7D00\u9304\u6642\uFF0C\u89C0\u5BDF\u8005\u9001\u9054\u7387\u7DAD\u6301 not_evaluable\u3002\u7A7A\u8F38\u51FA\u4E0D\u4EE3\u8868\u6E2C\u5F97\u7684\u96F6\u3002","rq.note2":"\u53EA\u6709\u8207\u88DD\u7F6E\u4E8B\u4EF6 device_id \u548C match_key \u90FD\u76F8\u540C\u7684\u5C0D\u7167\u7D00\u9304\u624D\u8A08\u5165\u6DF7\u6DC6\u77E9\u9663\u3002\u672A\u914D\u5C0D\u7684\u7D00\u9304\u4E0D\u7B97\u932F\u8AA4\u3002","rq.note3":"\u8A08\u6578\u662F\u4F3A\u670D\u5668\u6536\u5230\u7684\u4E0A\u50B3\u5617\u8A66\u3002\u5F9E\u672A\u96E2\u958B\u624B\u6A5F\u7684\u5F85\u50B3\u4E8B\u4EF6\u5728\u9019\u88E1\u770B\u4E0D\u5230\u3002\u9019\u4E0D\u662F\u8CC7\u6599\u907A\u5931\u4F30\u8A08\u3002","rq.note4":"\u53EA\u6709 q1 \u5230 q10 \u5168\u90E8\u4F5C\u7B54\u6642\u624D\u8A08\u7B97 SUS\u3002\u7F3A\u4E00\u984C\u4E0D\u6703\u7B97\u7E3D\u5206\u3002\u4EFB\u52D9\u8A08\u6578\u662F\u8A18\u9304\u4E0B\u7684\u8655\u7F6E\uFF0C\u4E0D\u4EE3\u8868\u502B\u7406\u7814\u7A76\u5DF2\u5B8C\u6210\u3002","rq.recall":"\u53EC\u56DE\u7387","rq.rq1":"RQ1 \u63D0\u9192","rq.rq2":"RQ2 \u5C0D\u7167","rq.rq3":"RQ3 \u56DE\u57F7","rq.rq4":"RQ4 \u6613\u7528\u6027","rq.specificity":"\u7279\u7570\u5EA6","rq.stored":"\u5DF2\u5132\u5B58","rq.summary":"\u5F59\u7E3D","rq.sus":"SUS {status}","rq.unmatched":"\u672A\u914D\u5C0D\u7684\u5C0D\u7167\uFF0C\u4E0D\u8A08\u70BA\u932F\u8AA4","series.blood_pressure":"\u6536\u7E2E\u58D3","series.heart_rate":"\u5FC3\u7387","series.hrv":"\u5FC3\u7387\u8B8A\u7570","series.spo2":"\u8840\u6C27","series.steps":"\u6B65\u6578","series.stress":"\u58D3\u529B","series.temperature":"\u9AD4\u6EAB","settings.deviceId":"\u63A1\u96C6\u7AEF ID","settings.lockText":"\u7167\u8B77\u8005\u53EF\u4EE5\u67E5\u770B\u8CC7\u6599\uFF0C\u767B\u8A18\u88DD\u7F6E\u548C\u914D\u5C0D\u78BC\u53EA\u958B\u653E\u7D66\u7BA1\u7406\u54E1\u3002","settings.lockTitle":"\u9700\u8981\u7BA1\u7406\u54E1","settings.register":"\u767B\u8A18","settings.registerSub":"\u63D0\u4F9B\u7D66\u5C1A\u672A\u81EA\u52D5\u767B\u8A18\u7684\u624B\u6A5F\u3002","settings.registerTitle":"\u767B\u8A18\u63A1\u96C6\u7AEF","side.note":"\u6700\u8FD1 100 \u7B46\u662F\u53EF\u898B\u6027\u6AA2\u8996\uFF0C\u4E0D\u662F\u907A\u5931\u6E05\u55AE\uFF0C\u4E5F\u4E0D\u80FD\u7576\u4F5C\u8AD6\u6587\u7D50\u679C\u3002","status.none":"\u672A\u56DE\u5831","status.online":"\u7DDA\u4E0A","status.stale":"\u540C\u6B65\u504F\u820A","task.abandoned":"\u653E\u68C4","task.assisted":"\u5354\u52A9\u5B8C\u6210","task.not_started":"\u672A\u958B\u59CB","task.unassisted":"\u7368\u7ACB\u5B8C\u6210","time.noReport":"\u5C1A\u7121\u56DE\u5831","time.unknown":"\u6642\u9593\u4E0D\u660E","title.research":"\u7814\u7A76\u6307\u6A19 RQ1\u2013RQ4","topbar.menu":"\u958B\u555F\u5C0E\u89BD","topbar.never":"\u5C1A\u672A\u91CD\u65B0\u6574\u7406","topbar.refresh":"\u91CD\u65B0\u6574\u7406","topbar.updated":"\u66F4\u65B0\u65BC {time}","type.blood_pressure":"\u8840\u58D3","type.care_attention":"\u7167\u8B77\u95DC\u6CE8","type.data_gap":"\u8CC7\u6599\u7F3A\u53E3","type.heart_rate":"\u5FC3\u7387","type.hrv":"\u5FC3\u7387\u8B8A\u7570","type.operating_state":"\u904B\u4F5C\u72C0\u614B","type.record":"\u7D00\u9304","type.reminder":"\u63D0\u9192","type.sleep":"\u7761\u7720","type.sleep_session":"\u7761\u7720\u6642\u6BB5","type.spo2":"\u8840\u6C27","type.steps":"\u6B65\u6578","type.stress":"\u58D3\u529B","type.sus":"SUS \u554F\u5377","type.temperature":"\u9AD4\u6EAB","type.usability_task":"\u6613\u7528\u6027\u4EFB\u52D9","type.worn_state":"\u914D\u6234","user.logout":"\u767B\u51FA","user.signedIn":"\u5DF2\u767B\u5165","value.bp":"\u8840\u58D3 {sys}/{dia} mmHg","value.bpPulse":"\u8840\u58D3 {sys}/{dia} mmHg \xB7 \u8108\u640F {pulse}","value.heart_rate":"\u5FC3\u7387 {bpm} bpm","value.hrv":"HRV {v} ms","value.minutes":"{v} \u5206\u9418","value.notWorn":"\u672A\u914D\u6234","value.opState":"\u904B\u4F5C {v}","value.reminder":"\u63D0\u9192 {v}","value.spo2":"\u8840\u6C27 {v}%","value.steps":"\u6B65\u6578 {v}","value.stress":"\u58D3\u529B {v}","value.temperature":"\u9AD4\u6EAB {v} \xB0C","value.worn":"\u914D\u6234\u4E2D"}}<\/script>
   <div id="login-screen" class="login-screen">
     <form id="login-form" class="login-card">
+      <div class="login-top"><select class="lang" data-lang-select data-i18n-attr="aria-label:lang.label"></select></div>
       <div class="login-brand">
         <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0E7C73"/><path d="M6 17h4l2.2-6 3.2 11 2.3-5H26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <div>
-          <strong>bylwapp \u6570\u636E\u91C7\u96C6\u7BA1\u7406\u7CFB\u7EDF</strong>
-          <span>\u62A4\u7406\u8005 / \u7BA1\u7406\u5458\u767B\u5F55</span>
+          <strong data-i18n="app.title">bylwapp</strong>
+          <span data-i18n="login.role"></span>
         </div>
       </div>
-      <label class="field">\u7528\u6237\u540D<input name="username" required autocomplete="username"></label>
-      <label class="field">\u5BC6\u7801<input name="password" type="password" required autocomplete="current-password"></label>
-      <button class="primary" type="submit">\u767B\u5F55</button>
-      <div id="login-error" class="login-error"></div>
-      <p class="login-foot">\u8FD9\u91CC\u53EA\u5C55\u793A\u670D\u52A1\u5668\u5DF2\u7ECF\u6536\u5230\u7684\u526F\u672C\u3002\u6700\u8FD1 100 \u6761\u4E0D\u662F\u4E22\u5931\u6E05\u5355\uFF0C\u4E5F\u4E0D\u80FD\u5F53\u4F5C\u8BBA\u6587\u7ED3\u679C\u3002</p>
+      <label class="field"><span data-i18n="login.username"></span><input name="username" required autocomplete="username"></label>
+      <label class="field"><span data-i18n="login.password"></span><input name="password" type="password" required autocomplete="current-password"></label>
+      <button class="primary" type="submit" data-i18n="login.submit"></button>
+      <div id="login-error" class="login-error" role="alert"></div>
+      <p class="login-foot" data-i18n="login.foot"></p>
     </form>
   </div>
   <div id="app" class="shell" hidden>
     <aside id="sidebar" class="sidebar">
       <div class="side-brand">
         <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0E7C73"/><path d="M6 17h4l2.2-6 3.2 11 2.3-5H26" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        <div><strong>bylwapp</strong><span>\u6570\u636E\u91C7\u96C6\u7BA1\u7406\u7CFB\u7EDF</span></div>
+        <div><strong>bylwapp</strong><span data-i18n="app.subtitle"></span></div>
       </div>
       <nav class="nav" id="nav">
-        <button type="button" data-view="overview" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13h6V4H4v9zm10 7h6V4h-6v16zM4 20h6v-5H4v5z"/></svg>\u6982\u89C8</button>
-        <button type="button" data-view="devices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>\u91C7\u96C6\u8BBE\u5907</button>
-        <button type="button" data-view="records"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>\u6570\u636E\u8BB0\u5F55</button>
-        <button type="button" data-view="research"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M8 15l4-5 3 3 5-7"/></svg>\u7814\u7A76\u6307\u6807</button>
-        <button type="button" data-view="reconcile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 8v5M12 17h.01"/><path d="M10.3 4.5 2.8 18a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.5a2 2 0 0 0-3.4 0z"/></svg>\u5BF9\u8D26\u4E0E\u51B2\u7A81</button>
-        <button type="button" data-view="exports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4v10m0 0 4-4m-4 4-4-4"/><path d="M5 19h14"/></svg>\u6570\u636E\u5BFC\u51FA</button>
+        <button type="button" data-view="overview" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13h6V4H4v9zm10 7h6V4h-6v16zM4 20h6v-5H4v5z"/></svg><span data-i18n="nav.overview"></span></button>
+        <button type="button" data-view="devices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><span data-i18n="nav.devices"></span></button>
+        <button type="button" data-view="records"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span data-i18n="nav.records"></span></button>
+        <button type="button" data-view="research"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M8 15l4-5 3 3 5-7"/></svg><span data-i18n="nav.research"></span></button>
+        <button type="button" data-view="reconcile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 8v5M12 17h.01"/><path d="M10.3 4.5 2.8 18a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.5a2 2 0 0 0-3.4 0z"/></svg><span data-i18n="nav.reconcile"></span></button>
+        <button type="button" data-view="exports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4v10m0 0 4-4m-4 4-4-4"/><path d="M5 19h14"/></svg><span data-i18n="nav.exports"></span></button>
         <div class="split"></div>
-        <button type="button" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9c.3.6.9 1 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>\u8BBE\u7F6E</button>
+        <button type="button" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9c.3.6.9 1 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i18n="nav.settings"></span></button>
       </nav>
-      <p class="side-note">\u6700\u8FD1 100 \u6761\u662F\u53EF\u89C1\u6027\u89C6\u56FE\uFF0C\u4E0D\u662F\u4E22\u5931\u6E05\u5355\uFF0C\u4E5F\u4E0D\u80FD\u5F53\u4F5C\u8BBA\u6587\u7ED3\u679C\u3002</p>
+      <p class="side-note" data-i18n="side.note"></p>
     </aside>
     <div id="backdrop" class="backdrop"></div>
     <div class="workspace">
       <header class="topbar">
-        <button id="menu" class="icon-btn" type="button" aria-label="\u6253\u5F00\u5BFC\u822A"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-        <h1 id="view-title">\u6982\u89C8</h1>
+        <button id="menu" class="icon-btn" type="button" data-i18n-attr="aria-label:topbar.menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <h1 id="view-title"></h1>
         <div class="top-actions">
-          <span id="updated" class="updated">\u5C1A\u672A\u5237\u65B0</span>
-          <button id="refresh" class="ghost" type="button">\u5237\u65B0</button>
+          <span id="updated" class="updated"></span>
+          <select class="lang" data-lang-select data-i18n-attr="aria-label:lang.label"></select>
+          <button id="refresh" class="ghost" type="button" data-i18n="topbar.refresh"></button>
           <div class="user-wrap">
             <button id="user-btn" class="user-btn" type="button"><strong id="user-name">\u2014</strong><span id="user-role">\u2014</span></button>
-            <div id="user-menu" class="user-menu" hidden><button id="logout" type="button">\u9000\u51FA\u767B\u5F55</button></div>
+            <div id="user-menu" class="user-menu" hidden><button id="logout" type="button" data-i18n="user.logout"></button></div>
           </div>
         </div>
       </header>
-      <div id="banner" class="banner"></div>
+      <div id="banner" class="banner" role="alert"></div>
       <main class="content">
         <section id="view-overview">
           <div id="kpi" class="kpi"></div>
           <section class="panel">
             <div class="panel-head">
               <div>
-                <h2>\u8D8B\u52BF</h2>
-                <p class="sub" id="chart-sub">\u6309\u670D\u52A1\u5668\u6536\u5230\u7684\u65F6\u95F4</p>
+                <h2 data-i18n="chart.title"></h2>
+                <p class="sub" id="chart-sub" data-i18n="chart.sub"></p>
               </div>
               <div class="toolbar">
-                <select id="series-type" aria-label="\u6307\u6807">
-                  <option value="heart_rate">\u5FC3\u7387</option>
-                  <option value="blood_pressure">\u8840\u538B\u6536\u7F29\u538B</option>
-                  <option value="spo2">\u8840\u6C27</option>
-                  <option value="temperature">\u4F53\u6E29</option>
-                  <option value="steps">\u6B65\u6570</option>
-                  <option value="stress">\u538B\u529B</option>
-                  <option value="hrv">\u5FC3\u7387\u53D8\u5F02</option>
+                <select id="series-type" data-i18n-attr="aria-label:chart.metric">
+                  <option value="heart_rate" data-i18n="series.heart_rate"></option>
+                  <option value="blood_pressure" data-i18n="series.blood_pressure"></option>
+                  <option value="spo2" data-i18n="series.spo2"></option>
+                  <option value="temperature" data-i18n="series.temperature"></option>
+                  <option value="steps" data-i18n="series.steps"></option>
+                  <option value="stress" data-i18n="series.stress"></option>
+                  <option value="hrv" data-i18n="series.hrv"></option>
                 </select>
                 <div class="seg" id="range">
-                  <button type="button" data-range="24h">24 \u5C0F\u65F6</button>
-                  <button type="button" data-range="7d" class="on">7 \u5929</button>
-                  <button type="button" data-range="30d">30 \u5929</button>
-                  <button type="button" data-range="all">\u5168\u90E8</button>
+                  <button type="button" data-range="24h" data-i18n="range.24h"></button>
+                  <button type="button" data-range="7d" class="on" data-i18n="range.7d"></button>
+                  <button type="button" data-range="30d" data-i18n="range.30d"></button>
+                  <button type="button" data-range="all" data-i18n="range.all"></button>
                 </div>
               </div>
             </div>
-            <div class="chart-wrap"><svg id="chart" class="chart" viewBox="0 0 720 240" role="img" aria-label="\u8D8B\u52BF\u56FE"></svg></div>
+            <div class="chart-wrap"><svg id="chart" class="chart" viewBox="0 0 720 240" role="img" data-i18n-attr="aria-label:chart.aria"></svg></div>
           </section>
           <section class="panel">
-            <div class="panel-head"><div><h2>\u91C7\u96C6\u7AEF\u72B6\u6001</h2><p class="sub">\u8D85\u8FC7 15 \u5206\u949F\u6CA1\u6709\u65B0\u56DE\u6267\u4F1A\u6807\u6210\u540C\u6B65\u504F\u65E7</p></div><button class="ghost" type="button" data-jump="devices">\u5168\u90E8\u8BBE\u5907</button></div>
+            <div class="panel-head"><div><h2 data-i18n="collectors.title"></h2><p class="sub" data-i18n="collectors.sub"></p></div><button class="ghost" type="button" data-jump="devices" data-i18n="collectors.all"></button></div>
             <div id="overview-devices" class="device-grid"></div>
           </section>
         </section>
         <section id="view-devices" hidden>
           <section class="panel">
-            <div class="panel-head"><div><h2>\u91C7\u96C6\u8BBE\u5907</h2><p class="sub">\u624B\u673A\u5E94\u7528\u4F1A\u81EA\u52A8\u767B\u8BB0\u3002\u7BA1\u7406\u5458\u4E5F\u53EF\u4EE5\u5728\u8BBE\u7F6E\u91CC\u6DFB\u52A0\u3002</p></div></div>
+            <div class="panel-head"><div><h2 data-i18n="nav.devices"></h2><p class="sub" data-i18n="devices.sub"></p></div></div>
             <div id="device-table"></div>
           </section>
         </section>
         <section id="view-records" hidden>
           <section class="panel">
             <div class="panel-head">
-              <div><h2>\u6570\u636E\u8BB0\u5F55</h2><p class="sub" id="records-note">\u6700\u8FD1 100 \u6761\u56DE\u6267</p></div>
+              <div><h2 data-i18n="nav.records"></h2><p class="sub" data-i18n="records.note"></p></div>
               <div class="toolbar">
-                <select id="filter-type" aria-label="\u7C7B\u578B"><option value="">\u5168\u90E8\u7C7B\u578B</option></select>
-                <select id="filter-device" aria-label="\u8BBE\u5907"><option value="">\u5168\u90E8\u8BBE\u5907</option></select>
-                <select id="filter-range" aria-label="\u65F6\u95F4"><option value="all">\u5168\u90E8\u65F6\u95F4</option><option value="24h">24 \u5C0F\u65F6</option><option value="7d">7 \u5929</option><option value="30d">30 \u5929</option></select>
+                <select id="filter-type" data-i18n-attr="aria-label:filter.type"><option value="" data-i18n="filter.allTypes"></option></select>
+                <select id="filter-device" data-i18n-attr="aria-label:filter.device"><option value="" data-i18n="filter.allDevices"></option></select>
+                <select id="filter-range" data-i18n-attr="aria-label:filter.time"><option value="all" data-i18n="range.allTime"></option><option value="24h" data-i18n="range.24h"></option><option value="7d" data-i18n="range.7d"></option><option value="30d" data-i18n="range.30d"></option></select>
               </div>
             </div>
             <div id="records"></div>
-            <div class="pager"><span id="page-label"></span><span><button class="ghost" id="prev" type="button">\u4E0A\u4E00\u9875</button> <button class="ghost" id="next" type="button">\u4E0B\u4E00\u9875</button></span></div>
+            <div class="pager"><span id="page-label"></span><span><button class="ghost" id="prev" type="button" data-i18n="pager.prev"></button> <button class="ghost" id="next" type="button" data-i18n="pager.next"></button></span></div>
           </section>
         </section>
         <section id="view-research" hidden>
+          <p class="integrity" data-i18n="rq.integrity"></p>
           <div id="rq" class="rq-grid"></div>
         </section>
         <section id="view-reconcile" hidden>
           <div id="recon-kpi" class="kpi"></div>
           <section class="panel">
-            <div class="panel-head"><div><h2>\u51B2\u7A81</h2><p class="sub">\u76F8\u540C event_id\u3001\u4E0D\u540C payload_hash \u65F6\u4FDD\u7559\u7B2C\u4E00\u4EFD\u56DE\u6267\u3002</p></div></div>
+            <div class="panel-head"><div><h2 data-i18n="col.conflicts"></h2><p class="sub" data-i18n="recon.sub"></p></div></div>
             <div id="conflicts"></div>
           </section>
         </section>
         <section id="view-exports" hidden>
+          <p class="integrity" data-i18n="export.note"></p>
           <div class="export-grid" id="exports"></div>
         </section>
         <section id="view-settings" hidden>
           <div class="forms">
             <section class="panel" id="admin-forms">
-              <h2>\u767B\u8BB0\u91C7\u96C6\u7AEF</h2>
-              <p class="sub">\u53D1\u7ED9\u8FD8\u6CA1\u6709\u81EA\u52A8\u767B\u8BB0\u7684\u624B\u673A\u3002</p>
+              <h2 data-i18n="settings.registerTitle"></h2>
+              <p class="sub" data-i18n="settings.registerSub"></p>
               <form id="device-form" style="margin-top:12px">
-                <label class="field">\u91C7\u96C6\u7AEF ID<input name="device_id" required autocomplete="off"></label>
-                <label class="field">\u540D\u79F0<input name="name" required autocomplete="off"></label>
-                <button class="primary" type="submit" style="width:auto">\u767B\u8BB0</button>
+                <label class="field"><span data-i18n="settings.deviceId"></span><input name="device_id" required autocomplete="off"></label>
+                <label class="field"><span data-i18n="col.name"></span><input name="name" required autocomplete="off"></label>
+                <button class="primary" type="submit" style="width:auto" data-i18n="settings.register"></button>
               </form>
             </section>
-            <section class="panel">
-              <h2>6 \u4F4D\u914D\u5BF9\u7801</h2>
-              <p class="sub">10 \u5206\u949F\u5185\u6709\u6548\uFF0C\u624B\u673A\u7528\u4E00\u6B21\u540E\u5931\u6548\u3002</p>
+            <section class="panel" id="pair-panel">
+              <h2 data-i18n="pair.title"></h2>
+              <p class="sub" data-i18n="pair.sub"></p>
               <form id="pair-form" style="margin-top:12px">
-                <label class="field">\u91C7\u96C6\u7AEF ID<input name="device_id" required autocomplete="off"></label>
-                <button class="primary" type="submit" style="width:auto">\u751F\u6210\u914D\u5BF9\u7801</button>
+                <label class="field"><span data-i18n="settings.deviceId"></span><input name="device_id" required autocomplete="off"></label>
+                <button class="primary" type="submit" style="width:auto" data-i18n="pair.generate"></button>
               </form>
-              <p id="pair-code" class="pair-code"></p>
-              <p id="pair-note" class="sub"></p>
             </section>
           </div>
-          <p id="settings-lock" class="empty" hidden><strong>\u9700\u8981\u7BA1\u7406\u5458</strong>\u62A4\u7406\u8005\u53EF\u4EE5\u67E5\u770B\u6570\u636E\uFF0C\u767B\u8BB0\u8BBE\u5907\u548C\u914D\u5BF9\u7801\u53EA\u5BF9\u7BA1\u7406\u5458\u5F00\u653E\u3002</p>
+          <p id="settings-lock" class="empty" hidden><strong data-i18n="settings.lockTitle"></strong><span data-i18n="settings.lockText"></span></p>
         </section>
       </main>
     </div>
@@ -2210,54 +2224,151 @@ var ADMIN_HTML = `<!DOCTYPE html>
   <div id="drawer" class="drawer" hidden>
     <div class="drawer-panel">
       <header>
-        <div><h2 id="drawer-title">\u8BB0\u5F55</h2><p id="drawer-sub" class="sub"></p></div>
-        <button id="drawer-close" class="ghost" type="button">\u5173\u95ED</button>
+        <div><h2 id="drawer-title"></h2><p id="drawer-sub" class="sub"></p></div>
+        <button id="drawer-close" class="ghost" type="button" data-i18n="common.close"></button>
       </header>
       <p id="drawer-hash" class="hash"></p>
       <pre id="drawer-json"></pre>
     </div>
   </div>
+  <div id="pair-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="pair-modal-title" hidden>
+    <div class="modal-card">
+      <h2 id="pair-modal-title" data-i18n="pair.dialogTitle"></h2>
+      <p id="pair-code" class="pair-code"></p>
+      <p id="pair-note" class="sub"></p>
+      <div class="modal-actions">
+        <button id="pair-copy" class="ghost" type="button" data-i18n="pair.copy"></button>
+        <button id="pair-close" class="primary" type="button" style="width:auto" data-i18n="common.close"></button>
+      </div>
+    </div>
+  </div>
   <script>
-    var TITLES = { overview: "\u6982\u89C8", devices: "\u91C7\u96C6\u8BBE\u5907", records: "\u6570\u636E\u8BB0\u5F55", research: "\u7814\u7A76\u6307\u6807 RQ1\u2013RQ4", reconcile: "\u5BF9\u8D26\u4E0E\u51B2\u7A81", exports: "\u6570\u636E\u5BFC\u51FA", settings: "\u8BBE\u7F6E" };
-    var TYPES = { blood_pressure: "\u8840\u538B", heart_rate: "\u5FC3\u7387", steps: "\u6B65\u6570", spo2: "\u8840\u6C27", sleep: "\u7761\u7720", sleep_session: "\u7761\u7720\u65F6\u6BB5", stress: "\u538B\u529B", hrv: "\u5FC3\u7387\u53D8\u5F02", temperature: "\u4F53\u6E29", operating_state: "\u8FD0\u884C\u72B6\u6001", reminder: "\u63D0\u9192", care_attention: "\u7167\u62A4\u5173\u6CE8", worn_state: "\u4F69\u6234", data_gap: "\u6570\u636E\u7F3A\u53E3", usability_task: "\u53EF\u7528\u6027\u4EFB\u52A1", sus: "SUS \u95EE\u5377" };
-    var KINDS = { blood_pressure: "\u8840\u538B\u8BA1", heart_rate: "\u5FC3\u7387\u5E26", ring: "\u6212\u6307", collector: "\u91C7\u96C6\u7AEF" };
-    var OPS = { NOMINAL: "\u6B63\u5E38", BLE_DISCONNECTED: "\u84DD\u7259\u65AD\u5F00", NETWORK_DEGRADED: "\u7F51\u7EDC\u964D\u7EA7", AUTH_FAILURE: "\u8BA4\u8BC1\u5931\u8D25", CLOCK_DEGRADED: "\u65F6\u949F\u5F02\u5E38" };
+    var I18N = JSON.parse(document.getElementById("i18n-data").textContent);
+    var LOCALES = ["zh-CN", "zh-TW", "en", "es", "fr", "de", "ja", "ko", "pt", "ru", "ar", "hi", "fil"];
+    var RTL = { ar: true };
+    var TITLES = { overview: "nav.overview", devices: "nav.devices", records: "nav.records", research: "title.research", reconcile: "nav.reconcile", exports: "nav.exports", settings: "nav.settings" };
+    var TYPES = ["blood_pressure", "heart_rate", "steps", "spo2", "sleep", "sleep_session", "stress", "hrv", "temperature", "operating_state", "reminder", "care_attention", "worn_state", "data_gap", "usability_task", "sus"];
+    var KINDS = ["blood_pressure", "heart_rate", "ring", "collector"];
+    var OPS = ["NOMINAL", "BLE_DISCONNECTED", "NETWORK_DEGRADED", "AUTH_FAILURE", "CLOCK_DEGRADED"];
+    var TASKS = ["unassisted", "assisted", "abandoned", "not_started"];
+    var REASONS = {
+      "no fired reminder instances in the device journal": "reason.noFired",
+      "no observer-marked eligible reminders": "reason.noObserver",
+      "no positive matched ground-truth rows": "reason.noPositive",
+      "no negative matched ground-truth rows": "reason.noNegative",
+      "no ingest attempts": "reason.noAttempts",
+      "missing item": "reason.missingItem",
+      "item outside 1..5": "reason.outOfRange"
+    };
+    var ERRORS = {
+      "invalid credentials": "err.invalidCredentials",
+      "login required": "err.relogin",
+      "admin required": "err.adminRequired",
+      "forbidden": "err.forbidden",
+      "device not found": "err.deviceNotFound",
+      "could not save device": "err.saveDevice",
+      "server busy": "err.busy",
+      "request body too large": "err.tooLarge"
+    };
     var PREFER = ["heart_rate", "blood_pressure", "spo2", "temperature", "steps", "stress", "hrv"];
-    var state = { token: "", role: "", username: "", view: "overview", devices: [], events: [], conflicts: [], series: [], seriesType: "heart_rate", seriesTouched: false, range: "7d", page: 1, pageSize: 8, loading: false, updatedAt: null, rq: null, recon: null, note: "" };
+    var locale = "en";
+    var state = { token: "", role: "", username: "", view: "overview", devices: [], events: [], conflicts: [], series: [], seriesType: "heart_rate", seriesTouched: false, range: "7d", page: 1, pageSize: 8, loading: false, updatedAt: null, rq: null, recon: null, pair: null, error: null };
     function $(id) { return document.getElementById(id); }
+    function t(key, params) {
+      var dict = I18N[locale] || {};
+      var text = dict[key] != null ? dict[key] : (I18N.en[key] != null ? I18N.en[key] : key);
+      if (params) text = text.replace(/\\{(\\w+)\\}/g, function (match, name) { return params[name] != null ? String(params[name]) : match; });
+      return text;
+    }
+    function supported(code) { return LOCALES.indexOf(code) >= 0; }
+    function storedLocale() { try { return localStorage.getItem("bylw_lang") || ""; } catch (e) { return ""; } }
+    function setLocale(code, persist) {
+      locale = supported(code) ? code : "en";
+      if (persist) { try { localStorage.setItem("bylw_lang", locale); } catch (e) { /* private mode */ } }
+      document.documentElement.lang = locale;
+      document.documentElement.dir = RTL[locale] ? "rtl" : "ltr";
+      applyStatic();
+      if (!$("app").hidden) { paintUser(); showView(state.view); renderAll(); if (state.rq) renderRQ(); renderPairNote(); }
+      if (state.error) showError(state.error);
+    }
+    function applyStatic() {
+      document.title = t("app.title");
+      document.querySelectorAll("[data-i18n]").forEach(function (node) { node.textContent = t(node.getAttribute("data-i18n")); });
+      document.querySelectorAll("[data-i18n-attr]").forEach(function (node) {
+        node.getAttribute("data-i18n-attr").split(";").forEach(function (pair) {
+          var parts = pair.split(":");
+          if (parts.length === 2) node.setAttribute(parts[0], t(parts[1]));
+        });
+      });
+      document.querySelectorAll("[data-lang-select]").forEach(function (select) {
+        select.replaceChildren();
+        LOCALES.forEach(function (code) {
+          var option = new Option(I18N[code]["lang.name"], code);
+          option.lang = code;
+          select.append(option);
+        });
+        select.value = locale;
+      });
+      renderExports();
+    }
     function token() { return sessionStorage.getItem("bylw_token") || ""; }
-    function clearError() { $("banner").style.display = "none"; }
-    function showError(error) { var el = $("banner"); el.style.display = "block"; el.textContent = error && error.message ? error.message : String(error); }
+    function clearError() { state.error = null; $("banner").style.display = "none"; }
+    function showError(error) {
+      state.error = error;
+      var el = $("banner");
+      el.style.display = "block";
+      el.textContent = describe(error);
+    }
+    function failure(status, code) { return { status: status, code: code || "" }; }
+    function describe(error) {
+      if (!error) return "";
+      if (error.code && ERRORS[error.code]) return t(ERRORS[error.code]);
+      var status = error.status;
+      if (status === 0) return t("err.network");
+      if (status === 400) return t("err.badRequest");
+      if (status === 401) return t("err.relogin");
+      if (status === 403) return t("err.forbidden");
+      if (status === 404) return t("err.notFound");
+      if (status === 409) return t("err.conflict");
+      if (status === 413) return t("err.tooLarge");
+      if (status === 503) return t("err.busy");
+      if (status >= 500) return t("err.server");
+      if (error.key) return t(error.key);
+      return t("err.generic", { status: status == null ? "?" : status });
+    }
+    function readJSON(text) { try { return text ? JSON.parse(text) : null; } catch (e) { return null; } }
     function api(path, options) {
       var headers = { Authorization: "Bearer " + state.token };
       if (options && options.headers) Object.keys(options.headers).forEach(function (key) { headers[key] = options.headers[key]; });
-      return fetch(path, { method: (options && options.method) || "GET", headers: headers, body: options && options.body }).then(function (response) {
+      return fetch(path, { method: (options && options.method) || "GET", headers: headers, body: options && options.body }).catch(function () {
+        throw failure(0);
+      }).then(function (response) {
         return response.text().then(function (text) {
-          var data = text ? JSON.parse(text) : null;
-          if (response.status === 401) { logout(); throw new Error("\u8BF7\u91CD\u65B0\u767B\u5F55"); }
-          if (!response.ok) throw new Error((data && data.error) || response.statusText);
+          var data = readJSON(text);
+          if (response.status === 401) { logout(); throw failure(401, data && data.error); }
+          if (!response.ok) throw failure(response.status, data && data.error);
           return data;
         });
       });
     }
     function shanghai(date) {
-      return new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
+      return new Intl.DateTimeFormat(locale, { timeZone: "Asia/Shanghai", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
     }
     function dayKey(date) {
       return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
     }
     function relative(iso) {
-      if (!iso) return "\u5C1A\u65E0\u4E0A\u62A5";
+      if (!iso) return t("time.noReport");
       var date = new Date(iso);
-      if (isNaN(date.getTime())) return "\u65F6\u95F4\u672A\u77E5";
+      if (isNaN(date.getTime())) return t("time.unknown");
       var diff = Date.now() - date.getTime();
-      var abs = shanghai(date);
-      if (diff < 0) return abs;
-      if (diff < 60000) return "\u521A\u521A";
-      if (diff < 3600000) return Math.floor(diff / 60000) + " \u5206\u949F\u524D";
-      if (diff < 86400000) return Math.floor(diff / 3600000) + " \u5C0F\u65F6\u524D";
-      if (diff < 7 * 86400000) return Math.floor(diff / 86400000) + " \u5929\u524D";
-      return abs;
+      if (diff < 0) return shanghai(date);
+      var rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+      if (diff < 60000) return rtf.format(0, "second");
+      if (diff < 3600000) return rtf.format(-Math.floor(diff / 60000), "minute");
+      if (diff < 86400000) return rtf.format(-Math.floor(diff / 3600000), "hour");
+      if (diff < 7 * 86400000) return rtf.format(-Math.floor(diff / 86400000), "day");
+      return shanghai(date);
     }
     function within(iso, range) {
       if (!range || range === "all" || !iso) return range === "all" || !range;
@@ -2272,27 +2383,33 @@ var ADMIN_HTML = `<!DOCTYPE html>
       if (Math.abs(value - Math.round(value)) < 1e-6) return String(Math.round(value));
       return String(Math.round(value * 10) / 10);
     }
+    function typeLabel(type) { return TYPES.indexOf(type) >= 0 ? t("type." + type) : (type || t("type.record")); }
+    function kindLabel(kind) { return KINDS.indexOf(kind) >= 0 ? t("kind." + kind) : (kind || ""); }
+    function opLabel(op) { return OPS.indexOf(op) >= 0 ? t("op." + op) : (op || ""); }
     function humanValue(event) {
       var v = event.values || {};
-      var t = event.measurement_type;
-      if (t === "heart_rate" && v.bpm != null) return "\u5FC3\u7387 " + num(v.bpm) + " bpm";
-      if (t === "blood_pressure" && v.systolic != null) return "\u8840\u538B " + num(v.systolic) + "/" + num(v.diastolic) + " mmHg" + (v.pulse != null ? " \xB7 \u8109\u640F " + num(v.pulse) : "");
-      if (t === "spo2" && v.spo2 != null) return "\u8840\u6C27 " + num(v.spo2) + "%";
-      if (t === "temperature" && v.celsius != null) return "\u4F53\u6E29 " + num(v.celsius) + " \xB0C";
-      if (t === "steps" && v.steps != null) return "\u6B65\u6570 " + num(v.steps);
-      if (t === "stress" && v.stress != null) return "\u538B\u529B " + num(v.stress);
-      if (t === "hrv" && v.hrv_ms != null) return "HRV " + num(v.hrv_ms) + " ms";
-      if (t === "sleep" || t === "sleep_session") return (TYPES[t] || "\u7761\u7720") + (v.stage ? " " + v.stage : "") + (v.duration_min != null ? " " + num(v.duration_min) + " \u5206\u949F" : "");
-      if (t === "worn_state") return v.worn ? "\u4F69\u6234\u4E2D" : "\u672A\u4F69\u6234";
-      if (t === "reminder") return "\u63D0\u9192 " + (v.disposition || "");
-      if (t === "operating_state") return "\u8FD0\u884C " + (OPS[v.state] || v.state || OPS[event.operating_state] || "");
-      if (t === "sus") return "SUS \u95EE\u5377";
-      return (TYPES[t] || t || "\u8BB0\u5F55") + (event.unit ? " \xB7 " + event.unit : "");
+      var type = event.measurement_type;
+      if (type === "heart_rate" && v.bpm != null) return t("value.heart_rate", { bpm: num(v.bpm) });
+      if (type === "blood_pressure" && v.systolic != null) {
+        var bp = { sys: num(v.systolic), dia: num(v.diastolic), pulse: num(v.pulse) };
+        return v.pulse != null ? t("value.bpPulse", bp) : t("value.bp", bp);
+      }
+      if (type === "spo2" && v.spo2 != null) return t("value.spo2", { v: num(v.spo2) });
+      if (type === "temperature" && v.celsius != null) return t("value.temperature", { v: num(v.celsius) });
+      if (type === "steps" && v.steps != null) return t("value.steps", { v: num(v.steps) });
+      if (type === "stress" && v.stress != null) return t("value.stress", { v: num(v.stress) });
+      if (type === "hrv" && v.hrv_ms != null) return t("value.hrv", { v: num(v.hrv_ms) });
+      if (type === "sleep" || type === "sleep_session") return typeLabel(type) + (v.stage ? " " + v.stage : "") + (v.duration_min != null ? " " + t("value.minutes", { v: num(v.duration_min) }) : "");
+      if (type === "worn_state") return v.worn ? t("value.worn") : t("value.notWorn");
+      if (type === "reminder") return t("value.reminder", { v: v.disposition || "" });
+      if (type === "operating_state") return t("value.opState", { v: opLabel(v.state) || opLabel(event.operating_state) });
+      if (type === "sus") return t("type.sus");
+      return typeLabel(type) + (event.unit ? " \xB7 " + event.unit : "");
     }
     function deviceStatus(device) {
-      if (!device.last_received_at) return { cls: "neutral", text: "\u672A\u4E0A\u62A5" };
-      if (device.stale) return { cls: "wait", text: "\u540C\u6B65\u504F\u65E7" };
-      return { cls: "ok", text: "\u5728\u7EBF" };
+      if (!device.last_received_at) return { cls: "neutral", text: t("status.none") };
+      if (device.stale) return { cls: "wait", text: t("status.stale") };
+      return { cls: "ok", text: t("status.online") };
     }
     function el(tag, className, text) {
       var node = document.createElement(tag);
@@ -2319,6 +2436,7 @@ var ADMIN_HTML = `<!DOCTYPE html>
       });
       return tableEl;
     }
+    function mono(text) { return el("span", "hash", text); }
     function chooseSeriesType(events) {
       var seen = {};
       events.forEach(function (item) { if (item.event) seen[item.event.measurement_type] = true; });
@@ -2332,17 +2450,17 @@ var ADMIN_HTML = `<!DOCTYPE html>
         $("kpi").replaceChildren();
         for (var i = 0; i < 6; i++) {
           var card = el("article", "card");
-          card.append(el("div", "label sk", "\u6307\u6807"), el("div", "value sk", "00"), el("div", "hint sk", "\u52A0\u8F7D"));
+          card.append(el("div", "label sk", t("chart.metric")), el("div", "value sk", "00"), el("div", "hint sk", t("common.loading")));
           $("kpi").append(card);
         }
       }
     }
     function paintUser() {
-      $("user-name").textContent = state.username || "\u5DF2\u767B\u5F55";
-      $("user-role").textContent = state.role === "admin" ? "\u7BA1\u7406\u5458" : state.role === "caregiver" ? "\u62A4\u7406\u8005" : "\u7528\u6237";
+      $("user-name").textContent = state.username || t("user.signedIn");
+      $("user-role").textContent = state.role === "admin" ? t("role.admin") : state.role === "caregiver" ? t("role.caregiver") : t("role.user");
       var admin = state.role === "admin";
       $("admin-forms").hidden = !admin;
-      $("pair-form").parentElement.hidden = !admin;
+      $("pair-panel").hidden = !admin;
       $("settings-lock").hidden = admin;
     }
     function showView(name) {
@@ -2351,7 +2469,7 @@ var ADMIN_HTML = `<!DOCTYPE html>
         var section = $("view-" + key);
         if (section) section.hidden = key !== name;
       });
-      $("view-title").textContent = TITLES[name];
+      $("view-title").textContent = t(TITLES[name]);
       document.querySelectorAll("#nav button").forEach(function (button) { button.classList.toggle("active", button.getAttribute("data-view") === name); });
       $("sidebar").classList.remove("open");
       $("backdrop").classList.remove("show");
@@ -2365,9 +2483,10 @@ var ADMIN_HTML = `<!DOCTYPE html>
       renderDeviceTable();
       renderRecords();
       renderConflicts();
-      if (state.updatedAt) $("updated").textContent = "\u66F4\u65B0\u4E8E " + shanghai(state.updatedAt);
+      $("updated").textContent = state.updatedAt ? t("topbar.updated", { time: shanghai(state.updatedAt) }) : t("topbar.never");
     }
     function renderKpi() {
+      if (state.loading && !state.devices.length && !state.events.length) return;
       var eventsTotal = state.devices.reduce(function (sum, device) { return sum + (device.event_count || 0); }, 0);
       var conflicts = state.devices.reduce(function (sum, device) { return sum + (device.open_conflicts || 0); }, 0);
       var duplicates = state.devices.reduce(function (sum, device) { return sum + (device.duplicate_acks || 0); }, 0);
@@ -2378,12 +2497,12 @@ var ADMIN_HTML = `<!DOCTYPE html>
         if (device.last_received_at && (!latest || device.last_received_at > latest)) latest = device.last_received_at;
       });
       var cards = [
-        ["\u8BBE\u5907\u6570", String(state.devices.length), "\u5DF2\u767B\u8BB0\u91C7\u96C6\u7AEF"],
-        ["\u4E8B\u4EF6\u603B\u6570", String(eventsTotal), "\u5168\u90E8\u5DF2\u5165\u5E93"],
-        ["\u4ECA\u65E5\u4E8B\u4EF6", String(todayCount), "\u4E0A\u6D77\u65F6\u533A \xB7 \u6700\u8FD1 100 \u6761\u5185"],
-        ["\u51B2\u7A81", String(conflicts), "\u4FDD\u7559\u9996\u6B21\u56DE\u6267"],
-        ["\u91CD\u590D\u786E\u8BA4", String(duplicates), "\u76F8\u540C\u54C8\u5E0C\u518D\u6B21\u4E0A\u4F20"],
-        ["\u6700\u8FD1\u4E0A\u62A5", latest ? relative(latest) : "\u5C1A\u65E0", latest ? shanghai(new Date(latest)) : "\u8FD8\u6CA1\u6709\u56DE\u6267"]
+        [t("kpi.devices"), String(state.devices.length), t("kpi.devicesHint")],
+        [t("kpi.events"), String(eventsTotal), t("kpi.eventsHint")],
+        [t("kpi.today"), String(todayCount), t("kpi.todayHint")],
+        [t("col.conflicts"), String(conflicts), t("kpi.conflictsHint")],
+        [t("col.duplicates"), String(duplicates), t("kpi.duplicatesHint")],
+        [t("col.lastReport"), latest ? relative(latest) : t("kpi.none"), latest ? shanghai(new Date(latest)) : t("device.noReceipt")]
       ];
       $("kpi").replaceChildren();
       cards.forEach(function (item) {
@@ -2396,12 +2515,13 @@ var ADMIN_HTML = `<!DOCTYPE html>
       var svg = $("chart");
       svg.replaceChildren();
       var points = state.series.filter(function (point) { return within(point.at, state.range); }).slice().reverse();
-      var label = ($("series-type").selectedOptions[0] && $("series-type").selectedOptions[0].textContent) || "\u6307\u6807";
-      $("chart-sub").textContent = points.length ? label + " \xB7 " + points.length + " \u4E2A\u70B9 \xB7 \u670D\u52A1\u5668\u6536\u5230\u65F6\u95F4\uFF08\u4E0A\u6D77\uFF09" : label + "\u5728\u8FD9\u4E2A\u65F6\u95F4\u8303\u56F4\u5185\u8FD8\u6CA1\u6709\u70B9";
+      var label = t("series." + state.seriesType);
+      $("chart-sub").textContent = points.length ? t("chart.points", { label: label, n: points.length }) : t("chart.noPoints", { label: label });
+      var ns = "http://www.w3.org/2000/svg";
       if (points.length < 2) {
-        var text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        var text = document.createElementNS(ns, "text");
         text.setAttribute("x", "24"); text.setAttribute("y", "120"); text.setAttribute("fill", "#5d6d69");
-        text.textContent = points.length === 0 ? "\u8FD8\u6CA1\u6709\u8DB3\u591F\u7684\u6570\u636E\u3002" : "\u81F3\u5C11\u9700\u8981\u4E24\u4E2A\u70B9\u624D\u753B\u8D8B\u52BF\u3002";
+        text.textContent = points.length === 0 ? t("chart.empty") : t("chart.needTwo");
         svg.append(text);
         return;
       }
@@ -2409,7 +2529,6 @@ var ADMIN_HTML = `<!DOCTYPE html>
       var min = Math.min.apply(null, values);
       var max = Math.max.apply(null, values);
       var span = max - min || 1;
-      var ns = "http://www.w3.org/2000/svg";
       for (var g = 0; g < 4; g++) {
         var gy = 28 + g * 48;
         var grid = document.createElementNS(ns, "line");
@@ -2433,31 +2552,35 @@ var ADMIN_HTML = `<!DOCTYPE html>
       maxLabel.textContent = num(max);
       svg.append(minLabel, maxLabel);
     }
+    function sensorText(device) {
+      var kind = kindLabel(device.sensor_kind);
+      return (kind || t("device.noSensor")) + (device.sensor_model ? " \xB7 " + device.sensor_model : "");
+    }
     function deviceCard(device) {
       var card = el("article", "card device-card");
       var header = el("header");
       var title = el("div");
       title.append(el("h3", "", device.name || device.device_id));
-      title.append(el("div", "meta", device.device_id));
+      title.append(el("div", "meta ltr", device.device_id));
       header.append(title, badge(deviceStatus(device)));
-      var body = el("div", "meta", (KINDS[device.sensor_kind] || device.sensor_kind || "\u5C1A\u65E0\u4F20\u611F\u5668") + (device.sensor_model ? " \xB7 " + device.sensor_model : ""));
-      var when = el("div", "meta", device.last_received_at ? "\u6700\u8FD1\u4E0A\u62A5 " + relative(device.last_received_at) + " \xB7 " + shanghai(new Date(device.last_received_at)) : "\u8FD8\u6CA1\u6709\u56DE\u6267");
-      var counts = el("div", "meta", "\u4E8B\u4EF6 " + (device.event_count || 0) + " \xB7 \u51B2\u7A81 " + (device.open_conflicts || 0) + " \xB7 \u91CD\u590D " + (device.duplicate_acks || 0));
+      var body = el("div", "meta", sensorText(device));
+      var when = el("div", "meta", device.last_received_at ? t("device.lastReport", { when: relative(device.last_received_at) + " \xB7 " + shanghai(new Date(device.last_received_at)) }) : t("device.noReceipt"));
+      var counts = el("div", "meta", t("device.counts", { events: device.event_count || 0, conflicts: device.open_conflicts || 0, duplicates: device.duplicate_acks || 0 }));
       card.append(header, body, when, counts);
       return card;
     }
     function renderOverviewDevices() {
       var host = $("overview-devices");
       host.replaceChildren();
-      if (!state.devices.length) { host.append(empty("\u8FD8\u6CA1\u6709\u91C7\u96C6\u7AEF", "\u624B\u673A\u6253\u5F00\u5E94\u7528\u540E\u4F1A\u81EA\u52A8\u767B\u8BB0\u3002")); return; }
+      if (!state.devices.length) { host.append(empty(t("devices.emptyTitle"), t("devices.emptyOverview"))); return; }
       state.devices.slice(0, 6).forEach(function (device) { host.append(deviceCard(device)); });
     }
     function renderDeviceTable() {
       var host = $("device-table");
       host.replaceChildren();
-      if (!state.devices.length) { host.append(empty("\u8FD8\u6CA1\u6709\u91C7\u96C6\u7AEF", "\u767B\u8BB0\u4E4B\u540E\u4F1A\u51FA\u73B0\u5728\u8FD9\u5F20\u8868\u91CC\u3002")); return; }
-      host.append(table(["\u540D\u79F0", "\u72B6\u6001", "\u4F20\u611F\u5668", "\u6700\u8FD1\u4E0A\u62A5", "\u4E8B\u4EF6", "\u51B2\u7A81", "\u91CD\u590D\u786E\u8BA4"], state.devices.map(function (device) {
-        return { cells: [device.name + " (" + device.device_id + ")", badge(deviceStatus(device)), (KINDS[device.sensor_kind] || "\u2014") + (device.sensor_model ? " \xB7 " + device.sensor_model : ""), device.last_received_at ? relative(device.last_received_at) : "\u5C1A\u65E0\u4E0A\u62A5", device.event_count || 0, device.open_conflicts || 0, device.duplicate_acks || 0] };
+      if (!state.devices.length) { host.append(empty(t("devices.emptyTitle"), t("devices.emptyTable"))); return; }
+      host.append(table([t("col.name"), t("col.status"), t("col.sensor"), t("col.lastReport"), t("col.events"), t("col.conflicts"), t("col.duplicates")], state.devices.map(function (device) {
+        return { cells: [device.name + " (" + device.device_id + ")", badge(deviceStatus(device)), device.sensor_kind ? sensorText(device) : "\u2014", device.last_received_at ? relative(device.last_received_at) : t("time.noReport"), device.event_count || 0, device.open_conflicts || 0, device.duplicate_acks || 0] };
       })));
     }
     function filteredEvents() {
@@ -2477,18 +2600,17 @@ var ADMIN_HTML = `<!DOCTYPE html>
       var device = $("filter-device");
       var typeValue = type.value;
       var deviceValue = device.value;
-      type.replaceChildren(new Option("\u5168\u90E8\u7C7B\u578B", ""));
+      type.replaceChildren(new Option(t("filter.allTypes"), ""));
       var seen = {};
       state.events.forEach(function (item) { if (item.event) seen[item.event.measurement_type] = true; });
-      Object.keys(TYPES).forEach(function (key) { if (seen[key]) type.append(new Option(TYPES[key], key)); });
+      TYPES.forEach(function (key) { if (seen[key]) type.append(new Option(t("type." + key), key)); });
       type.value = typeValue;
-      device.replaceChildren(new Option("\u5168\u90E8\u8BBE\u5907", ""));
+      device.replaceChildren(new Option(t("filter.allDevices"), ""));
       state.devices.forEach(function (item) { device.append(new Option(item.name || item.device_id, item.device_id)); });
       if ([].some.call(device.options, function (option) { return option.value === deviceValue; })) device.value = deviceValue;
     }
     function renderRecords() {
       fillFilters();
-      $("records-note").textContent = state.note || "\u6700\u8FD1 100 \u6761\u56DE\u6267\u3002\u70B9\u51FB\u4E00\u884C\u67E5\u770B\u539F\u59CB JSON\u3002";
       var rows = filteredEvents();
       var pages = Math.max(1, Math.ceil(rows.length / state.pageSize));
       if (state.page > pages) state.page = pages;
@@ -2496,13 +2618,13 @@ var ADMIN_HTML = `<!DOCTYPE html>
       var slice = rows.slice(start, start + state.pageSize);
       var host = $("records");
       host.replaceChildren();
-      if (!slice.length) { host.append(empty("\u6CA1\u6709\u8BB0\u5F55", "\u6362\u4E00\u4E2A\u7C7B\u578B\u3001\u8BBE\u5907\u6216\u65F6\u95F4\u8303\u56F4\u3002")); }
-      else host.append(table(["\u65F6\u95F4", "\u8BBE\u5907", "\u5185\u5BB9", "\u8FD0\u884C\u72B6\u6001"], slice.map(function (item) {
+      if (!slice.length) { host.append(empty(t("records.emptyTitle"), t("records.emptyText"))); }
+      else host.append(table([t("col.time"), t("col.device"), t("col.content"), t("col.opState")], slice.map(function (item) {
         var event = item.event || {};
-        var when = item.server_received_at ? relative(item.server_received_at) + " \xB7 " + shanghai(new Date(item.server_received_at)) : "\u65F6\u95F4\u672A\u77E5";
-        return { cells: [when, event.device_id || "", humanValue(event), OPS[event.operating_state] || event.operating_state || ""], onClick: function () { openDrawer(item); } };
+        var when = item.server_received_at ? relative(item.server_received_at) + " \xB7 " + shanghai(new Date(item.server_received_at)) : t("time.unknown");
+        return { cells: [when, mono(event.device_id || ""), humanValue(event), opLabel(event.operating_state)], onClick: function () { openDrawer(item); } };
       })));
-      $("page-label").textContent = rows.length ? "\u7B2C " + state.page + " / " + pages + " \u9875 \xB7 \u5171 " + rows.length + " \u6761" : "\u6CA1\u6709\u5339\u914D\u7684\u8BB0\u5F55";
+      $("page-label").textContent = rows.length ? t("pager.label", { page: state.page, pages: pages, total: rows.length }) : t("pager.none");
       $("prev").disabled = state.page <= 1;
       $("next").disabled = state.page >= pages;
     }
@@ -2518,69 +2640,64 @@ var ADMIN_HTML = `<!DOCTYPE html>
     }
     function rateText(rate) {
       if (!rate || rate.status !== "computed" || rate.value == null) return "\u2014";
-      var pct = Math.round(rate.value * 1000) / 10;
-      return (pct % 1 === 0 ? String(pct.toFixed(0)) : String(pct)) + "%";
+      return new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 }).format(rate.value);
     }
+    function reasonText(reason) { return REASONS[reason] ? t(REASONS[reason]) : reason; }
     function rateCard(title, rate) {
       var box = el("div", "stat");
-      box.append(el("b", "", rateText(rate)), el("span", "", title + (rate && rate.status !== "computed" ? " \xB7 \u5C1A\u4E0D\u53EF\u8BA1\u7B97" : "")));
-      if (rate && rate.reason && rate.status !== "computed") box.append(el("span", "", rate.reason));
+      var computed = rate && rate.status === "computed";
+      box.append(el("b", "", rateText(rate)), el("span", "", title + (rate && !computed ? " \xB7 " + t("rq.notEvaluable") : "")));
+      if (rate && rate.reason && !computed) box.append(el("span", "", reasonText(rate.reason)));
       else if (rate) box.append(el("span", "", (rate.numerator || 0) + " / " + (rate.denominator || 0)));
+      return box;
+    }
+    function stat(value, label) {
+      var box = el("div", "stat");
+      box.append(el("b", "", value), el("span", "", label));
       return box;
     }
     function renderRQ() {
       var host = $("rq");
       host.replaceChildren();
-      if (!state.rq) { host.append(empty("\u6B63\u5728\u8BFB\u53D6\u7814\u7A76\u6307\u6807", "RQ1 \u5230 RQ4 \u6765\u81EA\u5BFC\u51FA\u63A5\u53E3\u3002")); return; }
+      if (!state.rq) { host.append(empty(t("rq.loadingTitle"), t("rq.loadingText"))); return; }
       var specs = [
-        ["RQ1 \u63D0\u9192", state.rq.rq1, [["\u786E\u8BA4\u7387", "ack_rate"], ["\u6F0F\u62A5\u7387", "miss_rate"], ["\u89C2\u5BDF\u8005\u9001\u8FBE\u7387", "delivery_rate"]]],
-        ["RQ2 \u5BF9\u7167", state.rq.rq2, [["\u53EC\u56DE\u7387", "recall"], ["\u7279\u5F02\u5EA6", "specificity"]]],
-        ["RQ3 \u56DE\u6267", state.rq.rq3, [["\u91CD\u590D\u5C1D\u8BD5\u7387", "duplicate_attempt_rate"]]],
-        ["RQ4 \u53EF\u7528\u6027", state.rq.rq4, []]
+        ["rq1", "rq.rq1", "rq.note1", [["rq.ack_rate", "ack_rate"], ["rq.miss_rate", "miss_rate"], ["rq.delivery_rate", "delivery_rate"]]],
+        ["rq2", "rq.rq2", "rq.note2", [["rq.recall", "recall"], ["rq.specificity", "specificity"]]],
+        ["rq3", "rq.rq3", "rq.note3", [["rq.duplicate_attempt_rate", "duplicate_attempt_rate"]]],
+        ["rq4", "rq.rq4", "rq.note4", []]
       ];
       specs.forEach(function (spec) {
-        var report = spec[1] || {};
+        var report = state.rq[spec[0]] || {};
         var card = el("article", "panel");
         var head = el("div", "panel-head");
-        head.append(el("h2", "", spec[0]));
+        head.append(el("h2", "", t(spec[1])));
         var status = report.ack_rate || report.recall || report.duplicate_attempt_rate || (report.sus && report.sus[0]);
-        if (status && status.status) head.append(badge(status.status === "computed" ? { cls: "ok", text: "\u5DF2\u8BA1\u7B97" } : { cls: "wait", text: "\u5C1A\u4E0D\u53EF\u8BA1\u7B97" }));
-        else head.append(badge({ cls: "neutral", text: "\u6C47\u603B" }));
+        if (status && status.status) head.append(badge(status.status === "computed" ? { cls: "ok", text: t("rq.computed") } : { cls: "wait", text: t("rq.notEvaluable") }));
+        else head.append(badge({ cls: "neutral", text: t("rq.summary") }));
         card.append(head);
         var grid = el("div", "rq-stats");
-        spec[2].forEach(function (pair) { grid.append(rateCard(pair[0], report[pair[1]])); });
-        if (spec[0].indexOf("RQ2") === 0 && report.confusion) {
-          var unmatched = el("div", "stat");
-          unmatched.append(el("b", "", String(report.unmatched_ground_truth || 0)), el("span", "", "\u672A\u5339\u914D\u5BF9\u7167\uFF0C\u4E0D\u8BA1\u5165\u9519\u8BEF"));
-          grid.append(unmatched);
-        }
-        if (spec[0].indexOf("RQ3") === 0) {
-          [["\u5DF2\u5B58\u50A8", report.stored_events], ["\u91CD\u590D\u786E\u8BA4", report.duplicate_acks], ["\u51B2\u7A81", report.conflicts]].forEach(function (pair) {
-            var box = el("div", "stat");
-            box.append(el("b", "", String(pair[1] || 0)), el("span", "", pair[0]));
-            grid.append(box);
+        spec[3].forEach(function (pair) { grid.append(rateCard(t(pair[0]), report[pair[1]])); });
+        if (spec[0] === "rq2" && report.confusion) grid.append(stat(String(report.unmatched_ground_truth || 0), t("rq.unmatched")));
+        if (spec[0] === "rq3") {
+          [["rq.stored", report.stored_events], ["col.duplicates", report.duplicate_acks], ["col.conflicts", report.conflicts]].forEach(function (pair) {
+            grid.append(stat(String(pair[1] || 0), t(pair[0])));
           });
         }
-        if (spec[0].indexOf("RQ4") === 0) {
+        if (spec[0] === "rq4") {
           var tasks = report.task_dispositions || {};
-          Object.keys(tasks).forEach(function (key) {
-            var box = el("div", "stat");
-            box.append(el("b", "", String(tasks[key])), el("span", "", key));
-            grid.append(box);
-          });
+          Object.keys(tasks).forEach(function (key) { grid.append(stat(String(tasks[key]), TASKS.indexOf(key) >= 0 ? t("task." + key) : key)); });
           (report.sus || []).forEach(function (item) {
-            var box = el("div", "stat");
-            box.append(el("b", "", item.score == null ? "\u2014" : String(item.score)), el("span", "", "SUS " + (item.status === "computed" ? "\u5DF2\u8BA1\u7B97" : "\u5C1A\u4E0D\u53EF\u8BA1\u7B97" + (item.reason ? " \xB7 " + item.reason : ""))));
-            grid.append(box);
+            var label = item.status === "computed" ? t("rq.computed") : t("rq.notEvaluable") + (item.reason ? " \xB7 " + reasonText(item.reason) : "");
+            grid.append(stat(item.score == null ? "\u2014" : String(item.score), t("rq.sus", { status: label })));
           });
         }
-        card.append(grid, el("p", "sub", report.note || ""));
+        card.append(grid, el("p", "sub", t(spec[2])));
         host.append(card);
       });
     }
     function ensureRQ() {
       if (state.rq) { renderRQ(); return; }
-      $("rq").replaceChildren(empty("\u6B63\u5728\u8BFB\u53D6", "\u7A0D\u7B49\u4E00\u4E0B\u3002"));
+      $("rq").replaceChildren(empty(t("common.loading"), t("common.wait")));
       Promise.all(["rq1", "rq2", "rq3", "rq4"].map(function (name) { return api("/api/v1/exports/" + name + ".json"); })).then(function (rows) {
         state.rq = { rq1: rows[0], rq2: rows[1], rq3: rows[2], rq4: rows[3] };
         renderRQ();
@@ -2591,17 +2708,17 @@ var ADMIN_HTML = `<!DOCTYPE html>
       var kpi = $("recon-kpi");
       kpi.replaceChildren();
       var counts = state.recon && state.recon.counts ? state.recon.counts : null;
-      var cards = counts ? [["\u5DF2\u5B58\u50A8", counts.stored_events], ["\u91CD\u590D\u786E\u8BA4", counts.duplicate_acks], ["\u51B2\u7A81", counts.conflicts]] : [["\u51B2\u7A81\u8BB0\u5F55", state.conflicts.length]];
+      var cards = counts ? [["rq.stored", counts.stored_events], ["col.duplicates", counts.duplicate_acks], ["col.conflicts", counts.conflicts]] : [["recon.records", state.conflicts.length]];
       cards.forEach(function (item) {
         var card = el("article", "card");
-        card.append(el("div", "label", item[0]), el("div", "value", String(item[1] == null ? 0 : item[1])), el("div", "hint", "\u670D\u52A1\u5668\u56DE\u6267\uFF0C\u4E0D\u662F\u4E22\u5931\u4F30\u8BA1"));
+        card.append(el("div", "label", t(item[0])), el("div", "value", String(item[1] == null ? 0 : item[1])), el("div", "hint", t("recon.hint")));
         kpi.append(card);
       });
       host.replaceChildren();
       var rows = (state.recon && state.recon.conflicts) || state.conflicts;
-      if (!rows.length) { host.append(empty("\u6CA1\u6709\u51B2\u7A81", "\u76F8\u540C\u5185\u5BB9\u7684\u91CD\u590D\u4E0A\u4F20\u4E0D\u4F1A\u51FA\u73B0\u5728\u8FD9\u91CC\u3002")); return; }
-      host.append(table(["\u65F6\u95F4", "\u91C7\u96C6\u7AEF", "event_id", "\u5DF2\u4FDD\u7559\u54C8\u5E0C", "\u540E\u5230\u54C8\u5E0C"], rows.map(function (row) {
-        return { cells: [relative(row.at), row.device_id, row.event_id, row.stored_hash, row.presented_hash] };
+      if (!rows.length) { host.append(empty(t("recon.emptyTitle"), t("recon.emptyText"))); return; }
+      host.append(table([t("col.time"), t("col.collector"), "event_id", t("col.keptHash"), t("col.lateHash")], rows.map(function (row) {
+        return { cells: [relative(row.at), mono(row.device_id), mono(row.event_id), mono(row.stored_hash), mono(row.presented_hash)] };
       })));
     }
     function ensureRecon() {
@@ -2610,33 +2727,36 @@ var ADMIN_HTML = `<!DOCTYPE html>
     }
     function renderExports() {
       var items = [
-        ["/api/v1/exports/events.csv", "events.csv", "\u4E8B\u4EF6 CSV", "\u56DE\u6267\u65F6\u95F4\u3001\u8BBE\u5907\u548C\u6570\u503C"],
-        ["/api/v1/exports/events.json", "events.json", "\u4E8B\u4EF6 JSON", "\u539F\u59CB\u56DE\u6267\u65E5\u5FD7"],
-        ["/api/v1/exports/reconciliation.json", "reconciliation.json", "\u5BF9\u8D26 JSON", "\u5B58\u50A8\u3001\u91CD\u590D\u548C\u51B2\u7A81\u8BA1\u6570"],
-        ["/api/v1/exports/rq1.json", "rq1.json", "RQ1 JSON", "\u63D0\u9192\u786E\u8BA4\u4E0E\u9001\u8FBE"],
-        ["/api/v1/exports/rq2.json", "rq2.json", "RQ2 JSON", "\u5BF9\u7167\u6DF7\u6DC6\u77E9\u9635"],
-        ["/api/v1/exports/rq3.json", "rq3.json", "RQ3 JSON", "\u4E0A\u4F20\u56DE\u6267"],
-        ["/api/v1/exports/rq4.json", "rq4.json", "RQ4 JSON", "\u4EFB\u52A1\u4E0E SUS"]
+        ["/api/v1/exports/events.csv", "events.csv", "export.csv", "export.csvHint"],
+        ["/api/v1/exports/events.json", "events.json", "export.json", "export.jsonHint"],
+        ["/api/v1/exports/reconciliation.json", "reconciliation.json", "export.recon", "export.reconHint"],
+        ["/api/v1/exports/rq1.json", "rq1.json", "export.rq1", "export.rq1Hint"],
+        ["/api/v1/exports/rq2.json", "rq2.json", "export.rq2", "export.rq2Hint"],
+        ["/api/v1/exports/rq3.json", "rq3.json", "export.rq3", "export.rq3Hint"],
+        ["/api/v1/exports/rq4.json", "rq4.json", "export.rq4", "export.rq4Hint"]
       ];
       var host = $("exports");
       host.replaceChildren();
       items.forEach(function (item) {
         var button = el("button", "panel");
         button.type = "button";
-        button.append(document.createTextNode(item[2]), el("small", "", item[3]));
+        button.append(document.createTextNode(t(item[2])), el("small", "", t(item[3])));
         button.addEventListener("click", function () { download(item[0], item[1]); });
         host.append(button);
       });
     }
     function download(path, filename) {
-      fetch(path, { headers: { Authorization: "Bearer " + state.token } }).then(function (response) {
-        if (!response.ok) throw new Error("\u5BFC\u51FA\u5931\u8D25");
+      fetch(path, { headers: { Authorization: "Bearer " + state.token } }).catch(function () {
+        throw failure(0);
+      }).then(function (response) {
+        if (!response.ok) throw { status: response.status, key: "export.failed" };
         return response.blob();
       }).then(function (blob) {
         var link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
         link.download = filename;
         link.click();
+        setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
       }).catch(showError);
     }
     function refresh() {
@@ -2649,7 +2769,6 @@ var ADMIN_HTML = `<!DOCTYPE html>
       ]).then(function (rows) {
         state.devices = Array.isArray(rows[0]) ? rows[0] : [];
         state.events = rows[1] && Array.isArray(rows[1].events) ? rows[1].events : [];
-        state.note = rows[1] && rows[1].note ? rows[1].note : "";
         state.conflicts = Array.isArray(rows[2]) ? rows[2] : [];
         if (!state.seriesTouched) {
           state.seriesType = chooseSeriesType(state.events);
@@ -2661,6 +2780,7 @@ var ADMIN_HTML = `<!DOCTYPE html>
         state.updatedAt = new Date();
         state.rq = null;
         state.recon = null;
+        state.loading = false;
         renderAll();
         if (state.view === "research") ensureRQ();
         if (state.view === "reconcile") ensureRecon();
@@ -2688,17 +2808,31 @@ var ADMIN_HTML = `<!DOCTYPE html>
       showView("overview");
       refresh();
     }
+    function renderPairNote() {
+      if (!state.pair) return;
+      $("pair-code").textContent = state.pair.code;
+      $("pair-note").textContent = t("pair.note", { device: state.pair.device_id });
+    }
+    document.querySelectorAll("[data-lang-select]").forEach(function (select) {
+      select.addEventListener("change", function () { setLocale(select.value, true); });
+    });
     $("login-form").addEventListener("submit", function (event) {
       event.preventDefault();
       var form = new FormData(event.target);
       var error = $("login-error");
       error.style.display = "none";
-      fetch("/api/v1/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: form.get("username"), password: form.get("password") }) }).then(function (response) {
-        return response.json().then(function (data) {
-          if (!response.ok) throw new Error(data.error || "\u767B\u5F55\u5931\u8D25");
+      fetch("/api/v1/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: form.get("username"), password: form.get("password") }) }).catch(function () {
+        throw failure(0);
+      }).then(function (response) {
+        return response.text().then(function (text) {
+          var data = readJSON(text);
+          if (!response.ok) throw failure(response.status, (data && data.error) || "");
           signedIn(data);
         });
-      }).catch(function (err) { error.style.display = "block"; error.textContent = err.message || "\u767B\u5F55\u5931\u8D25"; });
+      }).catch(function (err) {
+        error.style.display = "block";
+        error.textContent = err && err.status === 401 ? t("err.invalidCredentials") : (err && err.status != null ? describe(err) : t("login.failed"));
+      });
     });
     $("nav").addEventListener("click", function (event) {
       var button = event.target.closest("button");
@@ -2726,6 +2860,14 @@ var ADMIN_HTML = `<!DOCTYPE html>
     $("next").addEventListener("click", function () { state.page++; renderRecords(); });
     $("drawer-close").addEventListener("click", function () { $("drawer").hidden = true; });
     $("drawer").addEventListener("click", function (event) { if (event.target === $("drawer")) $("drawer").hidden = true; });
+    $("pair-close").addEventListener("click", function () { $("pair-modal").hidden = true; });
+    $("pair-modal").addEventListener("click", function (event) { if (event.target === $("pair-modal")) $("pair-modal").hidden = true; });
+    $("pair-copy").addEventListener("click", function () {
+      if (state.pair && navigator.clipboard) navigator.clipboard.writeText(state.pair.code).then(function () { $("pair-copy").textContent = t("pair.copied"); }).catch(function () { /* clipboard blocked */ });
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") { $("pair-modal").hidden = true; $("drawer").hidden = true; }
+    });
     $("device-form").addEventListener("submit", function (event) {
       event.preventDefault();
       var form = new FormData(event.target);
@@ -2738,11 +2880,14 @@ var ADMIN_HTML = `<!DOCTYPE html>
       event.preventDefault();
       var id = String(new FormData(event.target).get("device_id") || "");
       api("/api/v1/admin/devices/" + encodeURIComponent(id) + "/pairing-codes", { method: "POST" }).then(function (data) {
-        $("pair-code").textContent = data.code;
-        $("pair-note").textContent = "\u91C7\u96C6\u7AEF " + data.device_id + " \xB7 10 \u5206\u949F\u5185\u6709\u6548 \xB7 \u53EA\u80FD\u4F7F\u7528\u4E00\u6B21";
+        state.pair = data;
+        renderPairNote();
+        $("pair-copy").textContent = t("pair.copy");
+        $("pair-modal").hidden = false;
       }).catch(showError);
     });
-    renderExports();
+    var initial = storedLocale();
+    setLocale(supported(initial) ? initial : document.documentElement.lang, false);
     if (token()) {
       state.token = token();
       state.role = sessionStorage.getItem("bylw_role") || "";
@@ -2750,12 +2895,63 @@ var ADMIN_HTML = `<!DOCTYPE html>
       $("login-screen").hidden = true;
       $("app").hidden = false;
       paintUser();
+      showView("overview");
       refresh();
     }
   <\/script>
 </body>
 </html>
 `;
+
+// src/i18n.ts
+var FALLBACK_LOCALE = "en";
+var HTML_OPEN = '<html lang="en" dir="ltr">';
+function isRTL(locale) {
+  return locale === "ar";
+}
+__name(isRTL, "isRTL");
+function matchLocale(header) {
+  const prefs = [];
+  for (const part of (header ?? "").split(",")) {
+    const fields = part.trim().split(";");
+    const tag = fields[0].trim();
+    if (tag === "" || tag === "*") continue;
+    let q = 1;
+    for (const raw2 of fields.slice(1)) {
+      const param = raw2.trim();
+      if (param.startsWith("q=")) {
+        const value = param.slice(2);
+        if (value !== "" && !Number.isNaN(Number(value))) q = Number(value);
+      }
+    }
+    if (q <= 0) continue;
+    prefs.push({ tag, q });
+  }
+  prefs.sort((a, b) => b.q - a.q);
+  for (const pref of prefs) {
+    const code = matchTag(pref.tag);
+    if (code) return code;
+  }
+  return FALLBACK_LOCALE;
+}
+__name(matchLocale, "matchLocale");
+function matchTag(tag) {
+  const lower = tag.replace(/_/g, "-").toLowerCase();
+  const exact = ADMIN_LOCALES.find((code) => code.toLowerCase() === lower);
+  if (exact) return exact;
+  const parts = lower.split("-");
+  if (parts[0] === "zh") {
+    return parts.slice(1).some((sub) => sub === "hant" || sub === "tw" || sub === "hk" || sub === "mo") ? "zh-TW" : "zh-CN";
+  }
+  if (parts[0] === "tl" || parts[0] === "fil") return "fil";
+  return ADMIN_LOCALES.find((code) => code.toLowerCase() === parts[0]) ?? "";
+}
+__name(matchTag, "matchTag");
+function localizedAdminPage(locale) {
+  const dir = isRTL(locale) ? "rtl" : "ltr";
+  return ADMIN_HTML.replace(HTML_OPEN, `<html lang="${locale}" dir="${dir}">`);
+}
+__name(localizedAdminPage, "localizedAdminPage");
 
 // src/json.ts
 var Ordered = class {
@@ -3533,22 +3729,25 @@ async function upsertDevice(db, id, name) {
 }
 __name(upsertDevice, "upsertDevice");
 async function registerDevice(db, deviceID, name) {
-  await upsertDevice(db, deviceID, name);
-  const token2 = await issueDeviceToken(db, deviceID);
-  if (!token2) {
-    throw new Error("token failed");
-  }
+  const token2 = randomToken();
+  const at = nowNano();
+  await db.batch([
+    db.prepare(
+      `INSERT INTO devices(device_id, name, created_at) VALUES (?, ?, ?)
+         ON CONFLICT(device_id) DO UPDATE SET name = excluded.name`
+    ).bind(deviceID, name, at),
+    db.prepare("INSERT INTO device_tokens(token_hash, device_id, created_at) VALUES (?, ?, ?)").bind(await sha256Hex(token2), deviceID, at)
+  ]);
   return { token: token2, device_id: deviceID };
 }
 __name(registerDevice, "registerDevice");
 async function issueDeviceToken(db, deviceID) {
-  const row = await db.prepare("SELECT COUNT(1) AS n FROM devices WHERE device_id = ?").bind(deviceID).first();
-  if (num(row?.n) === 0) {
-    return null;
-  }
   const token2 = randomToken();
-  await db.prepare("INSERT INTO device_tokens(token_hash, device_id, created_at) VALUES (?, ?, ?)").bind(await sha256Hex(token2), deviceID, nowNano()).run();
-  return token2;
+  const inserted = await db.prepare(
+    `INSERT INTO device_tokens(token_hash, device_id, created_at)
+       SELECT ?1, device_id, ?2 FROM devices WHERE device_id = ?3`
+  ).bind(await sha256Hex(token2), nowNano(), deviceID).run();
+  return num(inserted.meta?.changes) === 1 ? token2 : null;
 }
 __name(issueDeviceToken, "issueDeviceToken");
 async function deviceByToken(db, token2) {
@@ -3560,22 +3759,21 @@ async function deviceByToken(db, token2) {
 }
 __name(deviceByToken, "deviceByToken");
 async function issuePairingCode(db, deviceID) {
-  const row = await db.prepare("SELECT COUNT(1) AS n FROM devices WHERE device_id = ?").bind(deviceID).first();
-  if (num(row?.n) === 0) {
-    return null;
-  }
   const created = nowNano();
   const expires = nowNano(new Date(Date.now() + 10 * 60 * 1e3));
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = randomPairingCode();
-    try {
-      await db.prepare("INSERT INTO pairing_codes(code, device_id, expires_at, created_at) VALUES (?, ?, ?, ?)").bind(code, deviceID, expires, created).run();
+    const inserted = await db.prepare(
+      `INSERT INTO pairing_codes(code, device_id, expires_at, created_at)
+         SELECT ?1, device_id, ?2, ?3 FROM devices WHERE device_id = ?4
+         ON CONFLICT(code) DO NOTHING`
+    ).bind(code, expires, created, deviceID).run();
+    if (num(inserted.meta?.changes) === 1) {
       return { code, expires_at: expires };
-    } catch (err) {
-      const message = String(err);
-      if (!message.toLowerCase().includes("unique")) {
-        throw err;
-      }
+    }
+    const device = await db.prepare("SELECT 1 AS ok FROM devices WHERE device_id = ?").bind(deviceID).first();
+    if (!device) {
+      return null;
     }
   }
   throw new Error("pairing code collision");
@@ -3592,75 +3790,70 @@ async function redeemPairingCode(db, code) {
   }
   const token2 = randomToken();
   const usedAt = nowNano();
-  const updated = await db.prepare("UPDATE pairing_codes SET used_at = ? WHERE code = ? AND used_at IS NULL").bind(usedAt, code).run();
-  if (num(updated.meta?.changes) !== 1) {
+  const [, inserted] = await db.batch([
+    db.prepare("UPDATE pairing_codes SET used_at = ?1 WHERE code = ?2 AND used_at IS NULL").bind(usedAt, code),
+    db.prepare(
+      `INSERT INTO device_tokens(token_hash, device_id, created_at)
+         SELECT ?1, device_id, ?2 FROM pairing_codes WHERE code = ?3 AND changes() = 1`
+    ).bind(await sha256Hex(token2), usedAt, code)
+  ]);
+  if (num(inserted.meta?.changes) !== 1) {
     return null;
-  }
-  try {
-    await db.prepare("INSERT INTO device_tokens(token_hash, device_id, created_at) VALUES (?, ?, ?)").bind(await sha256Hex(token2), row.device_id, usedAt).run();
-  } catch (err) {
-    await db.prepare("UPDATE pairing_codes SET used_at = NULL WHERE code = ? AND used_at = ?").bind(code, usedAt).run();
-    throw err;
   }
   return { token: token2, device_id: row.device_id };
 }
 __name(redeemPairingCode, "redeemPairingCode");
 async function ingest(db, event, hash, canonical) {
-  const existing = await db.prepare("SELECT payload_hash, server_received_at FROM events WHERE device_id = ? AND event_id = ?").bind(event.device_id, event.event_id).first();
-  if (!existing) {
-    const received = nowNano();
-    const valuesJSON = encode(event.values);
-    try {
-      await db.batch([
-        db.prepare(
-          `INSERT INTO events(device_id, event_id, payload_hash, canonical_json, server_received_at,
-              measurement_type, unit, sensor_address, sensor_kind, sensor_model, monotonic_us,
-              wall_time_utc, clock_state, operating_state, values_json)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-        ).bind(
-          event.device_id,
-          event.event_id,
-          hash,
-          canonical,
-          received,
-          event.measurement_type,
-          event.unit,
-          event.sensor_address,
-          event.sensor_kind,
-          event.sensor_model,
-          event.monotonic_us,
-          event.wall_time_utc,
-          event.clock_state,
-          event.operating_state,
-          valuesJSON
-        ),
-        db.prepare(
-          `INSERT INTO ingest_log(device_id, event_id, result, presented_hash, stored_hash, at)
-             VALUES (?, ?, 'stored', ?, ?, ?)`
-        ).bind(event.device_id, event.event_id, hash, hash, received)
-      ]);
-      return { result: "stored", payload_hash: hash, server_received_at: received };
-    } catch (err) {
-      const again = await db.prepare("SELECT payload_hash, server_received_at FROM events WHERE device_id = ? AND event_id = ?").bind(event.device_id, event.event_id).first();
-      if (!again) {
-        throw err;
-      }
-      return replay(db, event, hash, again.payload_hash, again.server_received_at);
-    }
+  const received = nowNano();
+  const results = await db.batch([
+    db.prepare(
+      `INSERT INTO events(device_id, event_id, payload_hash, canonical_json, server_received_at,
+          measurement_type, unit, sensor_address, sensor_kind, sensor_model, monotonic_us,
+          wall_time_utc, clock_state, operating_state, values_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(device_id, event_id) DO NOTHING`
+    ).bind(
+      event.device_id,
+      event.event_id,
+      hash,
+      canonical,
+      received,
+      event.measurement_type,
+      event.unit,
+      event.sensor_address,
+      event.sensor_kind,
+      event.sensor_model,
+      event.monotonic_us,
+      event.wall_time_utc,
+      event.clock_state,
+      event.operating_state,
+      encode(event.values)
+    ),
+    db.prepare(
+      `INSERT INTO ingest_log(device_id, event_id, result, presented_hash, stored_hash, at)
+         SELECT ?1, ?2, 'stored', ?3, ?3, ?4 WHERE changes() = 1`
+    ).bind(event.device_id, event.event_id, hash, received),
+    db.prepare(
+      `INSERT INTO ingest_log(device_id, event_id, result, presented_hash, stored_hash, at)
+         SELECT device_id, event_id, CASE WHEN payload_hash = ?3 THEN 'duplicate' ELSE 'conflict' END, ?3, payload_hash, ?4
+         FROM events WHERE device_id = ?1 AND event_id = ?2 AND changes() = 0`
+    ).bind(event.device_id, event.event_id, hash, received),
+    db.prepare("SELECT payload_hash, server_received_at FROM events WHERE device_id = ? AND event_id = ?").bind(event.device_id, event.event_id)
+  ]);
+  const kept = results[3].results[0];
+  if (!kept) {
+    throw new Error("ingest: event missing after insert");
   }
-  return replay(db, event, hash, existing.payload_hash, existing.server_received_at);
+  if (num(results[0].meta?.changes) === 1) {
+    return { result: "stored", payload_hash: hash, server_received_at: kept.server_received_at };
+  }
+  return {
+    result: kept.payload_hash === hash ? "duplicate" : "conflict",
+    payload_hash: kept.payload_hash,
+    server_received_at: kept.server_received_at
+  };
 }
 __name(ingest, "ingest");
-async function replay(db, event, hash, storedHash, received) {
-  const result = storedHash === hash ? "duplicate" : "conflict";
-  const at = nowNano();
-  await db.prepare(
-    `INSERT INTO ingest_log(device_id, event_id, result, presented_hash, stored_hash, at)
-       VALUES (?, ?, ?, ?, ?, ?)`
-  ).bind(event.device_id, event.event_id, result, hash, storedHash, at).run();
-  return { result, payload_hash: storedHash, server_received_at: received };
-}
-__name(replay, "replay");
 async function getEvent(db, deviceID, eventID) {
   return db.prepare("SELECT canonical_json, payload_hash, server_received_at FROM events WHERE device_id = ? AND event_id = ?").bind(deviceID, eventID).first();
 }
@@ -3823,12 +4016,32 @@ async function counts(db) {
 }
 __name(counts, "counts");
 async function addGroundTruth(db, row) {
-  await db.prepare(
-    `INSERT INTO ground_truth(device_id, match_key, reference_type, reference_value, observed_at, observer, notes, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-  ).bind(row.device_id, row.match_key, row.reference_type, row.reference_value, row.observed_at, row.observer, row.notes, nowNano()).run();
+  await addGroundTruthRows(db, [row]);
 }
 __name(addGroundTruth, "addGroundTruth");
+async function addGroundTruthRows(db, rows) {
+  if (rows.length === 0) {
+    return;
+  }
+  const at = nowNano();
+  await db.batch(
+    rows.map(
+      (row) => db.prepare(
+        `INSERT INTO ground_truth(device_id, match_key, reference_type, reference_value, observed_at, observer, notes, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(row.device_id, row.match_key, row.reference_type, row.reference_value, row.observed_at, row.observer, row.notes, at)
+    )
+  );
+}
+__name(addGroundTruthRows, "addGroundTruthRows");
+async function ready(db) {
+  const row = await db.prepare(
+    `SELECT COUNT(1) AS n FROM sqlite_master
+       WHERE type = 'table' AND name IN ('events', 'ingest_log', 'device_tokens', 'pairing_codes')`
+  ).first();
+  return num(row?.n) === 4;
+}
+__name(ready, "ready");
 async function listGroundTruth(db) {
   const rows = await db.prepare(
     `SELECT id, device_id, match_key, reference_type, reference_value, observed_at, observer, notes
@@ -3894,10 +4107,9 @@ app.use("*", async (c, next) => {
   if (c.req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: CORS });
   }
-  try {
-    await ensureAdmin(c.env);
-  } catch (err) {
-    console.log(JSON.stringify({ level: "error", msg: "bootstrap failed", err: String(err) }));
+  const declared = c.req.header("content-length");
+  if (declared && Number(declared) > MAX_BODY) {
+    return json(413, { error: "request body too large" });
   }
   await next();
 });
@@ -3909,19 +4121,31 @@ app.get("/health", async (c) => {
   }
   return json(200, { status: "ok", time: formatRFC3339(/* @__PURE__ */ new Date()) });
 });
+app.get("/ready", async (c) => {
+  try {
+    if (await ready(c.env.DB)) {
+      return json(200, { status: "ready" });
+    }
+  } catch {
+  }
+  return json(503, { status: "not_ready" });
+});
 app.all("/", (c) => {
   if (c.req.method !== "GET" && c.req.method !== "HEAD") {
     return text("Method Not Allowed\n", 405, { Allow: "GET" });
   }
+  const locale = matchLocale(c.req.header("accept-language"));
   const headers = {
     ...CORS,
     "Content-Type": "text/html; charset=utf-8",
-    "Cache-Control": "no-cache"
+    "Cache-Control": "no-cache",
+    "Content-Language": locale,
+    Vary: "Accept-Language"
   };
   if (c.req.method === "HEAD") {
     return new Response(null, { status: 200, headers });
   }
-  return new Response(ADMIN_HTML, { status: 200, headers });
+  return new Response(localizedAdminPage(locale), { status: 200, headers });
 });
 app.post("/api/v1/auth/login", async (c) => {
   const body = await readJSON(c.req.raw);
@@ -3930,6 +4154,11 @@ app.post("/api/v1/auth/login", async (c) => {
   }
   const username = typeof body.value.username === "string" ? body.value.username.trim() : "";
   const password = typeof body.value.password === "string" ? body.value.password : "";
+  try {
+    await ensureAdmin(c.env);
+  } catch (err) {
+    console.log(JSON.stringify({ level: "error", msg: "bootstrap failed", err: String(err) }));
+  }
   const session = await login(c.env.DB, username, password, SESSION_TTL_MS);
   if (!session) {
     return json(401, { error: "invalid credentials" });
@@ -3959,8 +4188,7 @@ app.post("/api/v1/devices/register", async (c) => {
     const issued = await registerDevice(c.env.DB, deviceID, name);
     return json(201, { token: issued.token, device_id: issued.device_id, note: TOKEN_NOTE });
   } catch (err) {
-    console.log(JSON.stringify({ level: "error", msg: "register failed", err: String(err) }));
-    return json(500, { error: "register failed" });
+    return failure(err, "register failed");
   }
 });
 app.post("/api/v1/devices/pair", async (c) => {
@@ -3972,7 +4200,12 @@ app.post("/api/v1/devices/pair", async (c) => {
   if (!/^\d{6}$/.test(code)) {
     return json(400, { error: "pairing code rejected" });
   }
-  const issued = await redeemPairingCode(c.env.DB, code);
+  let issued;
+  try {
+    issued = await redeemPairingCode(c.env.DB, code);
+  } catch (err) {
+    return failure(err, "pairing failed");
+  }
   if (!issued) {
     return json(400, { error: "pairing code rejected" });
   }
@@ -4026,8 +4259,7 @@ app.post("/api/v1/devices/:device_id/events", async (c) => {
       server_received_at: outcome.server_received_at
     });
   } catch (err) {
-    console.log(JSON.stringify({ level: "error", msg: "ingest failed", err: String(err) }));
-    return json(500, { error: "ingest failed" });
+    return failure(err, "ingest failed");
   }
 });
 app.get("/api/v1/devices/:device_id/events/:event_id", async (c) => {
@@ -4244,7 +4476,7 @@ app.post("/api/v1/ground-truth/import", async (c) => {
   if (!rows) {
     return json(400, { error: "invalid CSV" });
   }
-  let saved = 0;
+  const batch = [];
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
     if (i === 0 && row.length > 0 && row[0] === "device_id") {
@@ -4257,22 +4489,23 @@ app.post("/api/v1/ground-truth/import", async (c) => {
     if (!observed) {
       return json(400, { error: "observed_at must be RFC3339" });
     }
-    try {
-      await addGroundTruth(c.env.DB, {
-        device_id: row[0],
-        match_key: row[1],
-        reference_type: row[2],
-        reference_value: row[3],
-        observed_at: formatRFC3339(observed),
-        observer: row[5],
-        notes: row.length > 6 ? row[6] : ""
-      });
-    } catch {
-      return json(400, { error: "could not import a row" });
-    }
-    saved++;
+    batch.push({
+      device_id: row[0],
+      match_key: row[1],
+      reference_type: row[2],
+      reference_value: row[3],
+      observed_at: formatRFC3339(observed),
+      observer: row[5],
+      notes: row.length > 6 ? row[6] : ""
+    });
   }
-  return json(201, { imported: saved });
+  try {
+    await addGroundTruthRows(c.env.DB, batch);
+  } catch (err) {
+    const transient = failure(err, "could not import a row");
+    return transient.status === 503 ? transient : json(400, { error: "could not import a row" });
+  }
+  return json(201, { imported: batch.length });
 });
 app.post("/api/v1/admin/users", async (c) => {
   const user = await requireAdmin(c);
@@ -4338,20 +4571,27 @@ app.post("/api/v1/admin/devices/:device_id/pairing-codes", async (c) => {
     }
     return json(201, { code: issued.code, device_id: deviceID, expires_at: issued.expires_at, ttl_seconds: 600 });
   } catch (err) {
-    console.log(JSON.stringify({ level: "error", msg: "pairing code failed", err: String(err) }));
-    return json(500, { error: "pairing code failed" });
+    return failure(err, "pairing code failed");
   }
 });
 app.notFound(() => text("404 page not found\n", 404));
-app.onError((err) => {
-  console.log(JSON.stringify({ level: "error", msg: "unhandled", err: err.message }));
-  return json(500, { error: "internal error" });
-});
+app.onError((err) => failure(err, "internal error"));
 var http_default = app;
-function json(status, value) {
+var TRANSIENT = /overloaded|database is locked|SQLITE_BUSY|timed? ?out|network connection lost|connection reset|internal error; reference/i;
+function failure(err, msg) {
+  const detail = err instanceof Error ? err.message : String(err);
+  if (TRANSIENT.test(detail)) {
+    console.log(JSON.stringify({ level: "warn", msg: "transient storage failure", context: msg, err: detail }));
+    return json(503, { error: "server busy" }, { "Retry-After": "1" });
+  }
+  console.log(JSON.stringify({ level: "error", msg, err: detail }));
+  return json(500, { error: msg });
+}
+__name(failure, "failure");
+function json(status, value, extra) {
   return new Response(jsonBody(value), {
     status,
-    headers: { ...CORS, "Content-Type": "application/json; charset=utf-8" }
+    headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", ...extra }
   });
 }
 __name(json, "json");

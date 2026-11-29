@@ -1,26 +1,30 @@
 import 'package:bylwapp/journal/canonical_event.dart';
 import 'package:bylwapp/journal/journal_store.dart';
+import 'package:bylwapp/l10n/l10n.dart';
 
 class DeviceProfile {
   const DeviceProfile({
     required this.kind,
-    required this.title,
     required this.driverId,
     required this.sensorKind,
     required this.types,
-    required this.guide,
   });
 
   final String kind;
-  final String title;
   final String driverId;
   final String sensorKind;
   final Set<String> types;
-  final String guide;
+
+  String get title => deviceTitle(kind);
+
+  String get guide => switch (kind) {
+    'ring' => appStrings.guideRing,
+    'heart_rate' => appStrings.guideHeartStrap,
+    _ => appStrings.guideBpMonitor,
+  };
 
   static const ring = DeviceProfile(
     kind: 'ring',
-    title: '戒指',
     driverId: 'yawell_ring',
     sensorKind: 'ring',
     types: {
@@ -31,23 +35,18 @@ class DeviceProfile {
       'sleep',
       'sleep_session',
     },
-    guide: '打开戒指蓝牙。已连接过的戒指会在打开应用时自动重连；第一次请到「设备」页扫描 R12、R09 或 R05。',
   );
   static const heart = DeviceProfile(
     kind: 'heart_rate',
-    title: '心率带 H303',
     driverId: 'heart_rate',
     sensorKind: 'heart_rate',
     types: {'heart_rate'},
-    guide: '把心率带戴好并打开，到「设备」页连接 H303。',
   );
   static const pressure = DeviceProfile(
     kind: 'blood_pressure',
-    title: '血压计 YE680B',
     driverId: 'blood_pressure',
     sensorKind: 'blood_pressure',
     types: {'blood_pressure'},
-    guide: '打开血压计，到「设备」页连接 YE680B，测量完成后读数会出现在这里。',
   );
 
   static DeviceProfile? ofKind(String kind) {
@@ -122,17 +121,19 @@ DateTime eventTime(CanonicalEvent event) {
 bool sameDevice(JournalRecord row, DeviceProfile profile) =>
     profile.matches(row.event);
 
+/// Display name of a collector kind: ring, heart-rate strap or BP monitor.
+String deviceTitle(String kind) => switch (kind) {
+  'ring' => appStrings.deviceRing,
+  'heart_rate' => appStrings.deviceHeartStrap,
+  'blood_pressure' => appStrings.deviceBpMonitor,
+  _ => kind,
+};
+
 String syncLabel(String state) {
-  switch (state) {
-    case 'synced':
-      return '已同步';
-    case 'conflict':
-      return '冲突';
-    case 'pending':
-    case 'retry_failed':
-    case 'auth_blocked':
-      return '待上传';
-    default:
-      return state;
-  }
+  return switch (state) {
+    'synced' => appStrings.syncSynced,
+    'conflict' => appStrings.syncConflict,
+    'pending' || 'retry_failed' || 'auth_blocked' => appStrings.syncPending,
+    _ => state,
+  };
 }

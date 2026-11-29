@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:bylwapp/app.dart';
 import 'package:bylwapp/ble/ble_client.dart';
 import 'package:bylwapp/data/memory_health_repository.dart';
+import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/models/health_record.dart';
 import 'package:bylwapp/screens/settings_screen.dart';
 import 'package:bylwapp/settings/settings_store.dart';
@@ -34,6 +35,7 @@ void main() {
         repository: repository,
         settings: MemorySettingsStore(),
         ble: FakeBleClient(),
+        locale: LocaleController(const Locale('zh')),
       ),
     );
     await tester.pumpAndSettle();
@@ -45,7 +47,12 @@ void main() {
   testWidgets('settings saves the server base url', (tester) async {
     final settings = MemorySettingsStore();
     await tester.pumpWidget(
-      MaterialApp(home: SettingsScreen(settings: settings)),
+      MaterialApp(
+        locale: const Locale('zh'),
+        supportedLocales: appLocales,
+        localizationsDelegates: appLocalizationsDelegates,
+        home: SettingsScreen(settings: settings),
+      ),
     );
     await tester.pumpAndSettle();
 

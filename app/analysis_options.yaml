@@ -14,6 +14,8 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+    # Output of `flutter gen-l10n`; regenerated from lib/l10n/*.arb.
+    - lib/l10n/gen/**
 
 linter:
   # The lint rules applied to this project can be customized in the

@@ -1,5 +1,6 @@
 import 'package:bylwapp/ble/bytes.dart';
 import 'package:bylwapp/ble/ring/ring_packet.dart';
+import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/models/health_record.dart';
 
 class RingParseResult {
@@ -195,7 +196,9 @@ String? ringNoticeLabel(List<int> packet) {
       final celsius = parsed.measurements.isEmpty
           ? null
           : parsed.measurements.single.values['celsius'];
-      if (celsius is num) return '体温 ${celsius.toStringAsFixed(1)}';
+      if (celsius is num) {
+        return appStrings.ringTemperature(celsius.toStringAsFixed(1));
+      }
     }
     return null;
   }
@@ -206,17 +209,17 @@ String? ringNoticeLabel(List<int> packet) {
   if (command == 0x02) {
     final subtype = packet.length > 1 ? packet[1] & 0xff : 0;
     final hex = subtype.toRadixString(16).padLeft(2, '0');
-    if (subtype == 0) return '手势已确认';
-    if (subtype == 2) return '检测到挥手';
-    return '手势回应 0x02/$hex';
+    if (subtype == 0) return appStrings.ringGestureConfirmed;
+    if (subtype == 2) return appStrings.ringWaveDetected;
+    return appStrings.ringGestureReply(hex);
   }
   if (_routineHistoryCommand(command)) return null;
   final battery = parseBattery(packet);
-  if (battery != null) return '电量 ${battery.percent}%';
+  if (battery != null) return appStrings.ringBattery(battery.percent);
   if (command == RingPacket.cmdBattery && packet.length >= 2) {
-    return '电量 ${packet[1] & 0xff}%';
+    return appStrings.ringBattery(packet[1] & 0xff);
   }
-  if (command == RingPacket.cmdFind) return '戒指已响应寻找';
+  if (command == RingPacket.cmdFind) return appStrings.ringFindAck;
   return 'unknown 0x${command.toRadixString(16).padLeft(2, '0')}';
 }
 
@@ -226,21 +229,22 @@ String describeAnyRingPacket(List<int> packet) {
   if (known != null) return known;
   if (packet.isEmpty) return 'unknown';
   final command = packet[0] & 0xff;
+  final l = appStrings;
   final routine = switch (command) {
-    RingPacket.cmdSetDateTime => '对时',
-    RingPacket.cmdSyncHeartRate => '心率历史',
-    RingPacket.cmdAutoHeartRate => '自动心率',
-    RingPacket.cmdAutoSpo2 => '自动血氧',
-    RingPacket.cmdAutoStress => '自动压力',
-    RingPacket.cmdSyncStress => '压力历史',
-    RingPacket.cmdSyncHrv => 'HRV历史',
-    RingPacket.cmdAutoTempPref => '体温开关',
-    RingPacket.cmdSyncActivity => '步数历史',
-    RingPacket.cmdTodaySummary => '今日汇总',
-    RingPacket.cmdStopHeartRate => '停止心率',
-    RingPacket.cmdRealtimeHeartRate => '心率保活',
-    RingPacket.cmdBigDataV2 => '历史数据',
-    RingPacket.cmdManualHeartRate => '实时测量',
+    RingPacket.cmdSetDateTime => l.ringCmdSetTime,
+    RingPacket.cmdSyncHeartRate => l.ringCmdHeartHistory,
+    RingPacket.cmdAutoHeartRate => l.ringCmdAutoHeart,
+    RingPacket.cmdAutoSpo2 => l.ringCmdAutoSpo2,
+    RingPacket.cmdAutoStress => l.ringCmdAutoStress,
+    RingPacket.cmdSyncStress => l.ringCmdStressHistory,
+    RingPacket.cmdSyncHrv => l.ringCmdHrvHistory,
+    RingPacket.cmdAutoTempPref => l.ringCmdTempSwitch,
+    RingPacket.cmdSyncActivity => l.ringCmdStepsHistory,
+    RingPacket.cmdTodaySummary => l.ringCmdTodaySummary,
+    RingPacket.cmdStopHeartRate => l.ringCmdStopHeart,
+    RingPacket.cmdRealtimeHeartRate => l.ringCmdHeartKeepalive,
+    RingPacket.cmdBigDataV2 => l.ringCmdBigData,
+    RingPacket.cmdManualHeartRate => l.ringCmdManual,
     _ => null,
   };
   if (routine != null) return routine;
@@ -250,8 +254,13 @@ String describeAnyRingPacket(List<int> packet) {
   return 'unknown 0x$hex/0x$sub';
 }
 
+/// Labels are localized, so unknown packets are recognised by the `unknown`
+/// prefix or the raw `0x73/0x..` subtype that every language keeps. `未知`
+/// covers traces stored before the labels were localized.
 bool ringLabelUnknown(String label) {
-  return label.startsWith('unknown') || label.startsWith('未知');
+  return label.startsWith('unknown') ||
+      label.startsWith('未知') ||
+      label.contains('0x73/0x');
 }
 
 bool _routineHistoryCommand(int command) {
@@ -331,34 +340,40 @@ int? parsePackageLength(List<int> packet) {
   return length == 0 ? null : length;
 }
 
-/// Chinese label for a 0x73 notification, including unknown subtypes.
+/// Label for a 0x73 notification, including unknown subtypes. Unknown
+/// subtypes keep the raw `0x73/0x..` code so [ringLabelUnknown] can spot them.
 String describeRingNotification(List<int> packet) {
+  final l = appStrings;
   final subtype = packet.length > 1 ? packet[1] & 0xff : 0;
   final hex = subtype.toRadixString(16).padLeft(2, '0');
   switch (subtype) {
     case 0x01:
-      return '有新的心率数据';
+      return l.ringNoticeNewHeart;
     case 0x03:
-      return '有新的血氧数据';
+      return l.ringNoticeNewSpo2;
     case 0x04:
-      return '有新的步数明细';
+      return l.ringNoticeNewSteps;
     case 0x05:
-      return '有新的体温数据';
+      return l.ringNoticeNewTemp;
     case 0x0c:
       final percent = packet.length > 2 ? packet[2] & 0xff : 0;
       final charging = packet.length > 3 && (packet[3] & 0xff) == 1;
-      return charging ? '电量 $percent% 充电中' : '电量 $percent%';
+      return charging ? l.ringBatteryCharging(percent) : l.ringBattery(percent);
     case 0x12:
       final live = parseLiveActivity(packet);
-      if (live == null) return '实时步数';
-      return '步数 ${live.steps}，距离 ${live.distanceMeters} 米，热量原始值 ${live.rawCalories}（单位未确定）';
+      if (live == null) return l.ringLiveSteps;
+      return l.ringLiveActivity(
+        live.steps,
+        live.distanceMeters,
+        live.rawCalories,
+      );
     case 0x27:
       final raw = _guessTemperatureRaw(packet);
-      if (raw == null) return '推测体温';
+      if (raw == null) return l.ringTempGuess;
       final celsius = raw / 10 + 20;
-      return '推测体温 ${celsius.toStringAsFixed(1)} °C';
+      return l.ringTempGuessValue(celsius.toStringAsFixed(1));
     default:
-      return '未知通知 0x73/0x$hex';
+      return l.ringUnknownNotice('0x73/0x$hex');
   }
 }
 

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:bylwapp/journal/canonical_event.dart';
 import 'package:bylwapp/journal/journal_store.dart';
+import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/reminders/reminder_engine.dart';
 import 'package:bylwapp/settings/settings_store.dart';
 import 'package:bylwapp/usability/sus.dart';
@@ -97,6 +98,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
       context: context,
       showDragHandle: true,
       builder: (context) {
+        final l = context.l10n;
         return StatefulBuilder(
           builder: (context, setSheet) {
             return Padding(
@@ -110,20 +112,23 @@ class _ReminderScreenState extends State<ReminderScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('添加提醒', style: Theme.of(context).textTheme.titleLarge),
+                  Text(
+                    l.reminderAdd,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
                   const SizedBox(height: 16),
                   Wrap(
                     spacing: 12,
                     runSpacing: 12,
                     children: [
                       ChoiceChip(
-                        label: const Text('服药'),
+                        label: Text(l.reminderMedication),
                         avatar: const Icon(Icons.medication_outlined, size: 18),
                         selected: kind == 'MEDICATION',
                         onSelected: (_) => setSheet(() => kind = 'MEDICATION'),
                       ),
                       ChoiceChip(
-                        label: const Text('喝水'),
+                        label: Text(l.reminderHydration),
                         avatar: const Icon(Icons.water_drop_outlined, size: 18),
                         selected: kind == 'HYDRATION',
                         onSelected: (_) => setSheet(() => kind = 'HYDRATION'),
@@ -131,7 +136,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  const Text('多久之后'),
+                  Text(l.reminderHowLong),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
@@ -139,7 +144,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
                     children: [
                       for (final option in const [1, 5, 15, 30, 60])
                         ChoiceChip(
-                          label: Text('$option 分钟'),
+                          label: Text(l.commonMinutes(option)),
                           selected: minutes == option,
                           onSelected: (_) => setSheet(() => minutes = option),
                         ),
@@ -147,10 +152,10 @@ class _ReminderScreenState extends State<ReminderScreen> {
                   ),
                   const SizedBox(height: 16),
                   Align(
-                    alignment: Alignment.centerRight,
+                    alignment: AlignmentDirectional.centerEnd,
                     child: FilledButton(
                       onPressed: () => Navigator.pop(context, true),
-                      child: const Text('添加'),
+                      child: Text(l.reminderAddConfirm),
                     ),
                   ),
                 ],
@@ -171,7 +176,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
       await widget.study.journalReminder(item);
     }
     await _maybeCare();
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   Future<void> _ack(ReminderDraft item) async {
@@ -182,7 +187,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
     if (updated != null) {
       await widget.study.journalReminder(updated);
     }
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   Future<void> _miss(ReminderDraft item) async {
@@ -201,7 +206,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
     if (updated != null) {
       await widget.study.journalReminder(updated);
     }
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   Future<void> _maybeCare() async {
@@ -255,6 +260,7 @@ class _ReminderScreenState extends State<ReminderScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final body = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -263,10 +269,13 @@ class _ReminderScreenState extends State<ReminderScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('提醒', style: Theme.of(context).textTheme.headlineSmall),
+              Text(
+                l.navReminders,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
               const SizedBox(height: 8),
               Text(
-                '服药和喝水先记在手机上。到点后确认，或标成错过、删失。',
+                l.reminderIntro,
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
@@ -279,12 +288,12 @@ class _ReminderScreenState extends State<ReminderScreen> {
                   FilledButton.icon(
                     onPressed: _openAdd,
                     icon: const Icon(Icons.add),
-                    label: const Text('添加提醒'),
+                    label: Text(l.reminderAdd),
                   ),
                   OutlinedButton.icon(
                     onPressed: _tick,
                     icon: const Icon(Icons.update),
-                    label: const Text('检查到期'),
+                    label: Text(l.reminderCheckDue),
                   ),
                 ],
               ),
@@ -324,16 +333,17 @@ class _ReminderList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     if (items.isEmpty) {
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        children: const [
-          SizedBox(height: 48),
-          Center(child: Icon(Icons.event_available_outlined, size: 48)),
-          SizedBox(height: 12),
-          Text('还没有提醒', textAlign: TextAlign.center),
-          SizedBox(height: 8),
-          Text('用上面的「添加提醒」记下服药或喝水', textAlign: TextAlign.center),
+        children: [
+          const SizedBox(height: 48),
+          const Center(child: Icon(Icons.event_available_outlined, size: 48)),
+          const SizedBox(height: 12),
+          Text(l.reminderEmptyTitle, textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+          Text(l.reminderEmptyHint, textAlign: TextAlign.center),
         ],
       );
     }
@@ -358,7 +368,11 @@ class _ReminderList extends StatelessWidget {
         upcoming.add(item);
       }
     }
-    final sections = [('今天', today), ('即将到期', upcoming), ('已完成', done)];
+    final sections = [
+      (l.commonToday, today),
+      (l.reminderUpcoming, upcoming),
+      (l.reminderDone, done),
+    ];
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -400,6 +414,7 @@ class _ReminderTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final water = item.kind == 'HYDRATION';
     final due = item.due.toLocal();
@@ -416,8 +431,8 @@ class _ReminderTile extends StatelessWidget {
             water ? Icons.water_drop_outlined : Icons.medication_outlined,
           ),
         ),
-        title: Text(water ? '喝水' : '服药'),
-        subtitle: Text('$when · ${_reminderLabel(item.disposition)}'),
+        title: Text(water ? l.reminderHydration : l.reminderMedication),
+        subtitle: Text('$when · ${_reminderLabel(l, item.disposition)}'),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -429,7 +444,7 @@ class _ReminderTile extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                 ),
                 onPressed: onAck,
-                child: const Text('确认'),
+                child: Text(l.commonConfirm),
               ),
             if (onMiss != null || onCensor != null)
               PopupMenuButton<String>(
@@ -437,9 +452,9 @@ class _ReminderTile extends StatelessWidget {
                   if (value == 'miss') onMiss?.call();
                   if (value == 'censor') onCensor?.call();
                 },
-                itemBuilder: (context) => const [
-                  PopupMenuItem(value: 'miss', child: Text('错过')),
-                  PopupMenuItem(value: 'censor', child: Text('删失')),
+                itemBuilder: (context) => [
+                  PopupMenuItem(value: 'miss', child: Text(l.reminderMiss)),
+                  PopupMenuItem(value: 'censor', child: Text(l.reminderCensor)),
                 ],
               ),
           ],
@@ -449,23 +464,16 @@ class _ReminderTile extends StatelessWidget {
   }
 }
 
-String _reminderLabel(String disposition) {
-  switch (disposition) {
-    case 'SCHEDULED':
-      return '已安排';
-    case 'COMMAND_LOGGED':
-      return '到期';
-    case 'ACK_TIMELY':
-      return '及时确认';
-    case 'ACK_DELAYED':
-      return '延迟确认';
-    case 'MISSED':
-      return '错过';
-    case 'CENSORED':
-      return '已删失';
-    default:
-      return disposition;
-  }
+String _reminderLabel(AppLocalizations l, String disposition) {
+  return switch (disposition) {
+    'SCHEDULED' => l.reminderScheduled,
+    'COMMAND_LOGGED' => l.reminderDue,
+    'ACK_TIMELY' => l.reminderAckTimely,
+    'ACK_DELAYED' => l.reminderAckDelayed,
+    'MISSED' => l.reminderMiss,
+    'CENSORED' => l.reminderCensored,
+    _ => disposition,
+  };
 }
 
 class LedgerScreen extends StatefulWidget {
@@ -523,47 +531,50 @@ class _LedgerScreenState extends State<LedgerScreen> {
       ),
     );
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('对照记录已写入本地日志，同步后才能进入服务器指标。')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.ledgerSaved)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: const Text('独立对照账')),
+      appBar: AppBar(title: Text(l.ledgerTitle)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('观察者在这里记下对照事实。没有对照行时，RQ2 比例保持不可计算，不会被写成 0。'),
+          Text(l.ledgerIntro),
           DropdownButton<String>(
             value: _type,
-            items: const [
-              DropdownMenuItem(value: 'worn', child: Text('是否佩戴')),
-              DropdownMenuItem(value: 'data_gap', child: Text('是否数据空档')),
-              DropdownMenuItem(value: 'care_attention', child: Text('是否照护逾期')),
+            items: [
+              DropdownMenuItem(value: 'worn', child: Text(l.ledgerWorn)),
+              DropdownMenuItem(value: 'data_gap', child: Text(l.ledgerDataGap)),
+              DropdownMenuItem(
+                value: 'care_attention',
+                child: Text(l.ledgerCareOverdue),
+              ),
               DropdownMenuItem(
                 value: 'reminder_perceived',
-                child: Text('是否看见提醒'),
+                child: Text(l.ledgerReminderSeen),
               ),
             ],
             onChanged: (value) => setState(() => _type = value ?? 'worn'),
           ),
           DropdownButton<String>(
             value: _value,
-            items: const [
-              DropdownMenuItem(value: 'true', child: Text('是')),
-              DropdownMenuItem(value: 'false', child: Text('否')),
+            items: [
+              DropdownMenuItem(value: 'true', child: Text(l.commonYes)),
+              DropdownMenuItem(value: 'false', child: Text(l.commonNo)),
             ],
             onChanged: (value) => setState(() => _value = value ?? 'true'),
           ),
           TextField(
             controller: _key,
-            decoration: const InputDecoration(labelText: '对照键 match_key'),
+            decoration: InputDecoration(labelText: l.ledgerMatchKey),
           ),
           const SizedBox(height: 8),
-          FilledButton(onPressed: _save, child: const Text('写入对照')),
+          FilledButton(onPressed: _save, child: Text(l.ledgerSave)),
         ],
       ),
     );
@@ -616,15 +627,20 @@ class _SusScreenState extends State<SusScreen> {
       return;
     }
     final score = response.score;
+    final l = context.l10n;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(score == null ? '有题目未作答，不计算总分。' : '已记录，分数 $score'),
+        content: Text(
+          score == null ? l.susIncomplete : l.susSaved(score.toString()),
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
+    final prompts = susPrompts(l);
     return Scaffold(
       appBar: AppBar(title: Text('SUS ${_page + 1}/10')),
       body: Column(
@@ -642,7 +658,7 @@ class _SusScreenState extends State<SusScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        susPrompts[index],
+                        prompts[index],
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
                       const Spacer(),
@@ -652,7 +668,7 @@ class _SusScreenState extends State<SusScreen> {
                         max: 5,
                         divisions: 5,
                         label: _answers[index] == 0
-                            ? '未答'
+                            ? l.susUnanswered
                             : '${_answers[index]}',
                         onChanged: (value) =>
                             setState(() => _answers[index] = value.round()),
@@ -665,7 +681,7 @@ class _SusScreenState extends State<SusScreen> {
                                 duration: const Duration(milliseconds: 240),
                                 curve: Curves.easeOut,
                               ),
-                        child: Text(index == 9 ? '保存问卷' : '下一题'),
+                        child: Text(index == 9 ? l.susSubmit : l.susNext),
                       ),
                     ],
                   ),
@@ -718,32 +734,33 @@ class _TaskLogScreenState extends State<TaskLogScreen> {
         },
       ),
     );
-    setState(() => _started = null);
+    if (mounted) setState(() => _started = null);
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: const Text('任务计时')),
+      appBar: AppBar(title: Text(l.taskTitle)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           FilledButton(
             onPressed: () => setState(() => _started = DateTime.now()),
-            child: const Text('开始：认出一条提醒'),
+            child: Text(l.taskStart),
           ),
           const SizedBox(height: 8),
           FilledButton(
             onPressed: _started == null ? null : () => _finish('unassisted'),
-            child: const Text('独立完成'),
+            child: Text(l.taskUnassisted),
           ),
           FilledButton(
             onPressed: _started == null ? null : () => _finish('assisted'),
-            child: const Text('协助完成'),
+            child: Text(l.taskAssisted),
           ),
           FilledButton(
             onPressed: _started == null ? null : () => _finish('abandoned'),
-            child: const Text('放弃'),
+            child: Text(l.taskAbandoned),
           ),
         ],
       ),

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'package:bylwapp/api/server_client.dart';
+import 'package:bylwapp/l10n/errors.dart';
+import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/settings/settings_store.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -49,19 +51,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _save() async {
+    final l = context.l10n;
     final url = _controller.text.trim();
     if (!isHttpUrl(url)) {
-      _message('请填写 http 或 https 地址');
+      _message(l.settingsUrlInvalid);
       return;
     }
     await widget.settings.setServerBaseUrl(url);
-    _message('已保存');
+    _message(l.settingsSaved);
   }
 
   Future<void> _check() async {
+    final l = context.l10n;
     final url = _controller.text.trim();
     if (!isHttpUrl(url)) {
-      _message('请填写 http 或 https 地址');
+      _message(l.settingsUrlInvalid);
       return;
     }
     setState(() => _busy = true);
@@ -71,14 +75,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
             url,
           );
       await client.checkHealth();
-      _message('服务器可连接');
+      _message(l.settingsServerReachable);
     } catch (error) {
-      _message('连接失败：$error');
+      _message(l.connectFailed(describeError(l, error)));
     } finally {
       if (mounted) {
         setState(() => _busy = false);
       }
     }
+  }
+
+  Future<void> _setLanguage(String code) async {
+    LocaleScope.maybeOf(context)?.value = localeFromCode(code);
+    await widget.settings.setLocaleCode(code);
   }
 
   void _message(String text) {
@@ -90,16 +99,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final body = ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text('我的', style: Theme.of(context).textTheme.headlineSmall),
+        Text(l.navMe, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 8),
-        const Text('后台地址'),
+        _LanguagePicker(onChanged: _setLanguage),
+        const SizedBox(height: 16),
+        Text(l.settingsServerUrl),
         const SizedBox(height: 8),
         TextField(
           controller: _controller,
           enabled: _ready && !_busy,
+          textDirection: TextDirection.ltr,
           decoration: const InputDecoration(
             border: OutlineInputBorder(),
             hintText: defaultServerBaseUrl,
@@ -107,11 +120,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
           keyboardType: TextInputType.url,
         ),
         const SizedBox(height: 8),
-        const Text('安装后会自动连上默认服务器。需要改地址时，保存新的 http 或 https 地址即可。'),
+        Text(l.settingsUrlHint),
         const SizedBox(height: 16),
         if (widget.prefs != null) ...[
           SwitchListTile(
-            title: const Text('大字高对比'),
+            title: Text(l.settingsElderMode),
             value: widget.prefs!.elderMode,
             onChanged: (value) {
               setState(() => widget.prefs!.elderMode = value);
@@ -119,8 +132,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
           SwitchListTile(
-            title: const Text('演示数据'),
-            subtitle: const Text('只改变首页显示，不写入日志，不上传，不进入导出'),
+            title: Text(l.settingsDemo),
+            subtitle: Text(l.settingsDemoHint),
             value: widget.prefs!.showDemo,
             onChanged: (value) {
               setState(() => widget.prefs!.showDemo = value);
@@ -128,7 +141,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             },
           ),
           SwitchListTile(
-            title: const Text('自动同步'),
+            title: Text(l.settingsAutoSync),
             value: widget.prefs!.autoSync,
             onChanged: (value) =>
                 setState(() => widget.prefs!.autoSync = value),
@@ -141,15 +154,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: [
             FilledButton(
               onPressed: _ready && !_busy ? _save : null,
-              child: const Text('保存'),
+              child: Text(l.commonSave),
             ),
             FilledButton.tonal(
               onPressed: _ready && !_busy ? _check : null,
-              child: const Text('检测连接'),
+              child: Text(l.settingsCheck),
             ),
             TextButton(
               onPressed: widget.onOpenDebug,
-              child: const Text('蓝牙调试'),
+              child: Text(l.settingsBleDebug),
             ),
           ],
         ),
@@ -157,8 +170,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (widget.embedded) return body;
     return Scaffold(
-      appBar: AppBar(title: const Text('我的')),
+      appBar: AppBar(title: Text(l.navMe)),
       body: body,
+    );
+  }
+}
+
+/// Lists every language in its own name, plus "follow the system".
+class _LanguagePicker extends StatelessWidget {
+  const _LanguagePicker({required this.onChanged});
+
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final chosen = LocaleScope.maybeOf(context)?.value;
+    return InputDecorator(
+      decoration: InputDecoration(
+        labelText: l.settingsLanguage,
+        border: const OutlineInputBorder(),
+        prefixIcon: const Icon(Icons.translate),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          key: const ValueKey('language-picker'),
+          isExpanded: true,
+          isDense: true,
+          value: chosen == null ? '' : localeCode(chosen),
+          items: [
+            DropdownMenuItem(value: '', child: Text(l.settingsLanguageSystem)),
+            for (final locale in appLocales)
+              DropdownMenuItem(
+                value: localeCode(locale),
+                child: Text(lookupAppLocalizations(locale).languageName),
+              ),
+          ],
+          onChanged: (code) {
+            if (code != null) onChanged(code);
+          },
+        ),
+      ),
     );
   }
 }

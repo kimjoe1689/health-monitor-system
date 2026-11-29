@@ -17,6 +17,7 @@ import 'package:bylwapp/ble/ring/ring_packet.dart';
 import 'package:bylwapp/ble/ring/ring_sync.dart';
 import 'package:bylwapp/ble/ring/ring_trace.dart';
 import 'package:bylwapp/ble/uuids.dart';
+import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/models/health_record.dart';
 
 /// flutter_blue_plus adapter.
@@ -174,7 +175,7 @@ class FlutterBlueSession implements BleClient {
         );
         hits.add(
           BleScanHit(
-            name: name.isEmpty ? '未命名设备' : name,
+            name: name.isEmpty ? appStrings.deviceUnnamed : name,
             address: result.device.remoteId.str,
             rssi: result.rssi,
             driverId: driver?.id,
@@ -201,7 +202,7 @@ class FlutterBlueSession implements BleClient {
   }) async {
     final driver = driverById(hit.driverId);
     if (driver == null) {
-      throw StateError('无法识别这台设备的协议');
+      throw BleUserError(appStrings.errorUnknownProtocol);
     }
     final already =
         _wantConnected &&
@@ -271,7 +272,7 @@ class FlutterBlueSession implements BleClient {
   Future<int> syncConnected({required bool temperatureLoggingEnabled}) async {
     final device = _device;
     if (device == null) {
-      throw StateError('还没有连接设备');
+      throw BleUserError(appStrings.errorNotConnected);
     }
     final driver = _driver;
     if (driver is BloodPressureDriver) {
@@ -431,7 +432,7 @@ class FlutterBlueSession implements BleClient {
             notice: RingNotice(
               at: DateTime.now(),
               hex: '',
-              label: '电量 ${battery.percent}%',
+              label: appStrings.ringBattery(battery.percent),
             ),
           );
         }
@@ -473,7 +474,7 @@ class FlutterBlueSession implements BleClient {
             notice: RingNotice(
               at: DateTime.now(),
               hex: rx,
-              label: '体温 ${celsius.toStringAsFixed(1)}',
+              label: appStrings.ringTemperature(celsius.toStringAsFixed(1)),
             ),
           );
           for (final measurement in parsed.measurements) {
@@ -496,7 +497,11 @@ class FlutterBlueSession implements BleClient {
         bylwLog('stage history saved=$saved');
         _publishRing(
           _ringSnapshot.copyWith(historySyncedAt: DateTime.now()),
-          notice: RingNotice(at: DateTime.now(), hex: '', label: '历史已同步'),
+          notice: RingNotice(
+            at: DateTime.now(),
+            hex: '',
+            label: appStrings.ringHistorySynced,
+          ),
         );
       });
     } finally {
@@ -566,10 +571,16 @@ class FlutterBlueSession implements BleClient {
           return RingActionResult.ok;
         case 'history':
           if (_ringBusy) {
-            return const RingActionResult(supported: true, message: '正在同步');
+            return RingActionResult(
+              supported: true,
+              message: appStrings.ringSyncing,
+            );
           }
           unawaited(_ringBringUp());
-          return const RingActionResult(supported: true, message: '已开始同步');
+          return RingActionResult(
+            supported: true,
+            message: appStrings.ringSyncStarted,
+          );
         case 'battery':
           await _writeRing(RingPacket.batteryRequest(), 'battery');
           final packet = await _awaitCommand(RingPacket.cmdBattery);
@@ -583,12 +594,12 @@ class FlutterBlueSession implements BleClient {
             notice: RingNotice(
               at: DateTime.now(),
               hex: '',
-              label: '电量 ${battery.percent}%',
+              label: appStrings.ringBattery(battery.percent),
             ),
           );
           return RingActionResult(
             supported: true,
-            message: '电量 ${battery.percent}%',
+            message: appStrings.ringBattery(battery.percent),
             batteryPercent: battery.percent,
             charging: battery.charging,
           );
@@ -608,9 +619,9 @@ class FlutterBlueSession implements BleClient {
         case 'gesture-off':
           await _writeRing(RingPacket.gesture(0x06), 'gesture-off');
           _gestureWatch = false;
-          return const RingActionResult(
+          return RingActionResult(
             supported: true,
-            message: '已关闭手势（02 06）',
+            message: appStrings.ringGestureOff,
           );
         case 'live-start':
           _liveRequested = true;
@@ -655,7 +666,7 @@ class FlutterBlueSession implements BleClient {
       );
       final ack = await _awaitCommand(command);
       if (ack == null) return RingActionResult.unsupported;
-      return const RingActionResult(supported: true, message: '已设置');
+      return RingActionResult(supported: true, message: appStrings.ringApplied);
     }
     await _writeRing(
       RingPacket.readAuto(command),
@@ -669,7 +680,7 @@ class FlutterBlueSession implements BleClient {
       supported: true,
       enabled: (packet[1] & 0xff) != 0,
       minutes: packet[2] & 0xff,
-      message: '已读取',
+      message: appStrings.ringReadDone,
     );
   }
 
@@ -953,7 +964,7 @@ class FlutterBlueSession implements BleClient {
     final length = parsePackageLength(packet);
     if (length != null) {
       _rememberInfo(RingDeviceInfo(maxPacket: length));
-      _addNotice('最大包长 $length 字节', hex, developerOnly: true);
+      _addNotice(appStrings.ringMaxPacket(length), hex, developerOnly: true);
       return;
     }
     if (command == RingPacket.cmdSetDateTime &&
@@ -1068,7 +1079,7 @@ class FlutterBlueSession implements BleClient {
       await characteristic.write(write.bytes);
       return;
     }
-    throw StateError('这台血压计没有暴露 0x2A08 或 0x2A2B，无法对时');
+    throw BleUserError(appStrings.errorBpNoClock);
   }
 
   Future<int> _syncRing(

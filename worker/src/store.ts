@@ -158,30 +158,38 @@ export async function upsertDevice(db: D1Database, id: string, name: string): Pr
     .run();
 }
 
+// Upsert and token insert share one batch, so a failure leaves neither.
 export async function registerDevice(
   db: D1Database,
   deviceID: string,
   name: string,
 ): Promise<{ token: string; device_id: string }> {
-  await upsertDevice(db, deviceID, name);
-  const token = await issueDeviceToken(db, deviceID);
-  if (!token) {
-    throw new Error("token failed");
-  }
+  const token = randomToken();
+  const at = nowNano();
+  await db.batch([
+    db
+      .prepare(
+        `INSERT INTO devices(device_id, name, created_at) VALUES (?, ?, ?)
+         ON CONFLICT(device_id) DO UPDATE SET name = excluded.name`,
+      )
+      .bind(deviceID, name, at),
+    db
+      .prepare("INSERT INTO device_tokens(token_hash, device_id, created_at) VALUES (?, ?, ?)")
+      .bind(await sha256Hex(token), deviceID, at),
+  ]);
   return { token, device_id: deviceID };
 }
 
 export async function issueDeviceToken(db: D1Database, deviceID: string): Promise<string | null> {
-  const row = await db.prepare("SELECT COUNT(1) AS n FROM devices WHERE device_id = ?").bind(deviceID).first<{ n: number }>();
-  if (num(row?.n) === 0) {
-    return null;
-  }
   const token = randomToken();
-  await db
-    .prepare("INSERT INTO device_tokens(token_hash, device_id, created_at) VALUES (?, ?, ?)")
-    .bind(await sha256Hex(token), deviceID, nowNano())
+  const inserted = await db
+    .prepare(
+      `INSERT INTO device_tokens(token_hash, device_id, created_at)
+       SELECT ?1, device_id, ?2 FROM devices WHERE device_id = ?3`,
+    )
+    .bind(await sha256Hex(token), nowNano(), deviceID)
     .run();
-  return token;
+  return num(inserted.meta?.changes) === 1 ? token : null;
 }
 
 export async function deviceByToken(db: D1Database, token: string): Promise<string | null> {
@@ -196,30 +204,32 @@ export async function deviceByToken(db: D1Database, token: string): Promise<stri
 }
 
 export async function issuePairingCode(db: D1Database, deviceID: string): Promise<{ code: string; expires_at: string } | null> {
-  const row = await db.prepare("SELECT COUNT(1) AS n FROM devices WHERE device_id = ?").bind(deviceID).first<{ n: number }>();
-  if (num(row?.n) === 0) {
-    return null;
-  }
   const created = nowNano();
   const expires = nowNano(new Date(Date.now() + 10 * 60 * 1000));
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = randomPairingCode();
-    try {
-      await db
-        .prepare("INSERT INTO pairing_codes(code, device_id, expires_at, created_at) VALUES (?, ?, ?, ?)")
-        .bind(code, deviceID, expires, created)
-        .run();
+    const inserted = await db
+      .prepare(
+        `INSERT INTO pairing_codes(code, device_id, expires_at, created_at)
+         SELECT ?1, device_id, ?2, ?3 FROM devices WHERE device_id = ?4
+         ON CONFLICT(code) DO NOTHING`,
+      )
+      .bind(code, expires, created, deviceID)
+      .run();
+    if (num(inserted.meta?.changes) === 1) {
       return { code, expires_at: expires };
-    } catch (err) {
-      const message = String(err);
-      if (!message.toLowerCase().includes("unique")) {
-        throw err;
-      }
+    }
+    const device = await db.prepare("SELECT 1 AS ok FROM devices WHERE device_id = ?").bind(deviceID).first();
+    if (!device) {
+      return null;
     }
   }
   throw new Error("pairing code collision");
 }
 
+// Marking the code used and inserting the token run in one batch. The insert
+// only fires when this request's UPDATE changed the row, so concurrent
+// redeems of one code cannot both get a token.
 export async function redeemPairingCode(db: D1Database, code: string): Promise<{ token: string; device_id: string } | null> {
   const row = await db
     .prepare("SELECT device_id, expires_at, used_at FROM pairing_codes WHERE code = ?")
@@ -234,98 +244,81 @@ export async function redeemPairingCode(db: D1Database, code: string): Promise<{
   }
   const token = randomToken();
   const usedAt = nowNano();
-  const updated = await db
-    .prepare("UPDATE pairing_codes SET used_at = ? WHERE code = ? AND used_at IS NULL")
-    .bind(usedAt, code)
-    .run();
-  if (num(updated.meta?.changes) !== 1) {
+  const [, inserted] = await db.batch([
+    db.prepare("UPDATE pairing_codes SET used_at = ?1 WHERE code = ?2 AND used_at IS NULL").bind(usedAt, code),
+    db
+      .prepare(
+        `INSERT INTO device_tokens(token_hash, device_id, created_at)
+         SELECT ?1, device_id, ?2 FROM pairing_codes WHERE code = ?3 AND changes() = 1`,
+      )
+      .bind(await sha256Hex(token), usedAt, code),
+  ]);
+  if (num(inserted.meta?.changes) !== 1) {
     return null;
-  }
-  try {
-    await db
-      .prepare("INSERT INTO device_tokens(token_hash, device_id, created_at) VALUES (?, ?, ?)")
-      .bind(await sha256Hex(token), row.device_id, usedAt)
-      .run();
-  } catch (err) {
-    await db.prepare("UPDATE pairing_codes SET used_at = NULL WHERE code = ? AND used_at = ?").bind(code, usedAt).run();
-    throw err;
   }
   return { token, device_id: row.device_id };
 }
 
+// One atomic batch: insert-if-absent, then log 'stored' when the insert
+// changed a row, otherwise log duplicate/conflict against the kept receipt.
+// Concurrent submissions of one event_id therefore never fail or double-store.
 export async function ingest(db: D1Database, event: MeasureEvent, hash: string, canonical: string): Promise<IngestOutcome> {
-  const existing = await db
-    .prepare("SELECT payload_hash, server_received_at FROM events WHERE device_id = ? AND event_id = ?")
-    .bind(event.device_id, event.event_id)
-    .first<{ payload_hash: string; server_received_at: string }>();
-  if (!existing) {
-    const received = nowNano();
-    const valuesJSON = encode(event.values);
-    try {
-      await db.batch([
-        db
-          .prepare(
-            `INSERT INTO events(device_id, event_id, payload_hash, canonical_json, server_received_at,
-              measurement_type, unit, sensor_address, sensor_kind, sensor_model, monotonic_us,
-              wall_time_utc, clock_state, operating_state, values_json)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          )
-          .bind(
-            event.device_id,
-            event.event_id,
-            hash,
-            canonical,
-            received,
-            event.measurement_type,
-            event.unit,
-            event.sensor_address,
-            event.sensor_kind,
-            event.sensor_model,
-            event.monotonic_us,
-            event.wall_time_utc,
-            event.clock_state,
-            event.operating_state,
-            valuesJSON,
-          ),
-        db
-          .prepare(
-            `INSERT INTO ingest_log(device_id, event_id, result, presented_hash, stored_hash, at)
-             VALUES (?, ?, 'stored', ?, ?, ?)`,
-          )
-          .bind(event.device_id, event.event_id, hash, hash, received),
-      ]);
-      return { result: "stored", payload_hash: hash, server_received_at: received };
-    } catch (err) {
-      const again = await db
-        .prepare("SELECT payload_hash, server_received_at FROM events WHERE device_id = ? AND event_id = ?")
-        .bind(event.device_id, event.event_id)
-        .first<{ payload_hash: string; server_received_at: string }>();
-      if (!again) {
-        throw err;
-      }
-      return replay(db, event, hash, again.payload_hash, again.server_received_at);
-    }
+  const received = nowNano();
+  const results = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO events(device_id, event_id, payload_hash, canonical_json, server_received_at,
+          measurement_type, unit, sensor_address, sensor_kind, sensor_model, monotonic_us,
+          wall_time_utc, clock_state, operating_state, values_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(device_id, event_id) DO NOTHING`,
+      )
+      .bind(
+        event.device_id,
+        event.event_id,
+        hash,
+        canonical,
+        received,
+        event.measurement_type,
+        event.unit,
+        event.sensor_address,
+        event.sensor_kind,
+        event.sensor_model,
+        event.monotonic_us,
+        event.wall_time_utc,
+        event.clock_state,
+        event.operating_state,
+        encode(event.values),
+      ),
+    db
+      .prepare(
+        `INSERT INTO ingest_log(device_id, event_id, result, presented_hash, stored_hash, at)
+         SELECT ?1, ?2, 'stored', ?3, ?3, ?4 WHERE changes() = 1`,
+      )
+      .bind(event.device_id, event.event_id, hash, received),
+    db
+      .prepare(
+        `INSERT INTO ingest_log(device_id, event_id, result, presented_hash, stored_hash, at)
+         SELECT device_id, event_id, CASE WHEN payload_hash = ?3 THEN 'duplicate' ELSE 'conflict' END, ?3, payload_hash, ?4
+         FROM events WHERE device_id = ?1 AND event_id = ?2 AND changes() = 0`,
+      )
+      .bind(event.device_id, event.event_id, hash, received),
+    db
+      .prepare("SELECT payload_hash, server_received_at FROM events WHERE device_id = ? AND event_id = ?")
+      .bind(event.device_id, event.event_id),
+  ]);
+  const kept = (results[3].results as Array<{ payload_hash: string; server_received_at: string }>)[0];
+  if (!kept) {
+    throw new Error("ingest: event missing after insert");
   }
-  return replay(db, event, hash, existing.payload_hash, existing.server_received_at);
-}
-
-async function replay(
-  db: D1Database,
-  event: MeasureEvent,
-  hash: string,
-  storedHash: string,
-  received: string,
-): Promise<IngestOutcome> {
-  const result = storedHash === hash ? "duplicate" : "conflict";
-  const at = nowNano();
-  await db
-    .prepare(
-      `INSERT INTO ingest_log(device_id, event_id, result, presented_hash, stored_hash, at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-    )
-    .bind(event.device_id, event.event_id, result, hash, storedHash, at)
-    .run();
-  return { result, payload_hash: storedHash, server_received_at: received };
+  if (num(results[0].meta?.changes) === 1) {
+    return { result: "stored", payload_hash: hash, server_received_at: kept.server_received_at };
+  }
+  return {
+    result: kept.payload_hash === hash ? "duplicate" : "conflict",
+    payload_hash: kept.payload_hash,
+    server_received_at: kept.server_received_at,
+  };
 }
 
 export async function getEvent(db: D1Database, deviceID: string, eventID: string): Promise<StoredRow | null> {
@@ -527,13 +520,38 @@ export async function addGroundTruth(
   db: D1Database,
   row: Omit<GroundTruth, "id"> & { observed_at: string },
 ): Promise<void> {
-  await db
+  await addGroundTruthRows(db, [row]);
+}
+
+// All rows commit together or not at all.
+export async function addGroundTruthRows(
+  db: D1Database,
+  rows: Array<Omit<GroundTruth, "id"> & { observed_at: string }>,
+): Promise<void> {
+  if (rows.length === 0) {
+    return;
+  }
+  const at = nowNano();
+  await db.batch(
+    rows.map((row) =>
+      db
+        .prepare(
+          `INSERT INTO ground_truth(device_id, match_key, reference_type, reference_value, observed_at, observer, notes, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(row.device_id, row.match_key, row.reference_type, row.reference_value, row.observed_at, row.observer, row.notes, at),
+    ),
+  );
+}
+
+export async function ready(db: D1Database): Promise<boolean> {
+  const row = await db
     .prepare(
-      `INSERT INTO ground_truth(device_id, match_key, reference_type, reference_value, observed_at, observer, notes, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `SELECT COUNT(1) AS n FROM sqlite_master
+       WHERE type = 'table' AND name IN ('events', 'ingest_log', 'device_tokens', 'pairing_codes')`,
     )
-    .bind(row.device_id, row.match_key, row.reference_type, row.reference_value, row.observed_at, row.observer, row.notes, nowNano())
-    .run();
+    .first<{ n: number }>();
+  return num(row?.n) === 4;
 }
 
 export async function listGroundTruth(db: D1Database): Promise<GroundTruth[]> {

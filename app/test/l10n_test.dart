@@ -1,0 +1,246 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:bylwapp/app.dart';
+import 'package:bylwapp/ble/ble_client.dart';
+import 'package:bylwapp/data/memory_health_repository.dart';
+import 'package:bylwapp/l10n/l10n.dart';
+import 'package:bylwapp/settings/settings_store.dart';
+import 'package:bylwapp/usability/sus.dart';
+
+Map<String, dynamic> _readArb(String name) =>
+    jsonDecode(File('lib/l10n/$name').readAsStringSync())
+        as Map<String, dynamic>;
+
+Map<String, String> _messages(Map<String, dynamic> arb) => {
+  for (final entry in arb.entries)
+    if (!entry.key.startsWith('@')) entry.key: entry.value as String,
+};
+
+Set<String> _placeholders(String message) =>
+    RegExp(r'\{(\w+)\}').allMatches(message).map((m) => m.group(1)!).toSet();
+
+String _arbName(Locale locale) => locale.countryCode == null
+    ? 'app_${locale.languageCode}.arb'
+    : 'app_${locale.languageCode}_${locale.countryCode}.arb';
+
+void main() {
+  tearDown(() => useAppStrings(fallbackLocale));
+
+  group('ARB files', () {
+    final template = _readArb('app_en.arb');
+    final keys = _messages(template).keys.toSet();
+    final arbFiles = Directory('lib/l10n')
+        .listSync()
+        .whereType<File>()
+        .map((f) => f.uri.pathSegments.last)
+        .where((name) => name.endsWith('.arb'))
+        .toSet();
+
+    test('there is exactly one ARB per supported locale', () {
+      expect(appLocales, hasLength(13));
+      expect(arbFiles, {for (final l in appLocales) _arbName(l)});
+    });
+
+    test('template declares metadata for every placeholder', () {
+      for (final entry in _messages(template).entries) {
+        final used = _placeholders(entry.value);
+        if (used.isEmpty) continue;
+        final meta = template['@${entry.key}'] as Map<String, dynamic>?;
+        final declared = (meta?['placeholders'] as Map<String, dynamic>?)?.keys
+            .toSet();
+        expect(declared, used, reason: entry.key);
+      }
+    });
+
+    for (final locale in appLocales) {
+      final name = _arbName(locale);
+      test('$name matches the template keys and placeholders', () {
+        final arb = _readArb(name);
+        final messages = _messages(arb);
+        expect(arb['@@locale'], name.substring(4, name.length - 4));
+        expect(
+          messages.keys.toSet().difference(keys),
+          isEmpty,
+          reason: 'extra keys',
+        );
+        expect(
+          keys.difference(messages.keys.toSet()),
+          isEmpty,
+          reason: 'missing keys',
+        );
+        for (final key in keys) {
+          final value = messages[key]!;
+          expect(value.trim(), isNotEmpty, reason: '$name $key is empty');
+          expect(
+            _placeholders(value),
+            _placeholders(_messages(template)[key]!),
+            reason: '$name $key placeholders',
+          );
+        }
+      });
+    }
+
+    test('every language names itself differently', () {
+      final names = {
+        for (final l in appLocales) lookupAppLocalizations(l).languageName,
+      };
+      expect(names, hasLength(appLocales.length));
+    });
+
+    test('SUS keeps ten prompts in every language', () {
+      for (final l in appLocales) {
+        final prompts = susPrompts(lookupAppLocalizations(l));
+        expect(prompts, hasLength(10));
+        expect(prompts.toSet(), hasLength(10), reason: '$l');
+      }
+    });
+  });
+
+  group('locale resolution', () {
+    test('system preferences pick the first supported language', () {
+      expect(resolveAppLocale(null), fallbackLocale);
+      expect(resolveAppLocale(const []), fallbackLocale);
+      expect(
+        resolveAppLocale(const [Locale('it'), Locale('de')]),
+        const Locale('de'),
+      );
+      expect(resolveAppLocale(const [Locale('it')]), fallbackLocale);
+      expect(resolveAppLocale(const [Locale('pt', 'BR')]), const Locale('pt'));
+      expect(resolveAppLocale(const [Locale('zh', 'CN')]), const Locale('zh'));
+      expect(
+        resolveAppLocale(const [Locale('zh', 'HK')]),
+        const Locale('zh', 'TW'),
+      );
+      expect(
+        resolveAppLocale(const [
+          Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
+        ]),
+        const Locale('zh', 'TW'),
+      );
+      expect(resolveAppLocale(const [Locale('tl')]), const Locale('fil'));
+      expect(resolveAppLocale(const [Locale('ar', 'EG')]), const Locale('ar'));
+    });
+
+    test('stored codes round-trip and unknown codes follow the system', () {
+      for (final locale in appLocales) {
+        expect(localeFromCode(localeCode(locale)), locale);
+      }
+      expect(localeCode(const Locale('zh')), 'zh-CN');
+      expect(localeCode(const Locale('zh', 'TW')), 'zh-TW');
+      expect(localeFromCode(''), isNull);
+      expect(localeFromCode('xx'), isNull);
+    });
+
+    test('every app delegate supports every app locale', () {
+      for (final delegate in appLocalizationsDelegates) {
+        for (final locale in appLocales) {
+          expect(
+            delegate.isSupported(locale),
+            isTrue,
+            reason: '$delegate $locale',
+          );
+        }
+      }
+    });
+
+    test('only Arabic is right-to-left', () {
+      for (final locale in appLocales) {
+        expect(isRtl(locale), locale.languageCode == 'ar', reason: '$locale');
+      }
+    });
+  });
+
+  testWidgets('settings switches the language live and persists it', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(412, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final settings = MemorySettingsStore();
+    final zh = lookupAppLocalizations(const Locale('zh'));
+    final en = lookupAppLocalizations(const Locale('en'));
+    final ar = lookupAppLocalizations(const Locale('ar'));
+    final controller = LocaleController(const Locale('zh'));
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      BylwApp(
+        repository: MemoryHealthRepository(),
+        settings: settings,
+        ble: FakeBleClient(),
+        prefs: CollectorPrefs(),
+        locale: controller,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(appStrings.navHome, zh.navHome);
+
+    Future<void> pick(String languageName) async {
+      await tester.tap(find.byKey(const ValueKey('language-picker')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(languageName).last);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.text(zh.navMe),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await pick(en.languageName);
+    expect(controller.value, const Locale('en'));
+    expect(await settings.getLocaleCode(), 'en');
+    expect(find.text(en.settingsServerUrl), findsOneWidget);
+    expect(find.text(zh.settingsServerUrl), findsNothing);
+    expect(find.text(en.navHome), findsWidgets);
+    expect(appStrings.navHome, en.navHome);
+    expect(
+      Directionality.of(tester.element(find.byType(NavigationBar))),
+      TextDirection.ltr,
+    );
+
+    await pick(ar.languageName);
+    expect(await settings.getLocaleCode(), 'ar');
+    expect(find.text(ar.settingsServerUrl), findsOneWidget);
+    expect(appStrings.navHome, ar.navHome);
+    expect(
+      Directionality.of(tester.element(find.byType(NavigationBar))),
+      TextDirection.rtl,
+    );
+
+    await pick(ar.settingsLanguageSystem);
+    expect(controller.value, isNull);
+    expect(await settings.getLocaleCode(), '');
+  });
+
+  testWidgets('a stored language is applied on start', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(412, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final settings = MemorySettingsStore();
+    await settings.setLocaleCode('zh-TW');
+    final controller = LocaleController(
+      localeFromCode(await settings.getLocaleCode()),
+    );
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      BylwApp(
+        repository: MemoryHealthRepository(),
+        settings: settings,
+        ble: FakeBleClient(),
+        locale: controller,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final tw = lookupAppLocalizations(const Locale('zh', 'TW'));
+    expect(find.text(tw.navHome), findsWidgets);
+    expect(appStrings.navDevices, tw.navDevices);
+  });
+}

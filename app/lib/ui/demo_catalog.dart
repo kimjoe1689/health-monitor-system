@@ -4,12 +4,6 @@ import 'package:bylwapp/models/health_record.dart';
 class DemoCatalog {
   static final recordedAt = DateTime.utc(2026, 11, 27, 8, 20);
 
-  static const devices = [
-    ('Colmi R09', 'ring', 'R09-DEMO', '戒指'),
-    ('Magene H303', 'heart_rate', 'H303-DEMO', '心率带'),
-    ('Yuwell YE680B', 'blood_pressure', 'YE680B-DEMO', '血压计'),
-  ];
-
   static List<LocalRecord> records() {
     LocalRecord row(
       String name,
