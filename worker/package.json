@@ -6,7 +6,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "types": "wrangler types",
-    "bundle": "wrangler deploy --dry-run --outdir deploy-bundle && node scripts/write-schema.mjs",
+    "build:admin": "node scripts/build-admin-page.mjs",
+    "bundle": "npm run build:admin && wrangler deploy --dry-run --outdir deploy-bundle && node scripts/write-schema.mjs",
     "check": "npm run typecheck && npm test"
   },
   "dependencies": {

@@ -23,6 +23,9 @@ vendor/
 *.db-shm
 server/data/
 
+# Wrangler writes a timestamped note next to the bundle
+worker/deploy-bundle/README.md
+
 # Flutter artifacts that sit above app/.gitignore
 app/.dart_tool/
 app/build/

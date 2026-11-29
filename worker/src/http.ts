@@ -1,10 +1,11 @@
 import { Hono } from "hono";
-import { ADMIN_HTML } from "./admin-page";
+import { localizedAdminPage, matchLocale } from "./i18n";
 import { csvLine, encode, jsonBody, Ordered, Raw } from "./json";
 import { summarizeRQ1, summarizeRQ2, summarizeRQ3, summarizeRQ4, type Rate, type RQ1, type RQ2, type RQ4, type SUSResult } from "./metrics";
 import { payloadHash, prepare, type MeasureEvent } from "./schema";
 import {
   addGroundTruth,
+  addGroundTruthRows,
   conflictJSON,
   conflicts,
   counts,
@@ -25,6 +26,7 @@ import {
   listGroundTruth,
   login,
   ping,
+  ready,
   redeemPairingCode,
   series,
   seriesJSON,
@@ -54,10 +56,9 @@ app.use("*", async (c, next) => {
   if (c.req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: CORS });
   }
-  try {
-    await ensureAdmin(c.env);
-  } catch (err) {
-    console.log(JSON.stringify({ level: "error", msg: "bootstrap failed", err: String(err) }));
+  const declared = c.req.header("content-length");
+  if (declared && Number(declared) > MAX_BODY) {
+    return json(413, { error: "request body too large" });
   }
   await next();
 });
@@ -71,19 +72,33 @@ app.get("/health", async (c) => {
   return json(200, { status: "ok", time: formatRFC3339(new Date()) });
 });
 
+app.get("/ready", async (c) => {
+  try {
+    if (await ready(c.env.DB)) {
+      return json(200, { status: "ready" });
+    }
+  } catch {
+    // Falls through to not_ready.
+  }
+  return json(503, { status: "not_ready" });
+});
+
 app.all("/", (c) => {
   if (c.req.method !== "GET" && c.req.method !== "HEAD") {
     return text("Method Not Allowed\n", 405, { Allow: "GET" });
   }
+  const locale = matchLocale(c.req.header("accept-language"));
   const headers: Record<string, string> = {
     ...CORS,
     "Content-Type": "text/html; charset=utf-8",
     "Cache-Control": "no-cache",
+    "Content-Language": locale,
+    Vary: "Accept-Language",
   };
   if (c.req.method === "HEAD") {
     return new Response(null, { status: 200, headers });
   }
-  return new Response(ADMIN_HTML, { status: 200, headers });
+  return new Response(localizedAdminPage(locale), { status: 200, headers });
 });
 
 app.post("/api/v1/auth/login", async (c) => {
@@ -93,6 +108,11 @@ app.post("/api/v1/auth/login", async (c) => {
   }
   const username = typeof body.value.username === "string" ? body.value.username.trim() : "";
   const password = typeof body.value.password === "string" ? body.value.password : "";
+  try {
+    await ensureAdmin(c.env);
+  } catch (err) {
+    console.log(JSON.stringify({ level: "error", msg: "bootstrap failed", err: String(err) }));
+  }
   const session = await login(c.env.DB, username, password, SESSION_TTL_MS);
   if (!session) {
     return json(401, { error: "invalid credentials" });
@@ -124,8 +144,7 @@ app.post("/api/v1/devices/register", async (c) => {
     const issued = await registerDevice(c.env.DB, deviceID, name);
     return json(201, { token: issued.token, device_id: issued.device_id, note: TOKEN_NOTE });
   } catch (err) {
-    console.log(JSON.stringify({ level: "error", msg: "register failed", err: String(err) }));
-    return json(500, { error: "register failed" });
+    return failure(err, "register failed");
   }
 });
 
@@ -138,7 +157,12 @@ app.post("/api/v1/devices/pair", async (c) => {
   if (!/^\d{6}$/.test(code)) {
     return json(400, { error: "pairing code rejected" });
   }
-  const issued = await redeemPairingCode(c.env.DB, code);
+  let issued: { token: string; device_id: string } | null;
+  try {
+    issued = await redeemPairingCode(c.env.DB, code);
+  } catch (err) {
+    return failure(err, "pairing failed");
+  }
   if (!issued) {
     return json(400, { error: "pairing code rejected" });
   }
@@ -193,8 +217,7 @@ app.post("/api/v1/devices/:device_id/events", async (c) => {
       server_received_at: outcome.server_received_at,
     });
   } catch (err) {
-    console.log(JSON.stringify({ level: "error", msg: "ingest failed", err: String(err) }));
-    return json(500, { error: "ingest failed" });
+    return failure(err, "ingest failed");
   }
 });
 
@@ -426,7 +449,7 @@ app.post("/api/v1/ground-truth/import", async (c) => {
   if (!rows) {
     return json(400, { error: "invalid CSV" });
   }
-  let saved = 0;
+  const batch: Parameters<typeof addGroundTruthRows>[1] = [];
   for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
     if (i === 0 && row.length > 0 && row[0] === "device_id") {
@@ -439,22 +462,23 @@ app.post("/api/v1/ground-truth/import", async (c) => {
     if (!observed) {
       return json(400, { error: "observed_at must be RFC3339" });
     }
-    try {
-      await addGroundTruth(c.env.DB, {
-        device_id: row[0],
-        match_key: row[1],
-        reference_type: row[2],
-        reference_value: row[3],
-        observed_at: formatRFC3339(observed),
-        observer: row[5],
-        notes: row.length > 6 ? row[6] : "",
-      });
-    } catch {
-      return json(400, { error: "could not import a row" });
-    }
-    saved++;
+    batch.push({
+      device_id: row[0],
+      match_key: row[1],
+      reference_type: row[2],
+      reference_value: row[3],
+      observed_at: formatRFC3339(observed),
+      observer: row[5],
+      notes: row.length > 6 ? row[6] : "",
+    });
   }
-  return json(201, { imported: saved });
+  try {
+    await addGroundTruthRows(c.env.DB, batch);
+  } catch (err) {
+    const transient = failure(err, "could not import a row");
+    return transient.status === 503 ? transient : json(400, { error: "could not import a row" });
+  }
+  return json(201, { imported: batch.length });
 });
 
 app.post("/api/v1/admin/users", async (c) => {
@@ -524,24 +548,35 @@ app.post("/api/v1/admin/devices/:device_id/pairing-codes", async (c) => {
     }
     return json(201, { code: issued.code, device_id: deviceID, expires_at: issued.expires_at, ttl_seconds: 600 });
   } catch (err) {
-    console.log(JSON.stringify({ level: "error", msg: "pairing code failed", err: String(err) }));
-    return json(500, { error: "pairing code failed" });
+    return failure(err, "pairing code failed");
   }
 });
 
 app.notFound(() => text("404 page not found\n", 404));
 
-app.onError((err) => {
-  console.log(JSON.stringify({ level: "error", msg: "unhandled", err: err.message }));
-  return json(500, { error: "internal error" });
-});
+app.onError((err) => failure(err, "internal error"));
 
 export default app;
 
-function json(status: number, value: unknown): Response {
+// D1 reports overload, lock, and dropped-connection errors as plain
+// messages. Those are retryable, so they answer 503 like the Go server's
+// ErrBusy instead of a 500.
+const TRANSIENT = /overloaded|database is locked|SQLITE_BUSY|timed? ?out|network connection lost|connection reset|internal error; reference/i;
+
+export function failure(err: unknown, msg: string): Response {
+  const detail = err instanceof Error ? err.message : String(err);
+  if (TRANSIENT.test(detail)) {
+    console.log(JSON.stringify({ level: "warn", msg: "transient storage failure", context: msg, err: detail }));
+    return json(503, { error: "server busy" }, { "Retry-After": "1" });
+  }
+  console.log(JSON.stringify({ level: "error", msg, err: detail }));
+  return json(500, { error: msg });
+}
+
+function json(status: number, value: unknown, extra?: Record<string, string>): Response {
   return new Response(jsonBody(value), {
     status,
-    headers: { ...CORS, "Content-Type": "application/json; charset=utf-8" },
+    headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", ...extra },
   });
 }
 
