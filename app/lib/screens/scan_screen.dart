@@ -7,6 +7,7 @@ import 'package:bylwapp/ble/device_manager.dart';
 import 'package:bylwapp/ble/driver_registry.dart';
 import 'package:bylwapp/ble/ring/ring_sync.dart';
 import 'package:bylwapp/data/health_repository.dart';
+import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/models/health_record.dart';
 import 'package:bylwapp/screens/device_detail_screen.dart';
 
@@ -66,6 +67,7 @@ class _ScanScreenState extends State<ScanScreen>
   Future<void> _toggleScan() async {
     if (_scanning) {
       await widget.ble.stopScan();
+      if (!mounted) return;
       _spin.stop();
       setState(() => _scanning = false);
       return;
@@ -75,7 +77,7 @@ class _ScanScreenState extends State<ScanScreen>
     try {
       await widget.ble.startScan();
     } catch (error) {
-      _message('扫描失败：$error');
+      _message((l) => l.scanFailed('$error'));
       if (mounted) {
         setState(() => _scanning = false);
       }
@@ -85,7 +87,7 @@ class _ScanScreenState extends State<ScanScreen>
   Future<void> _connect(BleScanHit hit) async {
     final driver = driverById(hit.driverId);
     if (driver == null) {
-      _message('这台设备不在支持的三种协议里');
+      _message((l) => l.scanUnsupportedDevice);
       return;
     }
     if (widget.devices?.isConnectedTo(hit.address) == true) {
@@ -117,9 +119,9 @@ class _ScanScreenState extends State<ScanScreen>
         setState(() => _scanning = false);
       }
       await widget.onConnected?.call(hit);
-      _message('已连接 ${hit.name}');
+      _message((l) => l.scanConnectedTo(hit.name));
     } catch (error) {
-      _message('连接失败：$error');
+      _message((l) => l.connectFailed('$error'));
     } finally {
       if (mounted) {
         setState(() => _busy = false);
@@ -141,10 +143,12 @@ class _ScanScreenState extends State<ScanScreen>
         temperatureLoggingEnabled: false,
       );
       _message(
-        driver.id == 'heart_rate' ? '心率带只推送实时数据，没有历史通道' : '同步解析了 $count 条',
+        (l) => driver.id == 'heart_rate'
+            ? l.scanHeartStrapLiveOnly
+            : l.scanSyncParsed(count),
       );
     } catch (error) {
-      _message('同步失败：$error');
+      _message((l) => l.syncFailed('$error'));
     } finally {
       if (mounted) {
         setState(() => _busy = false);
@@ -173,15 +177,17 @@ class _ScanScreenState extends State<ScanScreen>
     );
   }
 
-  void _message(String text) {
+  void _message(String Function(AppLocalizations l) text) {
     if (!mounted) {
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(text(context.l10n))));
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final devices = widget.devices;
     final connected = devices?.phase == BleLinkPhase.connected
         ? devices?.device
@@ -191,9 +197,9 @@ class _ScanScreenState extends State<ScanScreen>
     final content = ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text('设备', style: Theme.of(context).textTheme.headlineSmall),
+        Text(l.navDevices, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 8),
-        const Text('1. 打开戒指、心率带或血压计的蓝牙。\n2. 点下面的扫描。\n3. 在卡片上连接，再进入详情看历史。'),
+        Text(l.scanSteps),
         const SizedBox(height: 12),
         Center(
           child: RotationTransition(
@@ -210,27 +216,26 @@ class _ScanScreenState extends State<ScanScreen>
           child: FilledButton.icon(
             onPressed: _busy ? null : _toggleScan,
             icon: Icon(_scanning ? Icons.stop : Icons.bluetooth_searching),
-            label: Text(_scanning ? '停止扫描' : '开始扫描'),
+            label: Text(_scanning ? l.scanStop : l.scanStart),
           ),
         ),
         if (devices?.device != null) ...[
           const SizedBox(height: 12),
-          Text('${_phaseText(devices!.phase)} ${devices.device!.name}'),
+          Text('${_phaseText(l, devices!.phase)} ${devices.device!.name}'),
         ],
         if (connected != null) ...[
           OutlinedButton(
             onPressed: _busy ? null : _sync,
-            child: const Text('读取设备历史'),
+            child: Text(l.scanReadHistory),
           ),
-          if (temperature)
-            const Text('R09 / R05 会先尝试打开体温记录。R12 没有体温，应用不会显示这项。'),
+          if (temperature) Text(l.scanTemperatureHint),
         ],
         const SizedBox(height: 12),
         if (_hits.isEmpty)
-          const Card(
+          Card(
             child: ListTile(
-              title: Text('附近还没有设备'),
-              subtitle: Text('扫描后，戒指、心率带和血压计会以卡片出现。'),
+              title: Text(l.scanEmptyTitle),
+              subtitle: Text(l.scanEmptyHint),
             ),
           )
         else
@@ -241,7 +246,7 @@ class _ScanScreenState extends State<ScanScreen>
                 leading: const Icon(Icons.bluetooth_connected),
                 title: Text(hit.name),
                 subtitle: Text(
-                  '${hit.address} · ${hit.rssi} dBm · ${driverById(hit.driverId)?.displayName ?? '未识别'}',
+                  '${hit.address} · ${hit.rssi} dBm · ${driverById(hit.driverId)?.displayName ?? l.scanUnrecognized}',
                 ),
                 trailing: FilledButton.tonal(
                   onPressed: _busy || hit.driverId == null
@@ -250,7 +255,9 @@ class _ScanScreenState extends State<ScanScreen>
                             ? _openDetail(hit)
                             : _connect(hit),
                   child: Text(
-                    devices?.isConnectedTo(hit.address) == true ? '已连接' : '连接',
+                    devices?.isConnectedTo(hit.address) == true
+                        ? l.phaseConnected
+                        : l.actionConnect,
                   ),
                 ),
                 onTap: () => _openDetail(hit),
@@ -260,19 +267,16 @@ class _ScanScreenState extends State<ScanScreen>
     );
     if (widget.embedded) return content;
     return Scaffold(
-      appBar: AppBar(title: const Text('设备')),
+      appBar: AppBar(title: Text(l.navDevices)),
       body: content,
     );
   }
 }
 
-String _phaseText(BleLinkPhase phase) {
-  switch (phase) {
-    case BleLinkPhase.connecting:
-      return '连接中';
-    case BleLinkPhase.connected:
-      return '已连接';
-    case BleLinkPhase.disconnected:
-      return '已断开';
-  }
+String _phaseText(AppLocalizations l, BleLinkPhase phase) {
+  return switch (phase) {
+    BleLinkPhase.connecting => l.phaseConnecting,
+    BleLinkPhase.connected => l.phaseConnected,
+    BleLinkPhase.disconnected => l.phaseDisconnected,
+  };
 }

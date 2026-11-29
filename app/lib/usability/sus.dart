@@ -1,3 +1,5 @@
+import 'package:bylwapp/l10n/gen/app_localizations.dart';
+
 class SusResponse {
   const SusResponse(this.answers);
 
@@ -15,15 +17,16 @@ class SusResponse {
   }
 }
 
-const susPrompts = [
-  '我愿意经常使用这个床旁采集应用。',
-  '我觉得这个应用不必要地复杂。',
-  '我觉得这个应用容易使用。',
-  '我需要技术人员的帮助才能使用它。',
-  '我发现各项功能整合得很好。',
-  '我觉得这个应用前后不一致。',
-  '我觉得大多数人能很快学会使用它。',
-  '我觉得使用起来很别扭。',
-  '我使用时很有信心。',
-  '我需要先学很多东西才能开始用。',
+/// The ten SUS statements in questionnaire order.
+List<String> susPrompts(AppLocalizations l) => [
+  l.susQ1,
+  l.susQ2,
+  l.susQ3,
+  l.susQ4,
+  l.susQ5,
+  l.susQ6,
+  l.susQ7,
+  l.susQ8,
+  l.susQ9,
+  l.susQ10,
 ];

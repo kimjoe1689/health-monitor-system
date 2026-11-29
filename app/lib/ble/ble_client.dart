@@ -4,6 +4,16 @@ import 'package:bylwapp/ble/ring/ring_actions.dart';
 import 'package:bylwapp/ble/ring/ring_trace.dart';
 import 'package:bylwapp/models/health_record.dart';
 
+/// A BLE failure whose [message] is already localized for the user.
+class BleUserError implements Exception {
+  BleUserError(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
 class BleTrace {
   const BleTrace({
     required this.at,

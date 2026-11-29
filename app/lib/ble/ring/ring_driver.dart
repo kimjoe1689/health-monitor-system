@@ -2,6 +2,7 @@ import 'package:bylwapp/ble/device_driver.dart';
 import 'package:bylwapp/ble/ring/ring_parser.dart';
 import 'package:bylwapp/ble/ring/ring_sync.dart';
 import 'package:bylwapp/ble/uuids.dart';
+import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/models/health_record.dart';
 
 class YawellRingDriver implements HealthDeviceDriver {
@@ -11,13 +12,13 @@ class YawellRingDriver implements HealthDeviceDriver {
   String get id => 'yawell_ring';
 
   @override
-  String get displayName => 'QRing 戒指';
+  String get displayName => appStrings.driverRing;
 
   @override
   String get kind => 'ring';
 
   @override
-  String get targetModel => 'Colmi R 系列';
+  String get targetModel => 'Colmi R series';
 
   @override
   List<GattWatch> get watches => const [

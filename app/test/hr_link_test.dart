@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' show Locale;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -7,11 +8,15 @@ import 'package:bylwapp/ble/ble_client.dart';
 import 'package:bylwapp/ble/device_manager.dart';
 import 'package:bylwapp/ble/heart_rate/hr_parser.dart';
 import 'package:bylwapp/ble/persist_gate.dart';
+import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/ui/device_profile.dart';
 import 'package:bylwapp/journal/canonical_event.dart';
 import 'package:bylwapp/journal/journal_store.dart';
 
 void main() {
+  setUp(() => useAppStrings(const Locale('zh')));
+  tearDown(() => useAppStrings(fallbackLocale));
+
   test('persist gate samples a fast heart-rate stream', () {
     final gate = PersistGate(interval: const Duration(seconds: 5));
     final start = DateTime.utc(2026, 11, 27, 8);

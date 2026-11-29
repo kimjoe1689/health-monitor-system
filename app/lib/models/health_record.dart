@@ -1,3 +1,5 @@
+import 'package:bylwapp/l10n/l10n.dart';
+
 class HealthDevice {
   const HealthDevice({
     required this.name,
@@ -69,28 +71,19 @@ class LocalRecord {
 }
 
 String measurementLabel(String type) {
-  switch (type) {
-    case 'blood_pressure':
-      return '血压';
-    case 'heart_rate':
-      return '心率';
-    case 'steps':
-      return '步数';
-    case 'spo2':
-      return '血氧';
-    case 'sleep':
-      return '睡眠';
-    case 'sleep_session':
-      return '睡眠时段';
-    case 'stress':
-      return '压力';
-    case 'hrv':
-      return 'HRV';
-    case 'temperature':
-      return '体温';
-    default:
-      return type;
-  }
+  final l = appStrings;
+  return switch (type) {
+    'blood_pressure' => l.typeBloodPressure,
+    'heart_rate' => l.typeHeartRate,
+    'steps' => l.typeSteps,
+    'spo2' => l.typeSpo2,
+    'sleep' => l.typeSleep,
+    'sleep_session' => l.typeSleepSession,
+    'stress' => l.typeStress,
+    'hrv' => l.typeHrv,
+    'temperature' => l.typeTemperature,
+    _ => type,
+  };
 }
 
 String summarize(HealthMeasurement measurement) {

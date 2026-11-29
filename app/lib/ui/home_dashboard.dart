@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:bylwapp/api/device_register.dart';
 import 'package:bylwapp/api/server_client.dart';
 import 'package:bylwapp/ble/device_manager.dart';
+import 'package:bylwapp/l10n/errors.dart';
+import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/models/health_record.dart';
 import 'package:bylwapp/screens/study_screens.dart';
 import 'package:bylwapp/settings/settings_store.dart';
@@ -81,6 +83,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
       }
     }
     var serverOk = false;
+    Object? healthError;
     final token = widget.prefs?.deviceToken ?? '';
     if (token.isNotEmpty && !widget.demo) {
       try {
@@ -92,108 +95,121 @@ class _HomeDashboardState extends State<HomeDashboard> {
         await client.checkHealth();
         serverOk = true;
       } catch (error) {
-        failure ??= '$error';
+        healthError = error;
       }
     }
     if (mounted) {
+      final l = context.l10n;
       setState(() {
         _pending = rows.length;
         _lastSync = syncedAt;
-        _failure = failure;
+        _failure =
+            failure ??
+            (healthError == null ? null : describeError(l, healthError));
         _serverOk = serverOk;
       });
     }
   }
 
   Future<void> _sync({bool quiet = false}) async {
+    if (_syncing) return;
     final study = widget.study;
     final prefs = widget.prefs;
     if (widget.demo) {
-      if (!quiet) _snack('演示数据只在屏幕上，不会同步');
+      if (!quiet) _snack((l) => l.homeDemoNoSync);
       return;
     }
     if (study == null || prefs == null || prefs.deviceToken.isEmpty) {
       if (!quiet) {
         _snack(
-          prefs?.registerError.isNotEmpty == true
-              ? '还没连上服务器：${prefs!.registerError}'
-              : '正在连接服务器',
+          (l) => prefs?.registerError.isNotEmpty == true
+              ? l.homeNotRegistered(prefs!.registerError)
+              : l.homeConnecting,
         );
       }
       return;
     }
     if (quiet && !prefs.autoSync) return;
     setState(() => _syncing = true);
-    final base = await widget.settings.getServerBaseUrl();
-    var deviceId = '';
-    final known = await deviceForToken(baseUrl: base, token: prefs.deviceToken);
-    if (known != null && known.isNotEmpty) {
-      deviceId = known;
-      if (prefs.collectorId != known) {
-        prefs.collectorId = known;
-        await widget.settings.setDeviceCredential(
-          token: prefs.deviceToken,
-          deviceId: known,
-        );
-      }
-    }
-    final worker = SyncWorker(
-      journal: study.journal,
-      baseUrl: base,
-      token: prefs.deviceToken,
-      deviceId: deviceId,
-      onDevice: (id) {
-        prefs.collectorId = id;
-        unawaited(
-          widget.settings.setDeviceCredential(
-            token: prefs.deviceToken,
-            deviceId: id,
-          ),
-        );
-      },
-      renewToken: (id) async {
-        try {
-          final result = await registerDevice(baseUrl: base, deviceId: id);
-          prefs.deviceToken = result.token;
-          prefs.collectorId = result.deviceId;
-          await widget.settings.setDeviceCredential(
-            token: result.token,
-            deviceId: result.deviceId,
-          );
-          return result.token;
-        } catch (_) {
-          return null;
-        }
-      },
-      faults: SyncFaults(
-        networkDown: prefs.faultNetworkDown,
-        timeoutAfterCommit: prefs.faultTimeoutAfterCommit,
-        clockSkew: prefs.faultClockSkew,
-      ),
-    );
     try {
+      final base = await widget.settings.getServerBaseUrl();
+      var deviceId = '';
+      final known = await deviceForToken(
+        baseUrl: base,
+        token: prefs.deviceToken,
+      );
+      if (known != null && known.isNotEmpty) {
+        deviceId = known;
+        if (prefs.collectorId != known) {
+          prefs.collectorId = known;
+          await widget.settings.setDeviceCredential(
+            token: prefs.deviceToken,
+            deviceId: known,
+          );
+        }
+      }
+      final worker = SyncWorker(
+        journal: study.journal,
+        baseUrl: base,
+        token: prefs.deviceToken,
+        deviceId: deviceId,
+        onDevice: (id) {
+          prefs.collectorId = id;
+          unawaited(
+            widget.settings.setDeviceCredential(
+              token: prefs.deviceToken,
+              deviceId: id,
+            ),
+          );
+        },
+        renewToken: (id) async {
+          try {
+            final result = await registerDevice(baseUrl: base, deviceId: id);
+            prefs.deviceToken = result.token;
+            prefs.collectorId = result.deviceId;
+            await widget.settings.setDeviceCredential(
+              token: result.token,
+              deviceId: result.deviceId,
+            );
+            return result.token;
+          } catch (_) {
+            return null;
+          }
+        },
+        faults: SyncFaults(
+          networkDown: prefs.faultNetworkDown,
+          timeoutAfterCommit: prefs.faultTimeoutAfterCommit,
+          clockSkew: prefs.faultClockSkew,
+        ),
+      );
       final count = await worker.syncOnce();
       await _loadPending();
-      if (!quiet && mounted) _snack('本轮同步完成 $count 条');
+      if (!quiet) _snack((l) => l.homeSyncDone(count));
     } catch (error) {
-      if (mounted) setState(() => _failure = '$error');
-      if (!quiet) _snack('同步失败：$error');
+      if (mounted) {
+        final text = describeError(context.l10n, error);
+        setState(() => _failure = text);
+      }
+      if (!quiet) _snack((l) => l.syncFailed(describeError(l, error)));
     } finally {
       if (mounted) setState(() => _syncing = false);
     }
   }
 
-  void _snack(String message) {
+  void _snack(String Function(AppLocalizations l) message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+        .showSnackBar(SnackBar(content: Text(message(context.l10n))));
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final now = DateTime.now();
-    final hello = now.hour < 11 ? '早上好' : (now.hour < 18 ? '下午好' : '晚上好');
+    final hello = now.hour < 11
+        ? l.homeGreetingMorning
+        : (now.hour < 18 ? l.homeGreetingAfternoon : l.homeGreetingEvening);
     final items = widget.study?.engine.items ?? const [];
     final done = items
         .where(
@@ -207,7 +223,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
       children: [
         Text(hello, style: Theme.of(context).textTheme.headlineMedium),
         Text(
-          '${now.year}年${now.month}月${now.day}日',
+          MaterialLocalizations.of(context).formatFullDate(now),
           style: TextStyle(color: scheme.onSurfaceVariant),
         ),
         if (widget.demo)
@@ -216,9 +232,9 @@ class _HomeDashboardState extends State<HomeDashboard> {
             child: Material(
               color: scheme.tertiaryContainer,
               borderRadius: BorderRadius.circular(14),
-              child: const Padding(
-                padding: EdgeInsets.all(12),
-                child: Text('正在查看演示数据。这些数字不会写入日志，也不会上传或进入导出。'),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(l.homeDemoBanner),
               ),
             ),
           ),
@@ -237,13 +253,16 @@ class _HomeDashboardState extends State<HomeDashboard> {
           onSync: _sync,
         ),
         const SizedBox(height: 16),
-        Text('设备状态', style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          l.homeDeviceStatus,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
         Card(
           child: Column(
             children: [
               _DeviceRow(
-                title: _ringTitle(),
+                title: _ringTitle(l),
                 icon: Icons.circle_outlined,
                 kind: 'ring',
                 record: _latestKind('ring'),
@@ -252,7 +271,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
               ),
               const Divider(height: 1),
               _DeviceRow(
-                title: '心率带 H303',
+                title: l.deviceHeartStrap,
                 icon: Icons.monitor_heart_outlined,
                 kind: 'heart_rate',
                 record: _latestKind('heart_rate'),
@@ -261,7 +280,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
               ),
               const Divider(height: 1),
               _DeviceRow(
-                title: '血压计 YE680B',
+                title: l.deviceBpMonitor,
                 icon: Icons.bloodtype_outlined,
                 kind: 'blood_pressure',
                 record: _latestKind('blood_pressure'),
@@ -272,7 +291,10 @@ class _HomeDashboardState extends State<HomeDashboard> {
           ),
         ),
         const SizedBox(height: 16),
-        Text('今日指标', style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          l.homeTodayMetrics,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: 8),
         _MetricGrid(
           records: widget.records,
@@ -290,13 +312,13 @@ class _HomeDashboardState extends State<HomeDashboard> {
     );
   }
 
-  String _ringTitle() {
+  String _ringTitle(AppLocalizations l) {
     final devices = widget.devices;
     final live = devices?.device?.name ?? '';
     if (devices != null && devices.tracksKind('ring') && live.isNotEmpty) {
       return live;
     }
-    return '戒指';
+    return l.deviceRing;
   }
 
   LocalRecord? _latestKind(String kind) {
@@ -312,7 +334,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
   bool _nameMatchesKind(String name, String kind) {
     final upper = name.toUpperCase();
     if (kind == 'ring') {
-      return RegExp(r'R\d{2}|COLMI|戒指').hasMatch(upper);
+      return RegExp(r'R\d{2}|COLMI').hasMatch(upper);
     }
     if (kind == 'heart_rate') return upper.contains('H303');
     return upper.contains('YE680');
@@ -320,13 +342,18 @@ class _HomeDashboardState extends State<HomeDashboard> {
 }
 
 class _MetricSpec {
-  const _MetricSpec(this.type, this.label, this.unit, this.icon, this.pick);
+  const _MetricSpec(this.type, this.unit, this.icon, this.pick);
 
   final String type;
-  final String label;
   final String unit;
   final IconData icon;
   final double Function(Map<String, Object?> values) pick;
+
+  String unitText(AppLocalizations l) => switch (type) {
+    'steps' => l.unitSteps,
+    'sleep' => l.unitMinutes,
+    _ => unit,
+  };
 }
 
 class _MetricGrid extends StatelessWidget {
@@ -341,18 +368,12 @@ class _MetricGrid extends StatelessWidget {
   final void Function(String kind)? onOpen;
 
   static const _specs = [
-    _MetricSpec('heart_rate', '心率', 'bpm', Icons.favorite_outline, _bpm),
-    _MetricSpec(
-      'blood_pressure',
-      '血压',
-      'mmHg',
-      Icons.bloodtype_outlined,
-      _systolic,
-    ),
-    _MetricSpec('spo2', '血氧', '%', Icons.water_drop_outlined, _spo2),
-    _MetricSpec('temperature', '体温', '°C', Icons.thermostat_outlined, _temp),
-    _MetricSpec('steps', '步数', '步', Icons.directions_walk, _steps),
-    _MetricSpec('sleep', '睡眠', '分钟', Icons.bedtime_outlined, _sleep),
+    _MetricSpec('heart_rate', 'bpm', Icons.favorite_outline, _bpm),
+    _MetricSpec('blood_pressure', 'mmHg', Icons.bloodtype_outlined, _systolic),
+    _MetricSpec('spo2', '%', Icons.water_drop_outlined, _spo2),
+    _MetricSpec('temperature', '°C', Icons.thermostat_outlined, _temp),
+    _MetricSpec('steps', '', Icons.directions_walk, _steps),
+    _MetricSpec('sleep', '', Icons.bedtime_outlined, _sleep),
   ];
 
   @override
@@ -397,6 +418,7 @@ class _MetricCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final rows = records
         .where((record) => record.measurement.type == spec.type)
@@ -430,9 +452,13 @@ class _MetricCard extends StatelessWidget {
                 color: hasValue ? scheme.primary : scheme.outline,
               ),
               const SizedBox(height: 8),
-              Text(spec.label, maxLines: 1, overflow: TextOverflow.ellipsis),
               Text(
-                hasValue ? '$value ${spec.unit}' : '--',
+                measurementLabel(spec.type),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text(
+                hasValue ? '$value ${spec.unitText(l)}' : '--',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.titleLarge
@@ -478,14 +504,15 @@ class _SyncBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final title = !paired
-        ? '正在连接服务器'
+        ? l.homeConnecting
         : serverOk
-        ? '已连接服务器'
-        : '服务器未连通';
+        ? l.homeServerConnected
+        : l.homeServerDown;
     final detail = [
-      pending == 0 ? '没有待上传' : '待上传 $pending 条',
-      _syncLabel(lastSync),
+      pending == 0 ? l.homeNothingPending : l.homePending(pending),
+      _syncLabel(context, lastSync),
       if (failure != null && failure!.isNotEmpty) failure!,
     ].join('\n');
     return Card(
@@ -496,7 +523,7 @@ class _SyncBar extends StatelessWidget {
         isThreeLine: failure != null && failure!.isNotEmpty,
         trailing: FilledButton.tonal(
           onPressed: syncing ? null : onSync,
-          child: Text(syncing ? '同步中' : '同步'),
+          child: Text(syncing ? l.homeSyncing : l.homeSync),
         ),
       ),
     );
@@ -522,18 +549,20 @@ class _DeviceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final live = devices?.latestByKind[kind];
     final measurement = live ?? record?.measurement;
     final when = measurement?.recordedAt.toLocal();
     final contact = measurement?.values['sensor_contact'];
     final worn = switch (contact) {
-      'detected' => '已接触',
-      'not_detected' => '未接触',
+      'detected' => l.homeContact,
+      'not_detected' => l.homeNoContact,
       _ => null,
     };
     final status =
-        devices?.phaseLabel(kind) ?? (record == null ? '未连接' : '有读数');
+        devices?.phaseLabel(kind) ??
+        (record == null ? l.phaseNotConnected : l.homeHasReading);
     final reading = measurement == null
         ? '--'
         : measurement.type == 'heart_rate'
@@ -541,9 +570,7 @@ class _DeviceRow extends StatelessWidget {
         : measurement.type == 'blood_pressure'
         ? '${_num(_asDouble(measurement.values['systolic']))}/${_num(_asDouble(measurement.values['diastolic']))}'
         : summarize(measurement);
-    final clock = when == null
-        ? ''
-        : '${when.hour.toString().padLeft(2, '0')}:${when.minute.toString().padLeft(2, '0')}';
+    final clock = when == null ? '' : _clock(when);
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -635,6 +662,7 @@ class _ReminderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final progress = total == 0 ? 0.0 : done / total;
     return Card(
@@ -656,18 +684,21 @@ class _ReminderCard extends StatelessWidget {
               ),
             const SizedBox(height: 8),
             Text(
-              empty ? '今天还没有提醒' : '已确认 $done / $total 条提醒',
+              empty ? l.homeNoReminders : l.homeRemindersDone(done, total),
               textAlign: TextAlign.center,
             ),
             if (empty) ...[
               const SizedBox(height: 4),
               Text(
-                '可以添加服药或喝水提醒',
+                l.homeAddReminderHint,
                 textAlign: TextAlign.center,
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
               const SizedBox(height: 12),
-              FilledButton.tonal(onPressed: onOpen, child: const Text('去添加提醒')),
+              FilledButton.tonal(
+                onPressed: onOpen,
+                child: Text(l.homeAddReminder),
+              ),
             ],
           ],
         ),
@@ -676,17 +707,23 @@ class _ReminderCard extends StatelessWidget {
   }
 }
 
-String _syncLabel(String? raw) {
+String _clock(DateTime local) {
+  String two(int value) => value.toString().padLeft(2, '0');
+  return '${two(local.hour)}:${two(local.minute)}';
+}
+
+String _syncLabel(BuildContext context, String? raw) {
+  final l = context.l10n;
   if (raw == null || raw.isEmpty) {
-    return '最近同步：还没有';
+    return l.homeLastSyncNever;
   }
   final parsed = DateTime.tryParse(raw);
   if (parsed == null) {
-    return '最近同步：$raw';
+    return l.homeLastSync(raw);
   }
   final local = parsed.toLocal();
-  String two(int value) => value.toString().padLeft(2, '0');
-  return '最近同步：${local.month}月${local.day}日 ${two(local.hour)}:${two(local.minute)}';
+  final day = MaterialLocalizations.of(context).formatShortMonthDay(local);
+  return l.homeLastSync('$day ${_clock(local)}');
 }
 
 String _num(double value) => value == value.roundToDouble()

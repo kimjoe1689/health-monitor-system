@@ -2,6 +2,7 @@ import 'package:bylwapp/ble/bytes.dart';
 import 'package:bylwapp/ble/device_driver.dart';
 import 'package:bylwapp/ble/heart_rate/hr_parser.dart';
 import 'package:bylwapp/ble/uuids.dart';
+import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/models/health_record.dart';
 
 class HeartRateDriver implements HealthDeviceDriver {
@@ -11,7 +12,7 @@ class HeartRateDriver implements HealthDeviceDriver {
   String get id => 'heart_rate';
 
   @override
-  String get displayName => '标准心率带';
+  String get displayName => appStrings.driverHeartStrap;
 
   @override
   String get kind => 'heart_rate';

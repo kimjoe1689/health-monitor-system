@@ -1,4 +1,5 @@
 import 'package:bylwapp/ble/ring/ring_parser.dart';
+import 'package:bylwapp/l10n/l10n.dart';
 
 class RingSnapshot {
   const RingSnapshot({
@@ -111,6 +112,8 @@ class RingActionResult {
   final bool? enabled;
   final int? minutes;
 
-  static const unsupported = RingActionResult(supported: false, message: '不支持');
-  static const ok = RingActionResult(supported: true, message: '已发送');
+  static RingActionResult get unsupported =>
+      RingActionResult(supported: false, message: appStrings.ringUnsupported);
+  static RingActionResult get ok =>
+      RingActionResult(supported: true, message: appStrings.ringSent);
 }

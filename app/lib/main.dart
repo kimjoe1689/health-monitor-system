@@ -10,6 +10,7 @@ import 'package:bylwapp/ble/ring/ring_parser.dart';
 import 'package:bylwapp/ble/ring/ring_trace.dart';
 import 'package:bylwapp/data/sqlite_health_repository.dart';
 import 'package:bylwapp/journal/journal_store.dart';
+import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/reminders/reminder_engine.dart';
 import 'package:bylwapp/screens/study_screens.dart';
 import 'package:bylwapp/settings/settings_store.dart';
@@ -40,6 +41,9 @@ Future<void> main() async {
     engine: ReminderEngine(),
     sessionId: 'sess-app',
   );
+  final locale = LocaleController(
+    localeFromCode(await settings.getLocaleCode()),
+  );
   runApp(
     BylwApp(
       repository: repository,
@@ -49,6 +53,7 @@ Future<void> main() async {
       prefs: prefs,
       autoRegister: true,
       traces: traces,
+      locale: locale,
     ),
   );
 }

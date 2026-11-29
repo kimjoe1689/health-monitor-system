@@ -2,6 +2,7 @@ import 'package:bylwapp/ble/blood_pressure/bp_parser.dart';
 import 'package:bylwapp/ble/bytes.dart';
 import 'package:bylwapp/ble/device_driver.dart';
 import 'package:bylwapp/ble/uuids.dart';
+import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/models/health_record.dart';
 
 class BloodPressureDriver implements HealthDeviceDriver {
@@ -11,7 +12,7 @@ class BloodPressureDriver implements HealthDeviceDriver {
   String get id => 'blood_pressure';
 
   @override
-  String get displayName => '标准血压计';
+  String get displayName => appStrings.driverBpMonitor;
 
   @override
   String get kind => 'blood_pressure';

@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:bylwapp/ble/ble_client.dart';
 import 'package:bylwapp/ble/device_manager.dart';
+import 'package:bylwapp/ble/driver_registry.dart';
 import 'package:bylwapp/journal/journal_store.dart';
+import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/models/health_record.dart';
 import 'package:bylwapp/ui/demo_catalog.dart';
 import 'package:bylwapp/ui/device_profile.dart';
@@ -182,6 +184,7 @@ class _DeviceDetailScreenState extends State<DeviceDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final points = _points;
     final latest = _headline(points);
@@ -203,9 +206,9 @@ class _DeviceDetailScreenState extends State<DeviceDetailScreen> {
               child: Material(
                 color: scheme.tertiaryContainer,
                 borderRadius: BorderRadius.circular(12),
-                child: const Padding(
-                  padding: EdgeInsets.all(12),
-                  child: Text('正在查看演示数据。这些数字不会写入日志，也不会上传。'),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(l.detailDemoBanner),
                 ),
               ),
             ),
@@ -225,14 +228,20 @@ class _DeviceDetailScreenState extends State<DeviceDetailScreen> {
                     runSpacing: 8,
                     children: [
                       _Chip(
-                        label: widget.devices?.phaseLabel(widget.kind) ?? '未连接',
+                        label:
+                            widget.devices?.phaseLabel(widget.kind) ??
+                            l.phaseNotConnected,
                       ),
-                      if (when != null) _Chip(label: '更新 ${_clock(when)}'),
-                      if (battery != null) _Chip(label: '电量 $battery%'),
+                      if (when != null)
+                        _Chip(label: l.detailUpdatedAt(_clock(when))),
+                      if (battery != null) _Chip(label: l.ringBattery(battery)),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  Align(alignment: Alignment.centerLeft, child: _linkButton()),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: _linkButton(l),
+                  ),
                 ],
               ),
             ),
@@ -249,10 +258,10 @@ class _DeviceDetailScreenState extends State<DeviceDetailScreen> {
             ),
             const SizedBox(height: 8),
             SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'live', label: Text('实时')),
-                ButtonSegment(value: 'today', label: Text('今天')),
-                ButtonSegment(value: 'week', label: Text('7 天')),
+              segments: [
+                ButtonSegment(value: 'live', label: Text(l.detailRangeLive)),
+                ButtonSegment(value: 'today', label: Text(l.commonToday)),
+                ButtonSegment(value: 'week', label: Text(l.detailRangeWeek)),
               ],
               selected: {_range},
               onSelectionChanged: (value) {
@@ -277,14 +286,19 @@ class _DeviceDetailScreenState extends State<DeviceDetailScreen> {
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(
-                    '最大 ${_fmt(stats.max)}　最小 ${_fmt(stats.min)}　平均 ${_fmt(stats.average)}　${stats.count} 条',
+                    l.detailStats(
+                      _fmt(stats.max),
+                      _fmt(stats.min),
+                      _fmt(stats.average),
+                      stats.count,
+                    ),
                   ),
                 ),
               ),
             ],
           ],
           const SizedBox(height: 16),
-          Text('历史记录', style: Theme.of(context).textTheme.titleMedium),
+          Text(l.detailHistory, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
           if (_loading)
             const LinearProgressIndicator()
@@ -292,14 +306,14 @@ class _DeviceDetailScreenState extends State<DeviceDetailScreen> {
             for (final point in points.reversed)
               _HistoryTile(point: point, demo: true)
           else if (_history.isEmpty)
-            const Text('日志里还没有这台设备的记录。')
+            Text(l.detailHistoryEmpty)
           else ...[
             for (final row in _history) _JournalTile(row: row),
             if (_more)
               Align(
                 child: TextButton(
                   onPressed: () => _reload(reset: false),
-                  child: const Text('加载更多'),
+                  child: Text(l.detailLoadMore),
                 ),
               ),
           ],
@@ -308,20 +322,29 @@ class _DeviceDetailScreenState extends State<DeviceDetailScreen> {
     );
   }
 
-  Widget _linkButton() {
-    final phase = widget.devices?.phaseLabel(widget.kind) ?? '未连接';
-    if (phase == '已连接') {
+  Widget _linkButton(AppLocalizations l) {
+    final manager = widget.devices;
+    final phase =
+        manager != null &&
+            manager.device != null &&
+            manager.tracksKind(widget.kind)
+        ? manager.phase
+        : BleLinkPhase.disconnected;
+    if (phase == BleLinkPhase.connected) {
       return FilledButton.tonal(
         onPressed: _busy ? null : _disconnect,
-        child: const Text('断开'),
+        child: Text(l.actionDisconnect),
       );
     }
-    if (phase == '连接中') {
-      return const FilledButton.tonal(onPressed: null, child: Text('连接中'));
+    if (phase == BleLinkPhase.connecting) {
+      return FilledButton.tonal(
+        onPressed: null,
+        child: Text(l.phaseConnecting),
+      );
     }
     return FilledButton.tonal(
       onPressed: _busy ? null : _connect,
-      child: const Text('连接'),
+      child: Text(l.actionConnect),
     );
   }
 
@@ -342,24 +365,20 @@ class _DeviceDetailScreenState extends State<DeviceDetailScreen> {
       _goScan();
       return;
     }
+    final hit = BleScanHit(
+      name:
+          widget.devices?.device?.name ??
+          driverById(_profile.driverId)?.targetModel ??
+          _profile.driverId,
+      address: address,
+      rssi: 0,
+      driverId: _profile.driverId,
+    );
     setState(() => _busy = true);
     try {
       await ble.connect(
-        hit: BleScanHit(
-          name: _profile.title,
-          address: address,
-          rssi: 0,
-          driverId: _profile.driverId,
-        ),
-        onMeasurement: (measurement) => onReading(
-          measurement,
-          BleScanHit(
-            name: _profile.title,
-            address: address,
-            rssi: 0,
-            driverId: _profile.driverId,
-          ),
-        ),
+        hit: hit,
+        onMeasurement: (measurement) => onReading(measurement, hit),
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -438,6 +457,7 @@ class _LiveValues extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final style = Theme.of(context).textTheme.headlineMedium;
     if (kind == 'heart_rate') {
       final point = latest['heart_rate'];
@@ -450,7 +470,7 @@ class _LiveValues extends StatelessWidget {
             style: style,
           ),
           const SizedBox(height: 4),
-          Text(_contact(point?.values['sensor_contact'])),
+          Text(_contact(l, point?.values['sensor_contact'])),
           if (rr != null) Text('RR ${_rr(rr)}'),
         ],
       );
@@ -465,11 +485,12 @@ class _LiveValues extends StatelessWidget {
         children: [
           Text('$sys / $dia', style: style),
           const SizedBox(height: 4),
-          Text(pulse == null ? '脉搏 --' : '脉搏 ${_fmt(_num(pulse))}'),
+          Text(l.detailPulse(pulse == null ? '--' : _fmt(_num(pulse)))),
         ],
       );
     }
-    String cell(String type, String label, String unit, String key) {
+    String cell(String type, String unit, String key) {
+      final label = measurementLabel(type);
       final point = latest[type];
       if (point == null) return '$label --';
       return '$label ${_fmt(_num(point.values[key]))} $unit';
@@ -479,11 +500,11 @@ class _LiveValues extends StatelessWidget {
       spacing: 16,
       runSpacing: 8,
       children: [
-        Text(cell('heart_rate', '心率', 'bpm', 'bpm'), style: style),
-        Text(cell('spo2', '血氧', '%', 'spo2')),
-        Text(cell('temperature', '体温', '°C', 'celsius')),
-        Text(cell('steps', '步数', '步', 'steps')),
-        Text(cell('sleep', '睡眠', '分钟', 'duration_min')),
+        Text(cell('heart_rate', 'bpm', 'bpm'), style: style),
+        Text(cell('spo2', '%', 'spo2')),
+        Text(cell('temperature', '°C', 'celsius')),
+        Text(cell('steps', l.unitSteps, 'steps')),
+        Text(cell('sleep', l.unitMinutes, 'duration_min')),
       ],
     );
   }
@@ -503,7 +524,7 @@ class _Trend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (primary.length < 2 && secondary.length < 2) {
-      return const Text('这个时间范围里还画不出趋势。');
+      return Text(context.l10n.detailTrendEmpty);
     }
     final scheme = Theme.of(context).colorScheme;
     final spots = [
@@ -554,15 +575,18 @@ class _HistoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return ListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(_summary(point)),
-      subtitle: Text('${_clock(point.at)} · ${demo ? '演示' : '实时'}'),
+      subtitle: Text(
+        '${_clock(point.at)} · ${demo ? l.detailDemo : l.detailRangeLive}',
+      ),
       onTap: () => _showRaw(
         context,
         point.eventId,
         point.values['raw']?.toString(),
-        demo ? '演示' : null,
+        demo ? l.detailDemo : null,
       ),
     );
   }
@@ -604,6 +628,7 @@ class _Empty extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     return Card(
       child: Padding(
@@ -612,11 +637,14 @@ class _Empty extends StatelessWidget {
           children: [
             Icon(Icons.monitor_heart_outlined, size: 40, color: scheme.primary),
             const SizedBox(height: 8),
-            const Text('还没有读数', textAlign: TextAlign.center),
+            Text(l.detailNoReading, textAlign: TextAlign.center),
             const SizedBox(height: 4),
             Text(guide, textAlign: TextAlign.center),
             const SizedBox(height: 12),
-            FilledButton.tonal(onPressed: onScan, child: const Text('去连接')),
+            FilledButton.tonal(
+              onPressed: onScan,
+              child: Text(l.detailGoConnect),
+            ),
           ],
         ),
       ),
@@ -719,28 +747,33 @@ void _showRaw(
   String? raw,
   String? sync,
 ) {
+  final l = context.l10n;
   showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('记录详情'),
+      title: Text(l.detailRecord),
       content: Text(
-        'event_id：${eventId ?? '演示，无事件'}\n同步：${sync ?? '演示'}\n原始字节：${raw == null || raw.isEmpty ? '无' : raw}',
+        l.detailRecordBody(
+          eventId ?? l.detailNoEvent,
+          sync ?? l.detailDemo,
+          raw == null || raw.isEmpty ? l.detailNone : raw,
+        ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('关闭'),
+          child: Text(l.commonClose),
         ),
       ],
     ),
   );
 }
 
-String _contact(Object? value) {
+String _contact(AppLocalizations l, Object? value) {
   return switch (value) {
-    'detected' => '已接触',
-    'not_detected' => '未接触',
-    _ => '接触未知',
+    'detected' => l.homeContact,
+    'not_detected' => l.homeNoContact,
+    _ => l.detailContactUnknown,
   };
 }
 

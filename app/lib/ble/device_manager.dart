@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:bylwapp/ble/ble_client.dart';
 import 'package:bylwapp/ble/driver_registry.dart';
 import 'package:bylwapp/ble/persist_gate.dart';
+import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/models/health_record.dart';
 
 /// Connection and live readings shared by every tab.
@@ -18,7 +19,7 @@ class BleDeviceManager extends ChangeNotifier {
     phase = link.phase;
     if (link.address != null && link.address!.isNotEmpty) {
       device = BleScanHit(
-        name: link.name ?? device?.name ?? '设备',
+        name: link.name ?? device?.name ?? appStrings.deviceGeneric,
         address: link.address!,
         rssi: device?.rssi ?? 0,
         driverId: link.driverId ?? device?.driverId,
@@ -48,16 +49,14 @@ class BleDeviceManager extends ChangeNotifier {
   }
 
   String phaseLabel(String kind) {
+    final l = appStrings;
     if (!tracksKind(kind) || device == null) {
-      return '未连接';
+      return l.phaseNotConnected;
     }
-    switch (phase) {
-      case BleLinkPhase.connecting:
-        return '连接中';
-      case BleLinkPhase.connected:
-        return '已连接';
-      case BleLinkPhase.disconnected:
-        return '已断开';
-    }
+    return switch (phase) {
+      BleLinkPhase.connecting => l.phaseConnecting,
+      BleLinkPhase.connected => l.phaseConnected,
+      BleLinkPhase.disconnected => l.phaseDisconnected,
+    };
   }
 }
