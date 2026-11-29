@@ -122,7 +122,7 @@ void main() {
       0,
       71,
     ]);
-    final morning = DateTime.utc(2026, 11, 27, 0, 5);
+    final morning = ringWallClock(2026, 11, 27, 0, 5);
     final parsed = parseRingPacket(packet, today: today, now: morning);
     expect(parsed.measurements.map((item) => item.values['bpm']).toList(), [
       70,
