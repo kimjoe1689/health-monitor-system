@@ -875,11 +875,17 @@ class _Hero extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleLarge,
+                  Tooltip(
+                    message: name,
+                    child: Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Text(
+                        name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
                   ),
                   Text(
                     _seriesLabel(l, name),
@@ -1153,7 +1159,7 @@ class _TemperatureCard extends StatelessWidget {
     final l = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final text = celsius != null
-        ? '${celsius!.toStringAsFixed(1)} °C'
+        ? '${formatIntlNumber(celsius!, decimalDigits: 1)} °C'
         : checked
         ? l.ringTempMissing
         : l.ringTempReading;
@@ -1297,11 +1303,11 @@ class _AutoCard extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   for (final option in const [10, 30, 60])
-                    SizedBox(
-                      width: 96,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 96),
                       child: ChoiceChip(
                         showCheckmark: false,
-                        label: Center(child: Text(l.commonMinutes(option))),
+                        label: Text(l.commonMinutes(option)),
                         selected: minutes == option,
                         onSelected: (_) => onMinutes(option),
                       ),
@@ -1326,8 +1332,8 @@ class _Tool extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: 156,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 156),
       child: FilledButton.tonalIcon(
         onPressed: onTap,
         icon: Icon(icon),
@@ -1369,7 +1375,7 @@ String formatRingDistance(int? meters) {
   if (meters == null) return '--';
   if (meters < 1000) return appStrings.distanceMeters(meters);
   final km = meters / 1000;
-  final text = km >= 10 ? km.toStringAsFixed(0) : km.toStringAsFixed(1);
+  final text = formatIntlNumber(km, decimalDigits: km >= 10 ? 0 : 1);
   return appStrings.distanceKm(text);
 }
 
@@ -1389,9 +1395,8 @@ DateTime shanghaiDayStart(DateTime now) {
 
 String _shanghai(BuildContext context, DateTime time) {
   final wall = time.toUtc().add(const Duration(hours: 8));
-  String two(int value) => value.toString().padLeft(2, '0');
   final day = MaterialLocalizations.of(context).formatShortMonthDay(wall);
-  return '$day ${two(wall.hour)}:${two(wall.minute)}';
+  return '$day ${formatIntlClock(wall)}';
 }
 
 /// Used by the screenshot harness so the page is themed without a device.

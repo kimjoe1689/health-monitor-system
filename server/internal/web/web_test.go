@@ -11,10 +11,18 @@ import (
 	"testing"
 )
 
-var placeholderRE = regexp.MustCompile(`\{[a-zA-Z]+\}`)
+var placeholderRE = regexp.MustCompile(`\{([a-zA-Z]+)(?:\s*,\s*plural\b|\})`)
 
 func placeholders(s string) []string {
-	found := placeholderRE.FindAllString(s, -1)
+	matches := placeholderRE.FindAllStringSubmatch(s, -1)
+	seen := map[string]bool{}
+	var found []string
+	for _, m := range matches {
+		if !seen[m[1]] {
+			seen[m[1]] = true
+			found = append(found, m[1])
+		}
+	}
 	sort.Strings(found)
 	return found
 }
@@ -239,3 +247,76 @@ func TestWorkerAdminPageInSync(t *testing.T) {
 		t.Fatalf("worker locales %v, want %v", list, Locales)
 	}
 }
+
+func TestI18nLayoutAndTypographyGuidelines(t *testing.T) {
+	raw, err := assets.ReadFile("index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	html := string(raw)
+	styleMatch := regexp.MustCompile(`(?s)<style>(.*?)</style>`).FindStringSubmatch(html)
+	if styleMatch == nil {
+		t.Fatal("missing <style> block")
+	}
+	css := styleMatch[1]
+
+	// No physical directional CSS properties.
+	for _, bad := range []string{
+		"margin-left:", "margin-right:", "padding-left:", "padding-right:",
+		"border-left:", "border-right:", "text-align: left", "text-align: right",
+	} {
+		if strings.Contains(css, bad) {
+			t.Errorf("index.html CSS still uses physical directional property %q", bad)
+		}
+	}
+	// Required responsive, RTL, and language-specific typography rules.
+	for _, want := range []string{
+		"overflow-wrap: break-word",
+		"hyphens: auto",
+		"text-overflow: ellipsis",
+		`:lang(ko)`,
+		"word-break: keep-all",
+		`:lang(hi)`,
+		"line-height: 1.7",
+		`:lang(zh-CN)`,
+		`:lang(zh-TW)`,
+		`:lang(ja)`,
+		`[dir="rtl"] .rtl-flip`,
+		"scaleX(-1)",
+		"Intl.PluralRules",
+		"Intl.NumberFormat",
+		"Intl.DateTimeFormat",
+		"Intl.RelativeTimeFormat",
+		"<bdi",
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("index.html missing required i18n rule %q", want)
+		}
+	}
+
+	// French punctuation: :, ?, !, ; must be preceded by U+00A0 when spaced.
+	dicts, err := Dictionaries()
+	if err != nil {
+		t.Fatal(err)
+	}
+	frBad := regexp.MustCompile(` [?!;:]`)
+	for key, val := range dicts["fr"] {
+		if frBad.MatchString(val) {
+			t.Errorf("fr %q has regular space before punctuation instead of \\u00A0: %q", key, val)
+		}
+	}
+	// Plural rules for ru and ar must include their CLDR categories.
+	for _, key := range []string{"chart.points", "pager.label"} {
+		for _, cat := range []string{"one{", "few{", "many{", "other{"} {
+			if !strings.Contains(dicts["ru"][key], cat) {
+				t.Errorf("ru %q missing plural category %s", key, cat)
+			}
+		}
+		for _, cat := range []string{"zero{", "one{", "two{", "few{", "many{", "other{"} {
+			if !strings.Contains(dicts["ar"][key], cat) {
+				t.Errorf("ar %q missing plural category %s", key, cat)
+			}
+		}
+	}
+}
+

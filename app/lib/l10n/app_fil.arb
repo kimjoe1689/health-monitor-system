@@ -2,13 +2,11 @@
   "@@locale": "fil",
   "appTitle": "bylwapp",
   "languageName": "Filipino",
-
   "navHome": "Home",
   "navDevices": "Mga device",
   "navReminders": "Mga paalala",
   "navResearch": "Pananaliksik",
   "navMe": "Ako",
-
   "settingsUrlInvalid": "Maglagay ng http o https na address",
   "settingsSaved": "Na-save",
   "settingsServerReachable": "Naaabot ang server",
@@ -23,7 +21,6 @@
   "settingsAutoSync": "Awtomatikong pag-sync",
   "settingsCheck": "Subukan ang koneksyon",
   "settingsBleDebug": "Bluetooth debug",
-
   "commonSave": "I-save",
   "commonCancel": "Kanselahin",
   "commonConfirm": "Kumpirmahin",
@@ -32,7 +29,6 @@
   "commonNo": "Hindi",
   "commonToday": "Ngayon",
   "commonMinutes": "{minutes} min",
-
   "errorTimeout": "Nag-time out ang request. Subukan ulit mamaya.",
   "errorNetwork": "Walang network. Suriin ang iyong koneksyon.",
   "errorServerStatus": "Nagbalik ng error ang server ({status}).",
@@ -41,9 +37,7 @@
   "errorUnknownProtocol": "Hindi makilala ang protocol ng device na ito",
   "errorNotConnected": "Wala pang nakakonektang device",
   "errorBpNoClock": "Walang 0x2A08 o 0x2A2B ang BP monitor na ito, kaya hindi maitakda ang orasan nito",
-
   "remindersNeedJournal": "Kailangan ng mga paalala ang lokal na journal. Magagamit ang mga ito pagkatapos ng normal na pagsisimula.",
-
   "typeBloodPressure": "Presyon ng dugo",
   "typeHeartRate": "Heart rate",
   "typeSteps": "Mga hakbang",
@@ -55,7 +49,6 @@
   "typeTemperature": "Temperatura",
   "unitSteps": "hakbang",
   "unitMinutes": "min",
-
   "deviceRing": "Singsing",
   "deviceHeartStrap": "Heart rate strap H303",
   "deviceBpMonitor": "BP monitor YE680B",
@@ -67,24 +60,21 @@
   "guideRing": "I-on ang Bluetooth ng singsing. Muling kumokonekta ang dating nakakonektang singsing kapag binuksan ang app; sa unang beses, i-scan ang R12, R09 o R05 sa pahina ng Mga device.",
   "guideHeartStrap": "Isuot ang heart rate strap, i-on ito, at ikonekta ang H303 sa pahina ng Mga device.",
   "guideBpMonitor": "I-on ang BP monitor at ikonekta ang YE680B sa pahina ng Mga device. Lalabas dito ang mga reading pagkatapos ng bawat sukat.",
-
   "syncSynced": "Na-sync",
   "syncConflict": "Salungatan",
   "syncPending": "Naghihintay ng upload",
   "syncFailed": "Nabigo ang pag-sync: {error}",
-
   "phaseNotConnected": "Hindi nakakonekta",
   "phaseConnecting": "Kumokonekta",
   "phaseConnected": "Nakakonekta",
   "phaseDisconnected": "Nadiskonekta",
   "actionConnect": "Kumonekta",
   "actionDisconnect": "Idiskonekta",
-
   "scanFailed": "Nabigo ang pag-scan: {error}",
   "scanUnsupportedDevice": "Hindi gumagamit ang device na ito ng alinman sa tatlong suportadong protocol",
   "scanConnectedTo": "Nakakonekta sa {name}",
   "scanHeartStrapLiveOnly": "Live na data lang ang ipinapadala ng heart rate strap at wala itong history",
-  "scanSyncParsed": "Naproseso ng sync ang {count} record",
+  "scanSyncParsed": "{count, plural, one{Naproseso ng sync ang {count} record} other{Naproseso ng sync ang {count} record}}",
   "scanSteps": "1. I-on ang Bluetooth ng singsing, heart rate strap o BP monitor.\n2. I-tap ang scan sa ibaba.\n3. Kumonekta mula sa card, pagkatapos buksan ang detalye para makita ang history.",
   "scanStop": "Itigil ang scan",
   "scanStart": "Simulan ang scan",
@@ -93,7 +83,6 @@
   "scanEmptyTitle": "Wala pang device sa malapit",
   "scanEmptyHint": "Pagkatapos mag-scan, lalabas bilang mga card ang mga singsing, heart rate strap at BP monitor.",
   "scanUnrecognized": "Hindi nakilala",
-
   "homeGreetingMorning": "Magandang umaga",
   "homeGreetingAfternoon": "Magandang hapon",
   "homeGreetingEvening": "Magandang gabi",
@@ -103,11 +92,11 @@
   "homeDemoNoSync": "Nasa screen lang ang demo na data at hindi kailanman sini-sync",
   "homeNotRegistered": "Hindi pa nakakonekta sa server: {error}",
   "homeConnecting": "Kumokonekta sa server",
-  "homeSyncDone": "Nag-upload ang sync na ito ng {count} record",
+  "homeSyncDone": "{count, plural, one{Nag-upload ang sync na ito ng {count} record} other{Nag-upload ang sync na ito ng {count} record}}",
   "homeServerConnected": "Nakakonekta sa server",
   "homeServerDown": "Hindi maabot ang server",
   "homeNothingPending": "Walang naghihintay ng upload",
-  "homePending": "{count} ang naghihintay ng upload",
+  "homePending": "{count, plural, one{{count} ang naghihintay ng upload} other{{count} ang naghihintay ng upload}}",
   "homeSyncing": "Nagsi-sync",
   "homeSync": "I-sync",
   "homeContact": "May contact sa balat",
@@ -119,7 +108,6 @@
   "homeAddReminder": "Magdagdag ng paalala",
   "homeLastSyncNever": "Huling sync: wala pa",
   "homeLastSync": "Huling sync: {when}",
-
   "reminderAdd": "Magdagdag ng paalala",
   "reminderMedication": "Gamot",
   "reminderHydration": "Tubig",
@@ -138,7 +126,6 @@
   "reminderAckTimely": "Nakumpirma sa oras",
   "reminderAckDelayed": "Nakumpirma nang huli",
   "reminderCensored": "Na-censor",
-
   "ledgerSaved": "Na-save ang reference entry sa lokal na journal. Mabibilang ito sa mga sukatan ng server pagkatapos mag-sync.",
   "ledgerTitle": "Hiwalay na reference ledger",
   "ledgerIntro": "Dito itinatala ng mga observer ang mga reference fact. Kapag walang reference row, nananatiling hindi masusuri ang mga ratio ng RQ2 at hindi kailanman isinusulat bilang 0.",
@@ -148,7 +135,6 @@
   "ledgerReminderSeen": "Nakita ang paalala?",
   "ledgerMatchKey": "Reference key match_key",
   "ledgerSave": "I-save ang reference",
-
   "susIncomplete": "May mga tanong na walang sagot, kaya walang kabuuang score na kinakalkula.",
   "susSaved": "Na-save, score {score}",
   "susUnanswered": "Walang sagot",
@@ -164,13 +150,11 @@
   "susQ8": "Nakita kong napakahirap gamitin ang app.",
   "susQ9": "Naging napakakumpiyansa ko habang ginagamit ito.",
   "susQ10": "Kinailangan kong matuto ng maraming bagay bago ko ito nagamit.",
-
   "taskTitle": "Timer ng gawain",
   "taskStart": "Simula: kilalanin ang isang paalala",
   "taskUnassisted": "Natapos nang walang tulong",
   "taskAssisted": "Natapos nang may tulong",
   "taskAbandoned": "Sumuko",
-
   "researchTitle": "Mga record ng pananaliksik",
   "researchIntro": "Ginagamit ang mga record na ito sa reference, gawain at questionnaire data ng tesis. Kapag walang totoong entry, pinananatili ng export ng server na \"hindi masusuri\" ang mga ratio.",
   "researchLedger": "Reference ledger",
@@ -180,25 +164,22 @@
   "researchTaskHint": "Itala kung natapos nang walang tulong, may tulong, o sumuko",
   "researchExport": "Tungkol sa export",
   "researchExportHint": "Mag-sign in sa admin console sa computer para i-download ang JSON ng RQ1 hanggang RQ4. Hindi kailanman lumalabas sa export ang demo na data sa telepono.",
-
   "debugIntro": "Mga raw byte na ipinadala at natanggap sa bawat characteristic. Sumusulat din sa logcat ang mga release build gamit ang tag na BYLW.",
   "debugCollectorId": "Collector ID",
   "debugDeviceToken": "Token ng device",
   "debugFaultNetwork": "I-simulate ang pagkawala ng network",
   "debugFaultTimeout": "I-simulate ang timeout pagkatapos ng commit",
   "debugFaultClock": "I-simulate ang sira sa orasan",
-
   "exploreTitle": "Event explorer",
   "exploreShareSubject": "Mga event ng singsing {format}",
   "exploreExport": "I-export ang {format}",
   "exploreEmpty": "Wala pang naitalang packet.",
   "exploreCount": "{count}×",
-
   "detailDemoBanner": "Demo na data ang tinitingnan mo. Hindi kailanman nire-record o ina-upload ang mga numerong ito.",
   "detailUpdatedAt": "Na-update {time}",
   "detailRangeLive": "Live",
   "detailRangeWeek": "7 araw",
-  "detailStats": "Max {max}  Min {min}  Avg {average}  {count} record",
+  "detailStats": "Max {max}  Min {min}  Avg {average}  {count, plural, one{{count} record} other{{count} record}}",
   "detailHistory": "History",
   "detailHistoryEmpty": "Wala pang record ang journal para sa device na ito.",
   "detailLoadMore": "Mag-load pa",
@@ -212,7 +193,6 @@
   "detailNoEvent": "demo, walang event",
   "detailNone": "wala",
   "detailContactUnknown": "Hindi alam ang contact",
-
   "ringBattery": "Baterya {percent}%",
   "ringBatteryCharging": "Baterya {percent}%, nagcha-charge",
   "ringTemperature": "Temperatura {value}",
@@ -250,7 +230,7 @@
   "ringGestureOff": "Naka-off ang gesture (02 06)",
   "ringApplied": "Nailapat",
   "ringReadDone": "Nabasa",
-  "ringMaxPacket": "Max na packet {length} byte",
+  "ringMaxPacket": "{length, plural, one{Max na packet {length} byte} other{Max na packet {length} byte}}",
   "ringHistorySynced": "Na-sync ang history",
   "ringAutoMeasure": "Awtomatikong pagsukat",
   "ringCollect": "Pangongolekta",
@@ -303,5 +283,6 @@
   "ringNoSleep": "Wala pang record ng tulog",
   "ringSleepLastNight": "Natulog nang {hours} oras {minutes} min kagabi",
   "distanceMeters": "{value} m",
-  "distanceKm": "{value} km"
+  "distanceKm": "{value} km",
+  "reminderDueStatus": "{when} · {status}"
 }

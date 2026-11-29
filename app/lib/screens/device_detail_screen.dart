@@ -785,14 +785,8 @@ String _rr(Object? value) {
   return '--';
 }
 
-String _clock(DateTime time) {
-  final local = time.toLocal();
-  String two(int value) => value.toString().padLeft(2, '0');
-  return '${two(local.hour)}:${two(local.minute)}:${two(local.second)}';
-}
+String _clock(DateTime time) => formatIntlClock(time.toLocal(), seconds: true);
 
 double _num(Object? value) => value is num ? value.toDouble() : 0;
 
-String _fmt(double value) => value == value.roundToDouble()
-    ? value.toInt().toString()
-    : value.toStringAsFixed(1);
+String _fmt(double value) => formatIntlNumber(value);

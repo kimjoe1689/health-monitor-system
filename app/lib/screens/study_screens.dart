@@ -418,8 +418,7 @@ class _ReminderTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final water = item.kind == 'HYDRATION';
     final due = item.due.toLocal();
-    String two(int value) => value.toString().padLeft(2, '0');
-    final when = '${two(due.hour)}:${two(due.minute)}';
+    final when = formatIntlClock(due);
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
@@ -432,7 +431,9 @@ class _ReminderTile extends StatelessWidget {
           ),
         ),
         title: Text(water ? l.reminderHydration : l.reminderMedication),
-        subtitle: Text('$when · ${_reminderLabel(l, item.disposition)}'),
+        subtitle: Text(
+          l.reminderDueStatus(when, _reminderLabel(l, item.disposition)),
+        ),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

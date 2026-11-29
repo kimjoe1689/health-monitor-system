@@ -2,13 +2,11 @@
   "@@locale": "pt",
   "appTitle": "bylwapp",
   "languageName": "Português",
-
   "navHome": "Início",
   "navDevices": "Dispositivos",
   "navReminders": "Lembretes",
   "navResearch": "Pesquisa",
   "navMe": "Eu",
-
   "settingsUrlInvalid": "Informe um endereço http ou https",
   "settingsSaved": "Salvo",
   "settingsServerReachable": "O servidor está acessível",
@@ -23,7 +21,6 @@
   "settingsAutoSync": "Sincronização automática",
   "settingsCheck": "Testar conexão",
   "settingsBleDebug": "Depuração Bluetooth",
-
   "commonSave": "Salvar",
   "commonCancel": "Cancelar",
   "commonConfirm": "Confirmar",
@@ -32,7 +29,6 @@
   "commonNo": "Não",
   "commonToday": "Hoje",
   "commonMinutes": "{minutes} min",
-
   "errorTimeout": "A solicitação expirou. Tente novamente mais tarde.",
   "errorNetwork": "Rede indisponível. Verifique a conexão.",
   "errorServerStatus": "O servidor retornou um erro ({status}).",
@@ -41,9 +37,7 @@
   "errorUnknownProtocol": "O protocolo deste dispositivo não foi reconhecido",
   "errorNotConnected": "Nenhum dispositivo conectado ainda",
   "errorBpNoClock": "Este medidor de pressão não expõe 0x2A08 nem 0x2A2B, então o relógio não pode ser ajustado",
-
   "remindersNeedJournal": "Os lembretes precisam do registro local. Ficam disponíveis após uma inicialização normal.",
-
   "typeBloodPressure": "Pressão arterial",
   "typeHeartRate": "Frequência cardíaca",
   "typeSteps": "Passos",
@@ -55,7 +49,6 @@
   "typeTemperature": "Temperatura",
   "unitSteps": "passos",
   "unitMinutes": "min",
-
   "deviceRing": "Anel",
   "deviceHeartStrap": "Cinta cardíaca H303",
   "deviceBpMonitor": "Medidor de pressão YE680B",
@@ -67,24 +60,21 @@
   "guideRing": "Ative o Bluetooth do anel. Um anel já conectado reconecta ao abrir o app; na primeira vez, procure R12, R09 ou R05 na página Dispositivos.",
   "guideHeartStrap": "Coloque a cinta cardíaca, ligue-a e conecte a H303 na página Dispositivos.",
   "guideBpMonitor": "Ligue o medidor de pressão e conecte o YE680B na página Dispositivos. As leituras aparecem aqui ao fim de cada medição.",
-
   "syncSynced": "Sincronizado",
   "syncConflict": "Conflito",
   "syncPending": "Aguardando envio",
   "syncFailed": "Falha na sincronização: {error}",
-
   "phaseNotConnected": "Não conectado",
   "phaseConnecting": "Conectando",
   "phaseConnected": "Conectado",
   "phaseDisconnected": "Desconectado",
   "actionConnect": "Conectar",
   "actionDisconnect": "Desconectar",
-
   "scanFailed": "Falha na busca: {error}",
   "scanUnsupportedDevice": "Este dispositivo não usa nenhum dos três protocolos suportados",
   "scanConnectedTo": "Conectado a {name}",
   "scanHeartStrapLiveOnly": "A cinta cardíaca só transmite dados ao vivo e não tem histórico",
-  "scanSyncParsed": "A sincronização processou {count} registros",
+  "scanSyncParsed": "{count, plural, one{A sincronização processou {count} registro} other{A sincronização processou {count} registros}}",
   "scanSteps": "1. Ative o Bluetooth do anel, da cinta cardíaca ou do medidor de pressão.\n2. Toque em buscar abaixo.\n3. Conecte pelo cartão e abra os detalhes para ver o histórico.",
   "scanStop": "Parar busca",
   "scanStart": "Iniciar busca",
@@ -93,7 +83,6 @@
   "scanEmptyTitle": "Nenhum dispositivo por perto ainda",
   "scanEmptyHint": "Após a busca, anéis, cintas cardíacas e medidores de pressão aparecem como cartões.",
   "scanUnrecognized": "Não reconhecido",
-
   "homeGreetingMorning": "Bom dia",
   "homeGreetingAfternoon": "Boa tarde",
   "homeGreetingEvening": "Boa noite",
@@ -103,11 +92,11 @@
   "homeDemoNoSync": "Os dados de demonstração ficam só na tela e nunca são sincronizados",
   "homeNotRegistered": "Ainda sem conexão com o servidor: {error}",
   "homeConnecting": "Conectando ao servidor",
-  "homeSyncDone": "Esta sincronização enviou {count} registros",
+  "homeSyncDone": "{count, plural, one{Esta sincronização enviou {count} registro} other{Esta sincronização enviou {count} registros}}",
   "homeServerConnected": "Conectado ao servidor",
   "homeServerDown": "Servidor inacessível",
   "homeNothingPending": "Nada aguardando envio",
-  "homePending": "{count} aguardando envio",
+  "homePending": "{count, plural, one{{count} pendente de envio} other{{count} pendentes de envio}}",
   "homeSyncing": "Sincronizando",
   "homeSync": "Sincronizar",
   "homeContact": "Com contato",
@@ -119,7 +108,6 @@
   "homeAddReminder": "Adicionar lembrete",
   "homeLastSyncNever": "Última sincronização: nunca",
   "homeLastSync": "Última sincronização: {when}",
-
   "reminderAdd": "Adicionar lembrete",
   "reminderMedication": "Medicação",
   "reminderHydration": "Água",
@@ -138,7 +126,6 @@
   "reminderAckTimely": "Confirmado no horário",
   "reminderAckDelayed": "Confirmado com atraso",
   "reminderCensored": "Censurado",
-
   "ledgerSaved": "Registro de referência salvo no registro local. Ele entra nas métricas do servidor após a sincronização.",
   "ledgerTitle": "Livro de referência independente",
   "ledgerIntro": "Os observadores registram aqui os fatos de referência. Sem linhas de referência, as proporções de RQ2 continuam não avaliáveis e nunca são gravadas como 0.",
@@ -148,7 +135,6 @@
   "ledgerReminderSeen": "Viu o lembrete?",
   "ledgerMatchKey": "Chave de referência match_key",
   "ledgerSave": "Salvar referência",
-
   "susIncomplete": "Há perguntas sem resposta, então a pontuação total não é calculada.",
   "susSaved": "Salvo, pontuação {score}",
   "susUnanswered": "Sem resposta",
@@ -164,13 +150,11 @@
   "susQ8": "Achei o app muito complicado de usar.",
   "susQ9": "Senti-me muito confiante ao usá-lo.",
   "susQ10": "Precisei aprender muitas coisas antes de começar a usá-lo.",
-
   "taskTitle": "Cronômetro de tarefas",
   "taskStart": "Início: reconhecer um lembrete",
   "taskUnassisted": "Concluído sem ajuda",
   "taskAssisted": "Concluído com ajuda",
   "taskAbandoned": "Desistiu",
-
   "researchTitle": "Registros de pesquisa",
   "researchIntro": "Esses registros alimentam os dados de referência, tarefas e questionários da tese. Sem entradas reais, a exportação do servidor mantém as proporções \"não avaliáveis\".",
   "researchLedger": "Livro de referência",
@@ -180,25 +164,22 @@
   "researchTaskHint": "Registre concluído sem ajuda, com ajuda ou desistência",
   "researchExport": "Sobre as exportações",
   "researchExportHint": "Entre no console de administração em um computador para baixar o JSON de RQ1 a RQ4. Os dados de demonstração do telefone nunca aparecem nas exportações.",
-
   "debugIntro": "Bytes brutos enviados e recebidos em cada característica. As versões release também gravam no logcat com a tag BYLW.",
   "debugCollectorId": "ID do coletor",
   "debugDeviceToken": "Token do dispositivo",
   "debugFaultNetwork": "Simular rede fora do ar",
   "debugFaultTimeout": "Simular tempo esgotado após confirmar",
   "debugFaultClock": "Simular falha de relógio",
-
   "exploreTitle": "Explorador de eventos",
   "exploreShareSubject": "Eventos do anel {format}",
   "exploreExport": "Exportar {format}",
   "exploreEmpty": "Nenhum pacote registrado ainda.",
   "exploreCount": "{count}×",
-
   "detailDemoBanner": "Você está vendo dados de demonstração. Esses números nunca são registrados nem enviados.",
   "detailUpdatedAt": "Atualizado {time}",
   "detailRangeLive": "Ao vivo",
   "detailRangeWeek": "7 dias",
-  "detailStats": "Máx. {max}  Mín. {min}  Média {average}  {count} registros",
+  "detailStats": "Máx. {max}  Mín. {min}  Média {average}  {count, plural, one{{count} registro} other{{count} registros}}",
   "detailHistory": "Histórico",
   "detailHistoryEmpty": "O registro ainda não tem dados deste dispositivo.",
   "detailLoadMore": "Carregar mais",
@@ -212,7 +193,6 @@
   "detailNoEvent": "demonstração, sem evento",
   "detailNone": "nenhum",
   "detailContactUnknown": "Contato desconhecido",
-
   "ringBattery": "Bateria {percent}%",
   "ringBatteryCharging": "Bateria {percent}%, carregando",
   "ringTemperature": "Temperatura {value}",
@@ -250,7 +230,7 @@
   "ringGestureOff": "Gestos desativados (02 06)",
   "ringApplied": "Aplicado",
   "ringReadDone": "Lido",
-  "ringMaxPacket": "Pacote máximo {length} bytes",
+  "ringMaxPacket": "{length, plural, one{Pacote máx. {length} byte} other{Pacote máx. {length} bytes}}",
   "ringHistorySynced": "Histórico sincronizado",
   "ringAutoMeasure": "Medição automática",
   "ringCollect": "Coleta",
@@ -303,5 +283,6 @@
   "ringNoSleep": "Nenhum registro de sono ainda",
   "ringSleepLastNight": "Dormiu {hours} h {minutes} min na última noite",
   "distanceMeters": "{value} m",
-  "distanceKm": "{value} km"
+  "distanceKm": "{value} km",
+  "reminderDueStatus": "{when} · {status}"
 }

@@ -2,13 +2,11 @@
   "@@locale": "zh",
   "appTitle": "bylwapp",
   "languageName": "简体中文",
-
   "navHome": "首页",
   "navDevices": "设备",
   "navReminders": "提醒",
   "navResearch": "研究",
   "navMe": "我的",
-
   "settingsUrlInvalid": "请填写 http 或 https 地址",
   "settingsSaved": "已保存",
   "settingsServerReachable": "服务器可连接",
@@ -23,7 +21,6 @@
   "settingsAutoSync": "自动同步",
   "settingsCheck": "检测连接",
   "settingsBleDebug": "蓝牙调试",
-
   "commonSave": "保存",
   "commonCancel": "取消",
   "commonConfirm": "确认",
@@ -32,7 +29,6 @@
   "commonNo": "否",
   "commonToday": "今天",
   "commonMinutes": "{minutes} 分钟",
-
   "errorTimeout": "请求超时，请稍后重试。",
   "errorNetwork": "网络不可用，请检查连接。",
   "errorServerStatus": "服务器返回错误（{status}）。",
@@ -41,9 +37,7 @@
   "errorUnknownProtocol": "无法识别这台设备的协议",
   "errorNotConnected": "还没有连接设备",
   "errorBpNoClock": "这台血压计没有暴露 0x2A08 或 0x2A2B，无法对时",
-
   "remindersNeedJournal": "提醒需要本地日志。从正常启动进入后即可使用。",
-
   "typeBloodPressure": "血压",
   "typeHeartRate": "心率",
   "typeSteps": "步数",
@@ -55,7 +49,6 @@
   "typeTemperature": "体温",
   "unitSteps": "步",
   "unitMinutes": "分钟",
-
   "deviceRing": "戒指",
   "deviceHeartStrap": "心率带 H303",
   "deviceBpMonitor": "血压计 YE680B",
@@ -67,24 +60,21 @@
   "guideRing": "打开戒指蓝牙。已连接过的戒指会在打开应用时自动重连；第一次请到「设备」页扫描 R12、R09 或 R05。",
   "guideHeartStrap": "把心率带戴好并打开，到「设备」页连接 H303。",
   "guideBpMonitor": "打开血压计，到「设备」页连接 YE680B，测量完成后读数会出现在这里。",
-
   "syncSynced": "已同步",
   "syncConflict": "冲突",
   "syncPending": "待上传",
   "syncFailed": "同步失败：{error}",
-
   "phaseNotConnected": "未连接",
   "phaseConnecting": "连接中",
   "phaseConnected": "已连接",
   "phaseDisconnected": "已断开",
   "actionConnect": "连接",
   "actionDisconnect": "断开",
-
   "scanFailed": "扫描失败：{error}",
   "scanUnsupportedDevice": "这台设备不在支持的三种协议里",
   "scanConnectedTo": "已连接 {name}",
   "scanHeartStrapLiveOnly": "心率带只推送实时数据，没有历史通道",
-  "scanSyncParsed": "同步解析了 {count} 条",
+  "scanSyncParsed": "{count, plural, other{同步解析到 {count} 条记录}}",
   "scanSteps": "1. 打开戒指、心率带或血压计的蓝牙。\n2. 点下面的扫描。\n3. 在卡片上连接，再进入详情看历史。",
   "scanStop": "停止扫描",
   "scanStart": "开始扫描",
@@ -93,7 +83,6 @@
   "scanEmptyTitle": "附近还没有设备",
   "scanEmptyHint": "扫描后，戒指、心率带和血压计会以卡片出现。",
   "scanUnrecognized": "未识别",
-
   "homeGreetingMorning": "早上好",
   "homeGreetingAfternoon": "下午好",
   "homeGreetingEvening": "晚上好",
@@ -103,11 +92,11 @@
   "homeDemoNoSync": "演示数据只在屏幕上，不会同步",
   "homeNotRegistered": "还没连上服务器：{error}",
   "homeConnecting": "正在连接服务器",
-  "homeSyncDone": "本轮同步完成 {count} 条",
+  "homeSyncDone": "{count, plural, other{这次同步上传了 {count} 条记录}}",
   "homeServerConnected": "已连接服务器",
   "homeServerDown": "服务器未连通",
   "homeNothingPending": "没有待上传",
-  "homePending": "待上传 {count} 条",
+  "homePending": "{count, plural, other{有 {count} 条待上传}}",
   "homeSyncing": "同步中",
   "homeSync": "同步",
   "homeContact": "已接触",
@@ -119,7 +108,6 @@
   "homeAddReminder": "去添加提醒",
   "homeLastSyncNever": "最近同步：还没有",
   "homeLastSync": "最近同步：{when}",
-
   "reminderAdd": "添加提醒",
   "reminderMedication": "服药",
   "reminderHydration": "喝水",
@@ -138,7 +126,6 @@
   "reminderAckTimely": "及时确认",
   "reminderAckDelayed": "延迟确认",
   "reminderCensored": "已删失",
-
   "ledgerSaved": "对照记录已写入本地日志，同步后才能进入服务器指标。",
   "ledgerTitle": "独立对照账",
   "ledgerIntro": "观察者在这里记下对照事实。没有对照行时，RQ2 比例保持不可计算，不会被写成 0。",
@@ -148,7 +135,6 @@
   "ledgerReminderSeen": "是否看见提醒",
   "ledgerMatchKey": "对照键 match_key",
   "ledgerSave": "写入对照",
-
   "susIncomplete": "有题目未作答，不计算总分。",
   "susSaved": "已记录，分数 {score}",
   "susUnanswered": "未答",
@@ -164,13 +150,11 @@
   "susQ8": "我觉得使用起来很别扭。",
   "susQ9": "我使用时很有信心。",
   "susQ10": "我需要先学很多东西才能开始用。",
-
   "taskTitle": "任务计时",
   "taskStart": "开始：认出一条提醒",
   "taskUnassisted": "独立完成",
   "taskAssisted": "协助完成",
   "taskAbandoned": "放弃",
-
   "researchTitle": "研究记录",
   "researchIntro": "这些记录用于论文里的对照、任务和问卷。没有真实条目时，服务器导出的比率会保持「不可计算」。",
   "researchLedger": "对照账",
@@ -180,25 +164,22 @@
   "researchTaskHint": "记录独立完成、协助或放弃",
   "researchExport": "导出说明",
   "researchExportHint": "登录电脑上的管理后台，下载 RQ1 到 RQ4 的 JSON。手机上的演示数据不会出现在导出里。",
-
   "debugIntro": "这里显示每个特征的原始收发字节。release 包同时写 logcat，过滤标签 BYLW。",
   "debugCollectorId": "采集端 ID",
   "debugDeviceToken": "设备令牌",
   "debugFaultNetwork": "模拟断网",
   "debugFaultTimeout": "模拟提交后超时",
   "debugFaultClock": "模拟时钟异常",
-
   "exploreTitle": "事件探索",
   "exploreShareSubject": "戒指事件 {format}",
   "exploreExport": "导出 {format}",
   "exploreEmpty": "还没有记下任何收发包。",
   "exploreCount": "{count} 次",
-
   "detailDemoBanner": "正在查看演示数据。这些数字不会写入日志，也不会上传。",
   "detailUpdatedAt": "更新 {time}",
   "detailRangeLive": "实时",
   "detailRangeWeek": "7 天",
-  "detailStats": "最大 {max}　最小 {min}　平均 {average}　{count} 条",
+  "detailStats": "最高 {max}  最低 {min}  平均 {average}  {count, plural, other{共 {count} 条}}",
   "detailHistory": "历史记录",
   "detailHistoryEmpty": "日志里还没有这台设备的记录。",
   "detailLoadMore": "加载更多",
@@ -212,7 +193,6 @@
   "detailNoEvent": "演示，无事件",
   "detailNone": "无",
   "detailContactUnknown": "接触未知",
-
   "ringBattery": "电量 {percent}%",
   "ringBatteryCharging": "电量 {percent}% 充电中",
   "ringTemperature": "体温 {value}",
@@ -250,7 +230,7 @@
   "ringGestureOff": "已关闭手势（02 06）",
   "ringApplied": "已设置",
   "ringReadDone": "已读取",
-  "ringMaxPacket": "最大包长 {length} 字节",
+  "ringMaxPacket": "{length, plural, other{单包上限 {length} 字节}}",
   "ringHistorySynced": "历史已同步",
   "ringAutoMeasure": "自动测量",
   "ringCollect": "采集",
@@ -303,5 +283,6 @@
   "ringNoSleep": "还没有睡眠记录",
   "ringSleepLastNight": "昨夜睡眠 {hours} 小时 {minutes} 分",
   "distanceMeters": "{value} 米",
-  "distanceKm": "{value} 公里"
+  "distanceKm": "{value} 公里",
+  "reminderDueStatus": "{when} · {status}"
 }

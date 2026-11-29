@@ -2,13 +2,11 @@
   "@@locale": "ru",
   "appTitle": "bylwapp",
   "languageName": "Русский",
-
   "navHome": "Главная",
   "navDevices": "Устройства",
   "navReminders": "Напоминания",
   "navResearch": "Исследование",
   "navMe": "Профиль",
-
   "settingsUrlInvalid": "Введите адрес http или https",
   "settingsSaved": "Сохранено",
   "settingsServerReachable": "Сервер доступен",
@@ -23,7 +21,6 @@
   "settingsAutoSync": "Автосинхронизация",
   "settingsCheck": "Проверить подключение",
   "settingsBleDebug": "Отладка Bluetooth",
-
   "commonSave": "Сохранить",
   "commonCancel": "Отмена",
   "commonConfirm": "Подтвердить",
@@ -32,7 +29,6 @@
   "commonNo": "Нет",
   "commonToday": "Сегодня",
   "commonMinutes": "{minutes} мин",
-
   "errorTimeout": "Время ожидания запроса истекло. Повторите попытку позже.",
   "errorNetwork": "Сеть недоступна. Проверьте подключение.",
   "errorServerStatus": "Сервер вернул ошибку ({status}).",
@@ -41,9 +37,7 @@
   "errorUnknownProtocol": "Протокол этого устройства не распознан",
   "errorNotConnected": "Устройство ещё не подключено",
   "errorBpNoClock": "Этот тонометр не предоставляет ни 0x2A08, ни 0x2A2B, поэтому его часы нельзя настроить",
-
   "remindersNeedJournal": "Для напоминаний нужен локальный журнал. Они доступны после обычного запуска.",
-
   "typeBloodPressure": "Давление",
   "typeHeartRate": "Пульс",
   "typeSteps": "Шаги",
@@ -55,7 +49,6 @@
   "typeTemperature": "Температура",
   "unitSteps": "шагов",
   "unitMinutes": "мин",
-
   "deviceRing": "Кольцо",
   "deviceHeartStrap": "Нагрудный датчик пульса H303",
   "deviceBpMonitor": "Тонометр YE680B",
@@ -67,24 +60,21 @@
   "guideRing": "Включите Bluetooth на кольце. Ранее подключённое кольцо переподключится при открытии приложения; в первый раз найдите R12, R09 или R05 на странице «Устройства».",
   "guideHeartStrap": "Наденьте датчик пульса, включите его и подключите H303 на странице «Устройства».",
   "guideBpMonitor": "Включите тонометр и подключите YE680B на странице «Устройства». Показания появятся здесь после каждого измерения.",
-
   "syncSynced": "Синхронизировано",
   "syncConflict": "Конфликт",
   "syncPending": "Ожидает выгрузки",
   "syncFailed": "Ошибка синхронизации: {error}",
-
   "phaseNotConnected": "Не подключено",
   "phaseConnecting": "Подключение",
   "phaseConnected": "Подключено",
   "phaseDisconnected": "Отключено",
   "actionConnect": "Подключить",
   "actionDisconnect": "Отключить",
-
   "scanFailed": "Ошибка поиска: {error}",
   "scanUnsupportedDevice": "Это устройство не использует ни один из трёх поддерживаемых протоколов",
   "scanConnectedTo": "Подключено: {name}",
   "scanHeartStrapLiveOnly": "Датчик пульса передаёт только данные в реальном времени, истории у него нет",
-  "scanSyncParsed": "Синхронизация обработала записей: {count}",
+  "scanSyncParsed": "{count, plural, one{Синхронизация обработала {count} запись} few{Синхронизация обработала {count} записи} many{Синхронизация обработала {count} записей} other{Синхронизация обработала {count} записи}}",
   "scanSteps": "1. Включите Bluetooth на кольце, датчике пульса или тонометре.\n2. Нажмите «Поиск» ниже.\n3. Подключитесь из карточки, затем откройте подробности, чтобы увидеть историю.",
   "scanStop": "Остановить поиск",
   "scanStart": "Начать поиск",
@@ -93,7 +83,6 @@
   "scanEmptyTitle": "Поблизости пока нет устройств",
   "scanEmptyHint": "После поиска кольца, датчики пульса и тонометры появятся в виде карточек.",
   "scanUnrecognized": "Не распознано",
-
   "homeGreetingMorning": "Доброе утро",
   "homeGreetingAfternoon": "Добрый день",
   "homeGreetingEvening": "Добрый вечер",
@@ -103,11 +92,11 @@
   "homeDemoNoSync": "Демоданные остаются на экране и никогда не синхронизируются",
   "homeNotRegistered": "Подключения к серверу ещё нет: {error}",
   "homeConnecting": "Подключение к серверу",
-  "homeSyncDone": "За эту синхронизацию выгружено записей: {count}",
+  "homeSyncDone": "{count, plural, one{За эту синхронизацию отправлена {count} запись} few{За эту синхронизацию отправлены {count} записи} many{За эту синхронизацию отправлено {count} записей} other{За эту синхронизацию отправлено {count} записи}}",
   "homeServerConnected": "Подключено к серверу",
   "homeServerDown": "Сервер недоступен",
   "homeNothingPending": "Нет данных для выгрузки",
-  "homePending": "Ожидают выгрузки: {count}",
+  "homePending": "{count, plural, one{Ожидает отправки {count} запись} few{Ожидают отправки {count} записи} many{Ожидает отправки {count} записей} other{Ожидает отправки {count} записи}}",
   "homeSyncing": "Синхронизация",
   "homeSync": "Синхронизировать",
   "homeContact": "Контакт с кожей",
@@ -119,7 +108,6 @@
   "homeAddReminder": "Добавить напоминание",
   "homeLastSyncNever": "Последняя синхронизация: ещё не было",
   "homeLastSync": "Последняя синхронизация: {when}",
-
   "reminderAdd": "Добавить напоминание",
   "reminderMedication": "Лекарство",
   "reminderHydration": "Вода",
@@ -138,7 +126,6 @@
   "reminderAckTimely": "Подтверждено вовремя",
   "reminderAckDelayed": "Подтверждено с опозданием",
   "reminderCensored": "Цензурировано",
-
   "ledgerSaved": "Контрольная запись сохранена в локальном журнале. Она попадёт в метрики сервера после синхронизации.",
   "ledgerTitle": "Независимый контрольный журнал",
   "ledgerIntro": "Наблюдатели записывают здесь контрольные факты. Без контрольных строк доли RQ2 остаются неоцениваемыми и никогда не записываются как 0.",
@@ -148,7 +135,6 @@
   "ledgerReminderSeen": "Напоминание замечено?",
   "ledgerMatchKey": "Контрольный ключ match_key",
   "ledgerSave": "Сохранить запись",
-
   "susIncomplete": "Есть вопросы без ответа, поэтому общий балл не рассчитывается.",
   "susSaved": "Сохранено, балл {score}",
   "susUnanswered": "Без ответа",
@@ -164,13 +150,11 @@
   "susQ8": "Пользоваться приложением мне было очень неудобно.",
   "susQ9": "Я чувствовал себя очень уверенно, пользуясь им.",
   "susQ10": "Мне пришлось многому научиться, прежде чем начать им пользоваться.",
-
   "taskTitle": "Таймер задания",
   "taskStart": "Старт: распознать напоминание",
   "taskUnassisted": "Выполнено самостоятельно",
   "taskAssisted": "Выполнено с помощью",
   "taskAbandoned": "Отказ",
-
   "researchTitle": "Исследовательские записи",
   "researchIntro": "Эти записи дают контрольные данные, данные заданий и анкет для диссертации. Без реальных записей экспорт сервера оставляет доли «неоцениваемыми».",
   "researchLedger": "Контрольный журнал",
@@ -180,25 +164,22 @@
   "researchTaskHint": "Отмечайте: самостоятельно, с помощью или отказ",
   "researchExport": "Об экспорте",
   "researchExportHint": "Войдите в консоль администратора на компьютере, чтобы скачать JSON по RQ1–RQ4. Демоданные с телефона никогда не попадают в экспорт.",
-
   "debugIntro": "Необработанные байты, отправленные и полученные по каждой характеристике. Сборки release также пишут в logcat с тегом BYLW.",
   "debugCollectorId": "ID сборщика",
   "debugDeviceToken": "Токен устройства",
   "debugFaultNetwork": "Имитировать отключение сети",
   "debugFaultTimeout": "Имитировать тайм-аут после фиксации",
   "debugFaultClock": "Имитировать сбой часов",
-
   "exploreTitle": "Обозреватель событий",
   "exploreShareSubject": "События кольца {format}",
   "exploreExport": "Экспорт {format}",
   "exploreEmpty": "Пакеты ещё не записаны.",
   "exploreCount": "{count}×",
-
   "detailDemoBanner": "Вы смотрите демоданные. Эти значения никогда не записываются в журнал и не выгружаются.",
   "detailUpdatedAt": "Обновлено {time}",
   "detailRangeLive": "Сейчас",
   "detailRangeWeek": "7 дней",
-  "detailStats": "Макс. {max}  Мин. {min}  Сред. {average}  Записей: {count}",
+  "detailStats": "Макс. {max}  Мин. {min}  Средн. {average}  {count, plural, one{{count} запись} few{{count} записи} many{{count} записей} other{{count} записи}}",
   "detailHistory": "История",
   "detailHistoryEmpty": "В журнале пока нет записей этого устройства.",
   "detailLoadMore": "Загрузить ещё",
@@ -212,7 +193,6 @@
   "detailNoEvent": "демо, нет события",
   "detailNone": "нет",
   "detailContactUnknown": "Контакт неизвестен",
-
   "ringBattery": "Заряд {percent}%",
   "ringBatteryCharging": "Заряд {percent}%, заряжается",
   "ringTemperature": "Температура {value}",
@@ -250,7 +230,7 @@
   "ringGestureOff": "Жесты выключены (02 06)",
   "ringApplied": "Применено",
   "ringReadDone": "Прочитано",
-  "ringMaxPacket": "Макс. пакет {length} байт",
+  "ringMaxPacket": "{length, plural, one{Макс. пакет {length} байт} few{Макс. пакет {length} байта} many{Макс. пакет {length} байт} other{Макс. пакет {length} байта}}",
   "ringHistorySynced": "История синхронизирована",
   "ringAutoMeasure": "Автоизмерение",
   "ringCollect": "Сбор данных",
@@ -303,5 +283,6 @@
   "ringNoSleep": "Записей сна пока нет",
   "ringSleepLastNight": "Сон прошлой ночью: {hours} ч {minutes} мин",
   "distanceMeters": "{value} м",
-  "distanceKm": "{value} км"
+  "distanceKm": "{value} км",
+  "reminderDueStatus": "{when} · {status}"
 }

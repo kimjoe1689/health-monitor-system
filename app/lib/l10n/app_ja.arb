@@ -2,13 +2,11 @@
   "@@locale": "ja",
   "appTitle": "bylwapp",
   "languageName": "日本語",
-
   "navHome": "ホーム",
   "navDevices": "デバイス",
   "navReminders": "リマインダー",
   "navResearch": "研究",
   "navMe": "マイページ",
-
   "settingsUrlInvalid": "http または https のアドレスを入力してください",
   "settingsSaved": "保存しました",
   "settingsServerReachable": "サーバーに接続できます",
@@ -23,7 +21,6 @@
   "settingsAutoSync": "自動同期",
   "settingsCheck": "接続をテスト",
   "settingsBleDebug": "Bluetooth デバッグ",
-
   "commonSave": "保存",
   "commonCancel": "キャンセル",
   "commonConfirm": "確認",
@@ -32,7 +29,6 @@
   "commonNo": "いいえ",
   "commonToday": "今日",
   "commonMinutes": "{minutes} 分",
-
   "errorTimeout": "リクエストがタイムアウトしました。しばらくしてから再試行してください。",
   "errorNetwork": "ネットワークに接続できません。接続を確認してください。",
   "errorServerStatus": "サーバーがエラーを返しました（{status}）。",
@@ -41,9 +37,7 @@
   "errorUnknownProtocol": "このデバイスのプロトコルを認識できません",
   "errorNotConnected": "まだデバイスが接続されていません",
   "errorBpNoClock": "この血圧計は 0x2A08 も 0x2A2B も公開していないため、時刻を合わせられません",
-
   "remindersNeedJournal": "リマインダーにはローカルの記録が必要です。通常起動後に利用できます。",
-
   "typeBloodPressure": "血圧",
   "typeHeartRate": "心拍数",
   "typeSteps": "歩数",
@@ -55,7 +49,6 @@
   "typeTemperature": "体温",
   "unitSteps": "歩",
   "unitMinutes": "分",
-
   "deviceRing": "リング",
   "deviceHeartStrap": "心拍ベルト H303",
   "deviceBpMonitor": "血圧計 YE680B",
@@ -67,24 +60,21 @@
   "guideRing": "リングの Bluetooth をオンにしてください。接続したことのあるリングはアプリを開くと自動で再接続します。初回は「デバイス」ページで R12、R09、R05 をスキャンしてください。",
   "guideHeartStrap": "心拍ベルトを装着して電源を入れ、「デバイス」ページで H303 に接続してください。",
   "guideBpMonitor": "血圧計の電源を入れ、「デバイス」ページで YE680B に接続してください。測定が終わると値がここに表示されます。",
-
   "syncSynced": "同期済み",
   "syncConflict": "競合",
   "syncPending": "アップロード待ち",
   "syncFailed": "同期に失敗しました：{error}",
-
   "phaseNotConnected": "未接続",
   "phaseConnecting": "接続中",
   "phaseConnected": "接続済み",
   "phaseDisconnected": "切断",
   "actionConnect": "接続",
   "actionDisconnect": "切断する",
-
   "scanFailed": "スキャンに失敗しました：{error}",
   "scanUnsupportedDevice": "このデバイスは対応する 3 種類のプロトコルのいずれでもありません",
   "scanConnectedTo": "{name} に接続しました",
   "scanHeartStrapLiveOnly": "心拍ベルトはリアルタイムデータのみを送信し、履歴はありません",
-  "scanSyncParsed": "同期で {count} 件を解析しました",
+  "scanSyncParsed": "{count, plural, other{同期で {count} 件の記録を解析しました}}",
   "scanSteps": "1. リング、心拍ベルト、または血圧計の Bluetooth をオンにします。\n2. 下のスキャンをタップします。\n3. カードから接続し、詳細を開いて履歴を確認します。",
   "scanStop": "スキャンを停止",
   "scanStart": "スキャンを開始",
@@ -93,7 +83,6 @@
   "scanEmptyTitle": "近くにデバイスがまだありません",
   "scanEmptyHint": "スキャン後、リング・心拍ベルト・血圧計がカードとして表示されます。",
   "scanUnrecognized": "未識別",
-
   "homeGreetingMorning": "おはようございます",
   "homeGreetingAfternoon": "こんにちは",
   "homeGreetingEvening": "こんばんは",
@@ -103,11 +92,11 @@
   "homeDemoNoSync": "デモデータは画面上だけのもので、同期されません",
   "homeNotRegistered": "まだサーバーに接続していません：{error}",
   "homeConnecting": "サーバーに接続中",
-  "homeSyncDone": "今回の同期で {count} 件をアップロードしました",
+  "homeSyncDone": "{count, plural, other{今回の同期で {count} 件をアップロードしました}}",
   "homeServerConnected": "サーバーに接続済み",
   "homeServerDown": "サーバーに接続できません",
   "homeNothingPending": "アップロード待ちはありません",
-  "homePending": "アップロード待ち {count} 件",
+  "homePending": "{count, plural, other{未アップロード {count} 件}}",
   "homeSyncing": "同期中",
   "homeSync": "同期",
   "homeContact": "肌に接触",
@@ -119,7 +108,6 @@
   "homeAddReminder": "リマインダーを追加",
   "homeLastSyncNever": "最終同期：まだありません",
   "homeLastSync": "最終同期：{when}",
-
   "reminderAdd": "リマインダーを追加",
   "reminderMedication": "服薬",
   "reminderHydration": "水分補給",
@@ -138,7 +126,6 @@
   "reminderAckTimely": "期限内に確認",
   "reminderAckDelayed": "遅れて確認",
   "reminderCensored": "打ち切り済み",
-
   "ledgerSaved": "対照記録をローカルの記録に保存しました。同期後にサーバーの指標に反映されます。",
   "ledgerTitle": "独立対照台帳",
   "ledgerIntro": "観察者がここに対照となる事実を記録します。対照行がない場合、RQ2 の比率は評価不能のままで、0 として書き込まれることはありません。",
@@ -148,7 +135,6 @@
   "ledgerReminderSeen": "リマインダーに気づいたか",
   "ledgerMatchKey": "対照キー match_key",
   "ledgerSave": "対照を書き込む",
-
   "susIncomplete": "未回答の質問があるため、合計スコアは計算しません。",
   "susSaved": "記録しました。スコア {score}",
   "susUnanswered": "未回答",
@@ -164,13 +150,11 @@
   "susQ8": "このアプリはとても使いにくいと感じた。",
   "susQ9": "このアプリを使うとき、自信を持って使えた。",
   "susQ10": "このアプリを使い始める前に多くのことを学ぶ必要があった。",
-
   "taskTitle": "タスク計測",
   "taskStart": "開始：リマインダーを見つける",
   "taskUnassisted": "自力で完了",
   "taskAssisted": "支援を受けて完了",
   "taskAbandoned": "中止",
-
   "researchTitle": "研究記録",
   "researchIntro": "これらの記録は論文の対照・タスク・アンケートに使われます。実データがない場合、サーバーのエクスポートでは比率が「評価不能」のままです。",
   "researchLedger": "対照台帳",
@@ -180,25 +164,22 @@
   "researchTaskHint": "自力で完了、支援を受けて完了、中止を記録します",
   "researchExport": "エクスポートについて",
   "researchExportHint": "パソコンで管理コンソールにログインし、RQ1〜RQ4 の JSON をダウンロードしてください。端末上のデモデータはエクスポートに含まれません。",
-
   "debugIntro": "各キャラクタリスティックで送受信した生のバイト列を表示します。release ビルドでは logcat にもタグ BYLW で書き出します。",
   "debugCollectorId": "収集端末 ID",
   "debugDeviceToken": "デバイストークン",
   "debugFaultNetwork": "ネットワーク切断をシミュレート",
   "debugFaultTimeout": "コミット後のタイムアウトをシミュレート",
   "debugFaultClock": "時計の異常をシミュレート",
-
   "exploreTitle": "イベント探索",
   "exploreShareSubject": "リングのイベント {format}",
   "exploreExport": "{format} をエクスポート",
   "exploreEmpty": "まだパケットは記録されていません。",
   "exploreCount": "{count} 回",
-
   "detailDemoBanner": "デモデータを表示しています。これらの数値は記録もアップロードもされません。",
   "detailUpdatedAt": "更新 {time}",
   "detailRangeLive": "リアルタイム",
   "detailRangeWeek": "7 日",
-  "detailStats": "最大 {max}　最小 {min}　平均 {average}　{count} 件",
+  "detailStats": "最大 {max}  最小 {min}  平均 {average}  {count, plural, other{{count} 件}}",
   "detailHistory": "履歴",
   "detailHistoryEmpty": "このデバイスの記録はまだありません。",
   "detailLoadMore": "さらに読み込む",
@@ -212,7 +193,6 @@
   "detailNoEvent": "デモ、イベントなし",
   "detailNone": "なし",
   "detailContactUnknown": "接触不明",
-
   "ringBattery": "バッテリー {percent}%",
   "ringBatteryCharging": "バッテリー {percent}% 充電中",
   "ringTemperature": "体温 {value}",
@@ -250,7 +230,7 @@
   "ringGestureOff": "ジェスチャーをオフにしました（02 06）",
   "ringApplied": "設定しました",
   "ringReadDone": "読み取りました",
-  "ringMaxPacket": "最大パケット長 {length} バイト",
+  "ringMaxPacket": "{length, plural, other{最大パケット {length} バイト}}",
   "ringHistorySynced": "履歴を同期しました",
   "ringAutoMeasure": "自動測定",
   "ringCollect": "収集",
@@ -303,5 +283,6 @@
   "ringNoSleep": "睡眠記録はまだありません",
   "ringSleepLastNight": "昨夜の睡眠 {hours} 時間 {minutes} 分",
   "distanceMeters": "{value} m",
-  "distanceKm": "{value} km"
+  "distanceKm": "{value} km",
+  "reminderDueStatus": "{when} · {status}"
 }

@@ -31,15 +31,26 @@
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
     html, body { margin: 0; min-height: 100%; }
-    body { font: 14px/1.5 var(--font); color: var(--ink); background: var(--bg); }
+    body { font: 14px/1.5 var(--font); color: var(--ink); background: var(--bg); overflow-wrap: break-word; hyphens: auto; }
+    :lang(zh-CN) { --font: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", sans-serif; }
+    :lang(zh-TW) { --font: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Segoe UI", sans-serif; }
+    :lang(ja) { --font: "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Meiryo", "Segoe UI", sans-serif; }
+    :lang(ko) { --font: "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Segoe UI", sans-serif; word-break: keep-all; }
+    :lang(hi), :lang(hi) body { --font: "Noto Sans Devanagari", "Nirmala UI", "Segoe UI", sans-serif; line-height: 1.7; }
+    :lang(ar) { --font: "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif; }
+    :lang(zh-CN), :lang(zh-TW), :lang(ja) { text-transform: none; letter-spacing: normal; }
+    :lang(zh-CN) .login-brand strong, :lang(zh-TW) .login-brand strong, :lang(ja) .login-brand strong,
+    :lang(zh-CN) .topbar h1, :lang(zh-TW) .topbar h1, :lang(ja) .topbar h1,
+    :lang(zh-CN) .kpi .value, :lang(zh-TW) .kpi .value, :lang(ja) .kpi .value { letter-spacing: normal; text-transform: none; }
     button, input, select { font: inherit; color: inherit; }
     button { cursor: pointer; }
     h1, h2, p { margin: 0; }
     .mark { width: 36px; height: 36px; display: block; flex: none; }
-    .ltr { direction: ltr; unicode-bidi: isolate; }
+    .ltr, bdi { direction: ltr; unicode-bidi: isolate; hyphens: none; }
+    [dir="rtl"] .rtl-flip { transform: scaleX(-1); }
     .login-screen { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: radial-gradient(900px 480px at 50% -10%, #d7f3ef 0%, var(--bg) 55%); }
     .login-card { width: min(420px, 100%); background: var(--card); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow); padding: 32px 28px 28px; }
-    .login-top { display: flex; justify-content: flex-end; margin: -12px -8px 8px 0; }
+    .login-top { display: flex; justify-content: flex-end; margin-block: -12px 8px; margin-inline: 0 -8px; }
     .login-brand { display: flex; gap: 12px; align-items: center; margin-bottom: 22px; }
     .login-brand strong { display: block; font-size: 18px; letter-spacing: -0.02em; }
     .login-brand span { color: var(--muted); font-size: 13px; }
@@ -47,31 +58,31 @@
     .field input, .field select, .toolbar select, .toolbar input, .lang { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 10px 12px; outline: none; }
     .lang { padding: 6px 10px; font-size: 13px; }
     .field input:focus, .field select:focus, .toolbar select:focus, .lang:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(14, 124, 115, 0.15); }
-    .primary, .ghost, .seg button { border-radius: 12px; border: 1px solid transparent; padding: 10px 14px; }
-    .primary { background: var(--brand); color: white; width: 100%; font-weight: 600; }
+    .primary, .ghost, .seg button { border-radius: 12px; border: 1px solid transparent; padding: 10px 16px; }
+    .primary { background: var(--brand); color: white; width: 100%; min-width: 96px; font-weight: 600; }
     .primary:hover { background: var(--brand-dark); }
-    .ghost { background: white; border-color: var(--line); color: var(--ink); }
+    .ghost { background: white; border-color: var(--line); color: var(--ink); min-width: 84px; }
     .login-error { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--bad-bg); color: var(--bad); }
     .login-foot { margin-top: 16px; color: var(--muted); font-size: 12px; }
     .shell { min-height: 100vh; display: flex; }
-    .sidebar { width: 240px; flex: none; background: var(--sidebar); color: var(--side-text); display: flex; flex-direction: column; padding: 18px 12px; position: sticky; top: 0; height: 100vh; }
+    .sidebar { min-width: 240px; width: clamp(240px, 20vw, 290px); flex: none; background: var(--sidebar); color: var(--side-text); display: flex; flex-direction: column; padding: 18px 12px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
     .side-brand { display: flex; gap: 10px; align-items: center; padding: 4px 8px 18px; color: white; }
     .side-brand strong { display: block; font-size: 15px; }
     .side-brand span { display: block; font-size: 12px; color: #9fb8b3; }
     .nav { display: flex; flex-direction: column; gap: 4px; }
-    .nav button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; background: transparent; color: var(--side-text); border: 0; border-radius: 10px; padding: 9px 10px; }
+    .nav button { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; background: transparent; color: var(--side-text); border: 0; border-radius: 10px; padding: 9px 10px; overflow-wrap: break-word; }
     .nav button svg { width: 18px; height: 18px; flex: none; }
     .nav button.active { background: rgba(255,255,255,0.1); color: white; font-weight: 650; }
     .nav .split { height: 1px; background: rgba(255,255,255,0.08); margin: 8px 8px; }
     .side-note { margin-top: auto; padding: 12px 10px 4px; font-size: 12px; color: #8eaaa4; }
     .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .topbar { min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 8px 22px; background: rgba(255,255,255,0.92); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; backdrop-filter: blur(10px); }
-    .topbar h1 { font-size: 18px; letter-spacing: -0.02em; flex: 1; }
-    .top-actions { display: flex; align-items: center; gap: 10px; }
-    .updated { color: var(--muted); font-size: 12px; white-space: nowrap; }
+    .topbar h1 { font-size: 18px; letter-spacing: -0.02em; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+    .updated { color: var(--muted); font-size: 12px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .icon-btn { display: none; width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--line); background: white; align-items: center; justify-content: center; }
     .user-wrap { position: relative; }
-    .user-btn { display: flex; flex-direction: column; align-items: flex-end; background: white; border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; min-width: 96px; }
+    .user-btn { display: flex; flex-direction: column; align-items: flex-end; background: white; border: 1px solid var(--line); border-radius: 12px; padding: 6px 14px; min-width: 112px; }
     .user-btn strong { font-size: 13px; }
     .user-btn span { font-size: 11px; color: var(--muted); }
     .user-menu { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); background: white; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); padding: 6px; min-width: 140px; }
@@ -89,21 +100,22 @@
     .panel-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
     .panel-head h2 { font-size: 16px; }
     .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
-    .seg { display: flex; background: var(--bg); border-radius: 12px; padding: 3px; gap: 2px; }
-    .seg button { background: transparent; border: 0; color: var(--muted); padding: 6px 10px; border-radius: 9px; }
+    .seg { display: flex; flex-wrap: wrap; background: var(--bg); border-radius: 12px; padding: 3px; gap: 2px; }
+    .seg button { background: transparent; border: 0; color: var(--muted); padding: 6px 12px; min-width: 64px; border-radius: 9px; }
     .seg button.on { background: white; color: var(--ink); box-shadow: 0 1px 2px rgba(16,33,30,.08); }
     .chart-wrap { height: 240px; direction: ltr; }
     svg.chart { width: 100%; height: 240px; display: block; }
     .device-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
     .device-card { padding: 14px; }
     .device-card header { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
-    .device-card h3 { font-size: 15px; font-weight: 650; margin: 0; }
-    .badge { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 650; white-space: nowrap; }
+    .device-card h3 { font-size: 15px; font-weight: 650; margin: 0; overflow-wrap: break-word; }
+    .badge { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 650; }
     .badge.ok { background: var(--ok-bg); color: var(--ok); }
     .badge.wait { background: var(--wait-bg); color: var(--wait); }
     .badge.bad { background: var(--bad-bg); color: var(--bad); }
     .badge.neutral { background: #eef2f1; color: #52615d; }
-    .meta { margin-top: 8px; color: var(--muted); font-size: 13px; }
+    .meta { margin-top: 8px; color: var(--muted); font-size: 13px; overflow-wrap: break-word; }
+    .table-wrap { width: 100%; overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; }
     th, td { text-align: start; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; font-size: 13px; }
     th { color: var(--muted); font-weight: 600; font-size: 12px; }
@@ -135,21 +147,20 @@
     .modal-card { width: min(380px, 100%); background: white; border-radius: 20px; padding: 22px; box-shadow: var(--shadow); text-align: center; }
     .modal-card h2 { font-size: 17px; }
     .modal-actions { display: flex; gap: 8px; justify-content: center; margin-top: 18px; }
-    pre { margin: 0; white-space: pre-wrap; word-break: break-word; font: 12px/1.55 var(--mono); background: #0c1c1a; color: #e7f5f3; border-radius: 12px; padding: 12px; direction: ltr; text-align: left; }
-    .hash { font-family: var(--mono); font-size: 12px; color: var(--muted); direction: ltr; unicode-bidi: isolate; word-break: break-all; }
-    [dir="rtl"] .login-top { margin: -12px 0 8px -8px; }
+    pre { margin: 0; white-space: pre-wrap; word-break: break-word; font: 12px/1.55 var(--mono); background: #0c1c1a; color: #e7f5f3; border-radius: 12px; padding: 12px; direction: ltr; text-align: start; hyphens: none; }
+    .hash { font-family: var(--mono); font-size: 12px; color: var(--muted); direction: ltr; unicode-bidi: isolate; word-break: break-all; hyphens: none; }
     @media (max-width: 1100px) {
       .kpi { grid-template-columns: repeat(3, minmax(0, 1fr)); }
       .rq-grid, .forms { grid-template-columns: 1fr; }
     }
     @media (max-width: 860px) {
       .icon-btn { display: inline-flex; }
-      .sidebar { position: fixed; z-index: 30; inset-inline-start: 0; transform: translateX(-105%); transition: transform .18s ease; }
+      .sidebar { position: fixed; z-index: 30; inset-inline-start: 0; width: min(290px, 86vw); transform: translateX(-105%); transition: transform .18s ease; }
       [dir="rtl"] .sidebar { transform: translateX(105%); }
       .sidebar.open, [dir="rtl"] .sidebar.open { transform: none; }
       .backdrop.show { display: block; position: fixed; inset: 0; background: rgba(12,28,26,.35); z-index: 25; }
       .kpi { grid-template-columns: 1fr 1fr; }
-      .content, .topbar { padding-left: 14px; padding-right: 14px; }
+      .content, .topbar { padding-inline: 14px; }
       .updated { display: none; }
       .user-btn { min-width: 0; }
       .top-actions { flex-wrap: wrap; justify-content: flex-end; }
@@ -184,7 +195,7 @@
       <nav class="nav" id="nav">
         <button type="button" data-view="overview" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13h6V4H4v9zm10 7h6V4h-6v16zM4 20h6v-5H4v5z"/></svg><span data-i18n="nav.overview"></span></button>
         <button type="button" data-view="devices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><span data-i18n="nav.devices"></span></button>
-        <button type="button" data-view="records"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span data-i18n="nav.records"></span></button>
+        <button type="button" data-view="records"><svg class="rtl-flip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span data-i18n="nav.records"></span></button>
         <button type="button" data-view="research"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M8 15l4-5 3 3 5-7"/></svg><span data-i18n="nav.research"></span></button>
         <button type="button" data-view="reconcile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 8v5M12 17h.01"/><path d="M10.3 4.5 2.8 18a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.5a2 2 0 0 0-3.4 0z"/></svg><span data-i18n="nav.reconcile"></span></button>
         <button type="button" data-view="exports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4v10m0 0 4-4m-4 4-4-4"/><path d="M5 19h14"/></svg><span data-i18n="nav.exports"></span></button>
@@ -316,7 +327,7 @@
   <div id="pair-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="pair-modal-title" hidden>
     <div class="modal-card">
       <h2 id="pair-modal-title" data-i18n="pair.dialogTitle"></h2>
-      <p id="pair-code" class="pair-code"></p>
+      <p id="pair-code" class="pair-code"><bdi id="pair-code-val"></bdi></p>
       <p id="pair-note" class="sub"></p>
       <div class="modal-actions">
         <button id="pair-copy" class="ghost" type="button" data-i18n="pair.copy"></button>
@@ -356,11 +367,68 @@
     var locale = "en";
     var state = { token: "", role: "", username: "", view: "overview", devices: [], events: [], conflicts: [], series: [], seriesType: "heart_rate", seriesTouched: false, range: "7d", page: 1, pageSize: 8, loading: false, updatedAt: null, rq: null, recon: null, pair: null, error: null };
     function $(id) { return document.getElementById(id); }
+    function fmtInt(value) {
+      var n = Number(value);
+      if (!isFinite(n)) return value == null ? "" : String(value);
+      return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(n);
+    }
+    function selectPlural(n, body) {
+      var options = {};
+      var i = 0;
+      while (i < body.length) {
+        while (i < body.length && /\s/.test(body[i])) i++;
+        var start = i;
+        while (i < body.length && body[i] !== "{" && !/\s/.test(body[i])) i++;
+        var key = body.slice(start, i);
+        while (i < body.length && /\s/.test(body[i])) i++;
+        if (body[i] !== "{") break;
+        i++;
+        var depth = 1, valStart = i;
+        while (i < body.length && depth > 0) {
+          if (body[i] === "{") depth++;
+          else if (body[i] === "}") depth--;
+          i++;
+        }
+        options[key] = body.slice(valStart, i - 1);
+      }
+      var exact = "=" + n;
+      var chosen = options[exact] != null ? options[exact] : null;
+      if (chosen == null) {
+        var cat = new Intl.PluralRules(locale).select(n);
+        chosen = options[cat] != null ? options[cat] : (options.other != null ? options.other : "");
+      }
+      return chosen.replace(/#/g, fmtInt(n));
+    }
+    function formatMessage(template, params) {
+      if (!params) return template;
+      var out = "";
+      var i = 0;
+      while (i < template.length) {
+        if (template[i] !== "{") { out += template[i++]; continue; }
+        var depth = 1, j = i + 1;
+        while (j < template.length && depth > 0) {
+          if (template[j] === "{") depth++;
+          else if (template[j] === "}") depth--;
+          j++;
+        }
+        var inner = template.slice(i + 1, j - 1);
+        var m = inner.match(/^(\w+)\s*,\s*plural\s*,([\s\S]*)$/);
+        if (m && params[m[1]] != null) {
+          out += formatMessage(selectPlural(Number(params[m[1]]), m[2]), params);
+        } else if (/^\w+$/.test(inner) && params[inner] != null) {
+          var v = params[inner];
+          out += typeof v === "number" ? fmtInt(v) : String(v);
+        } else {
+          out += template.slice(i, j);
+        }
+        i = j;
+      }
+      return out;
+    }
     function t(key, params) {
       var dict = I18N[locale] || {};
       var text = dict[key] != null ? dict[key] : (I18N.en[key] != null ? I18N.en[key] : key);
-      if (params) text = text.replace(/\{(\w+)\}/g, function (match, name) { return params[name] != null ? String(params[name]) : match; });
-      return text;
+      return formatMessage(text, params);
     }
     function supported(code) { return LOCALES.indexOf(code) >= 0; }
     function storedLocale() { try { return localStorage.getItem("bylw_lang") || ""; } catch (e) { return ""; } }
@@ -462,8 +530,7 @@
     }
     function num(value) {
       if (typeof value !== "number" || !isFinite(value)) return value == null ? "" : String(value);
-      if (Math.abs(value - Math.round(value)) < 1e-6) return String(Math.round(value));
-      return String(Math.round(value * 10) / 10);
+      return new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(value);
     }
     function typeLabel(type) { return TYPES.indexOf(type) >= 0 ? t("type." + type) : (type || t("type.record")); }
     function kindLabel(kind) { return KINDS.indexOf(kind) >= 0 ? t("kind." + kind) : (kind || ""); }
@@ -481,12 +548,18 @@
       if (type === "steps" && v.steps != null) return t("value.steps", { v: num(v.steps) });
       if (type === "stress" && v.stress != null) return t("value.stress", { v: num(v.stress) });
       if (type === "hrv" && v.hrv_ms != null) return t("value.hrv", { v: num(v.hrv_ms) });
-      if (type === "sleep" || type === "sleep_session") return typeLabel(type) + (v.stage ? " " + v.stage : "") + (v.duration_min != null ? " " + t("value.minutes", { v: num(v.duration_min) }) : "");
+      if (type === "sleep" || type === "sleep_session") {
+        var label = typeLabel(type);
+        if (v.stage && v.duration_min != null) return t("value.sleepStageDuration", { type: label, stage: v.stage, duration: t("value.minutes", { v: num(v.duration_min) }) });
+        if (v.stage) return t("value.sleepStage", { type: label, stage: v.stage });
+        if (v.duration_min != null) return t("value.sleepDuration", { type: label, duration: t("value.minutes", { v: num(v.duration_min) }) });
+        return label;
+      }
       if (type === "worn_state") return v.worn ? t("value.worn") : t("value.notWorn");
       if (type === "reminder") return t("value.reminder", { v: v.disposition || "" });
       if (type === "operating_state") return t("value.opState", { v: opLabel(v.state) || opLabel(event.operating_state) });
       if (type === "sus") return t("type.sus");
-      return typeLabel(type) + (event.unit ? " · " + event.unit : "");
+      return event.unit ? t("value.withUnit", { type: typeLabel(type), unit: event.unit }) : typeLabel(type);
     }
     function deviceStatus(device) {
       if (!device.last_received_at) return { cls: "neutral", text: t("status.none") };
@@ -499,13 +572,25 @@
       if (text != null) node.textContent = text;
       return node;
     }
-    function badge(info) { return el("span", "badge " + info.cls, info.text); }
+    function badge(info) {
+      var node = el("span", "badge " + info.cls, info.text);
+      node.title = info.text;
+      return node;
+    }
+    function bdi(text, className) {
+      var node = document.createElement("bdi");
+      node.dir = "ltr";
+      if (className) node.className = className;
+      node.textContent = text == null ? "" : String(text);
+      return node;
+    }
     function empty(title, text) {
       var box = el("div", "empty");
       box.append(el("strong", "", title), document.createTextNode(text));
       return box;
     }
     function table(headers, rows) {
+      var wrap = el("div", "table-wrap");
       var tableEl = document.createElement("table");
       var head = document.createElement("tr");
       headers.forEach(function (label) { head.append(el("th", "", label)); });
@@ -516,9 +601,10 @@
         if (row.onClick) tr.addEventListener("click", row.onClick);
         tableEl.append(tr);
       });
-      return tableEl;
+      wrap.append(tableEl);
+      return wrap;
     }
-    function mono(text) { return el("span", "hash", text); }
+    function mono(text) { return bdi(text, "hash"); }
     function chooseSeriesType(events) {
       var seen = {};
       events.forEach(function (item) { if (item.event) seen[item.event.measurement_type] = true; });
@@ -551,7 +637,9 @@
         var section = $("view-" + key);
         if (section) section.hidden = key !== name;
       });
-      $("view-title").textContent = t(TITLES[name]);
+      var viewTitle = t(TITLES[name]);
+      $("view-title").textContent = viewTitle;
+      $("view-title").title = viewTitle;
       document.querySelectorAll("#nav button").forEach(function (button) { button.classList.toggle("active", button.getAttribute("data-view") === name); });
       $("sidebar").classList.remove("open");
       $("backdrop").classList.remove("show");
@@ -565,7 +653,9 @@
       renderDeviceTable();
       renderRecords();
       renderConflicts();
-      $("updated").textContent = state.updatedAt ? t("topbar.updated", { time: shanghai(state.updatedAt) }) : t("topbar.never");
+      var updText = state.updatedAt ? t("topbar.updated", { time: shanghai(state.updatedAt) }) : t("topbar.never");
+      $("updated").textContent = updText;
+      $("updated").title = updText;
     }
     function renderKpi() {
       if (state.loading && !state.devices.length && !state.events.length) return;
@@ -579,17 +669,19 @@
         if (device.last_received_at && (!latest || device.last_received_at > latest)) latest = device.last_received_at;
       });
       var cards = [
-        [t("kpi.devices"), String(state.devices.length), t("kpi.devicesHint")],
-        [t("kpi.events"), String(eventsTotal), t("kpi.eventsHint")],
-        [t("kpi.today"), String(todayCount), t("kpi.todayHint")],
-        [t("col.conflicts"), String(conflicts), t("kpi.conflictsHint")],
-        [t("col.duplicates"), String(duplicates), t("kpi.duplicatesHint")],
-        [t("col.lastReport"), latest ? relative(latest) : t("kpi.none"), latest ? shanghai(new Date(latest)) : t("device.noReceipt")]
+        [t("kpi.devices"), fmtInt(state.devices.length), t("kpi.devicesHint"), true],
+        [t("kpi.events"), fmtInt(eventsTotal), t("kpi.eventsHint"), true],
+        [t("kpi.today"), fmtInt(todayCount), t("kpi.todayHint"), true],
+        [t("col.conflicts"), fmtInt(conflicts), t("kpi.conflictsHint"), true],
+        [t("col.duplicates"), fmtInt(duplicates), t("kpi.duplicatesHint"), true],
+        [t("col.lastReport"), latest ? relative(latest) : t("kpi.none"), latest ? shanghai(new Date(latest)) : t("device.noReceipt"), false]
       ];
       $("kpi").replaceChildren();
       cards.forEach(function (item) {
         var card = el("article", "card");
-        card.append(el("div", "label", item[0]), el("div", "value", item[1]), el("div", "hint", item[2]));
+        var val = el("div", "value");
+        val.append(item[3] ? bdi(item[1]) : document.createTextNode(item[1]));
+        card.append(el("div", "label", item[0]), val, el("div", "hint", item[2]));
         $("kpi").append(card);
       });
     }
@@ -635,18 +727,20 @@
       svg.append(minLabel, maxLabel);
     }
     function sensorText(device) {
-      var kind = kindLabel(device.sensor_kind);
-      return (kind || t("device.noSensor")) + (device.sensor_model ? " · " + device.sensor_model : "");
+      var kind = kindLabel(device.sensor_kind) || t("device.noSensor");
+      return device.sensor_model ? t("device.sensorModel", { kind: kind, model: device.sensor_model }) : kind;
     }
     function deviceCard(device) {
       var card = el("article", "card device-card");
       var header = el("header");
       var title = el("div");
       title.append(el("h3", "", device.name || device.device_id));
-      title.append(el("div", "meta ltr", device.device_id));
+      var idLine = el("div", "meta");
+      idLine.append(bdi(device.device_id));
+      title.append(idLine);
       header.append(title, badge(deviceStatus(device)));
       var body = el("div", "meta", sensorText(device));
-      var when = el("div", "meta", device.last_received_at ? t("device.lastReport", { when: relative(device.last_received_at) + " · " + shanghai(new Date(device.last_received_at)) }) : t("device.noReceipt"));
+      var when = el("div", "meta", device.last_received_at ? t("device.lastReport", { when: t("time.relAbs", { rel: relative(device.last_received_at), abs: shanghai(new Date(device.last_received_at)) }) }) : t("device.noReceipt"));
       var counts = el("div", "meta", t("device.counts", { events: device.event_count || 0, conflicts: device.open_conflicts || 0, duplicates: device.duplicate_acks || 0 }));
       card.append(header, body, when, counts);
       return card;
@@ -662,7 +756,9 @@
       host.replaceChildren();
       if (!state.devices.length) { host.append(empty(t("devices.emptyTitle"), t("devices.emptyTable"))); return; }
       host.append(table([t("col.name"), t("col.status"), t("col.sensor"), t("col.lastReport"), t("col.events"), t("col.conflicts"), t("col.duplicates")], state.devices.map(function (device) {
-        return { cells: [device.name + " (" + device.device_id + ")", badge(deviceStatus(device)), device.sensor_kind ? sensorText(device) : "—", device.last_received_at ? relative(device.last_received_at) : t("time.noReport"), device.event_count || 0, device.open_conflicts || 0, device.duplicate_acks || 0] };
+        var nameCell = document.createElement("span");
+        nameCell.append(document.createTextNode((device.name || "") + " ("), bdi(device.device_id), document.createTextNode(")"));
+        return { cells: [nameCell, badge(deviceStatus(device)), device.sensor_kind ? sensorText(device) : "—", device.last_received_at ? relative(device.last_received_at) : t("time.noReport"), bdi(fmtInt(device.event_count || 0)), bdi(fmtInt(device.open_conflicts || 0)), bdi(fmtInt(device.duplicate_acks || 0))] };
       })));
     }
     function filteredEvents() {
@@ -703,7 +799,7 @@
       if (!slice.length) { host.append(empty(t("records.emptyTitle"), t("records.emptyText"))); }
       else host.append(table([t("col.time"), t("col.device"), t("col.content"), t("col.opState")], slice.map(function (item) {
         var event = item.event || {};
-        var when = item.server_received_at ? relative(item.server_received_at) + " · " + shanghai(new Date(item.server_received_at)) : t("time.unknown");
+        var when = item.server_received_at ? t("time.relAbs", { rel: relative(item.server_received_at), abs: shanghai(new Date(item.server_received_at)) }) : t("time.unknown");
         return { cells: [when, mono(event.device_id || ""), humanValue(event), opLabel(event.operating_state)], onClick: function () { openDrawer(item); } };
       })));
       $("page-label").textContent = rows.length ? t("pager.label", { page: state.page, pages: pages, total: rows.length }) : t("pager.none");
@@ -713,8 +809,8 @@
     function openDrawer(item) {
       var event = item.event || {};
       $("drawer-title").textContent = humanValue(event);
-      $("drawer-sub").textContent = (event.device_id || "") + " · " + relative(item.server_received_at) + " · " + (item.server_received_at ? shanghai(new Date(item.server_received_at)) : "");
-      $("drawer-hash").textContent = "payload_hash " + (item.payload_hash || "");
+      $("drawer-sub").textContent = t("drawer.sub", { device: event.device_id || "", rel: relative(item.server_received_at), abs: item.server_received_at ? shanghai(new Date(item.server_received_at)) : "" });
+      $("drawer-hash").replaceChildren(bdi(t("drawer.hash", { hash: item.payload_hash || "" })));
       var payload = { server_received_at: item.server_received_at, payload_hash: item.payload_hash, event: event };
       if (item.canonical_json) payload.canonical_json = item.canonical_json;
       $("drawer-json").textContent = JSON.stringify(payload, null, 2);
@@ -728,14 +824,22 @@
     function rateCard(title, rate) {
       var box = el("div", "stat");
       var computed = rate && rate.status === "computed";
-      box.append(el("b", "", rateText(rate)), el("span", "", title + (rate && !computed ? " · " + t("rq.notEvaluable") : "")));
+      var val = el("b");
+      val.append(bdi(rateText(rate)));
+      box.append(val, el("span", "", rate && !computed ? t("rq.rateNotEvaluable", { title: title, status: t("rq.notEvaluable") }) : title));
       if (rate && rate.reason && !computed) box.append(el("span", "", reasonText(rate.reason)));
-      else if (rate) box.append(el("span", "", (rate.numerator || 0) + " / " + (rate.denominator || 0)));
+      else if (rate) {
+        var frac = el("span");
+        frac.append(bdi(t("rq.fraction", { num: rate.numerator || 0, den: rate.denominator || 0 })));
+        box.append(frac);
+      }
       return box;
     }
     function stat(value, label) {
       var box = el("div", "stat");
-      box.append(el("b", "", value), el("span", "", label));
+      var val = el("b");
+      val.append(bdi(value));
+      box.append(val, el("span", "", label));
       return box;
     }
     function renderRQ() {
@@ -759,18 +863,18 @@
         card.append(head);
         var grid = el("div", "rq-stats");
         spec[3].forEach(function (pair) { grid.append(rateCard(t(pair[0]), report[pair[1]])); });
-        if (spec[0] === "rq2" && report.confusion) grid.append(stat(String(report.unmatched_ground_truth || 0), t("rq.unmatched")));
+        if (spec[0] === "rq2" && report.confusion) grid.append(stat(fmtInt(report.unmatched_ground_truth || 0), t("rq.unmatched")));
         if (spec[0] === "rq3") {
           [["rq.stored", report.stored_events], ["col.duplicates", report.duplicate_acks], ["col.conflicts", report.conflicts]].forEach(function (pair) {
-            grid.append(stat(String(pair[1] || 0), t(pair[0])));
+            grid.append(stat(fmtInt(pair[1] || 0), t(pair[0])));
           });
         }
         if (spec[0] === "rq4") {
           var tasks = report.task_dispositions || {};
-          Object.keys(tasks).forEach(function (key) { grid.append(stat(String(tasks[key]), TASKS.indexOf(key) >= 0 ? t("task." + key) : key)); });
+          Object.keys(tasks).forEach(function (key) { grid.append(stat(fmtInt(tasks[key]), TASKS.indexOf(key) >= 0 ? t("task." + key) : key)); });
           (report.sus || []).forEach(function (item) {
-            var label = item.status === "computed" ? t("rq.computed") : t("rq.notEvaluable") + (item.reason ? " · " + reasonText(item.reason) : "");
-            grid.append(stat(item.score == null ? "—" : String(item.score), t("rq.sus", { status: label })));
+            var label = item.status === "computed" ? t("rq.computed") : (item.reason ? t("rq.notEvaluableReason", { status: t("rq.notEvaluable"), reason: reasonText(item.reason) }) : t("rq.notEvaluable"));
+            grid.append(stat(item.score == null ? "—" : num(item.score), t("rq.sus", { status: label })));
           });
         }
         card.append(grid, el("p", "sub", t(spec[2])));
@@ -793,7 +897,9 @@
       var cards = counts ? [["rq.stored", counts.stored_events], ["col.duplicates", counts.duplicate_acks], ["col.conflicts", counts.conflicts]] : [["recon.records", state.conflicts.length]];
       cards.forEach(function (item) {
         var card = el("article", "card");
-        card.append(el("div", "label", t(item[0])), el("div", "value", String(item[1] == null ? 0 : item[1])), el("div", "hint", t("recon.hint")));
+        var val = el("div", "value");
+        val.append(bdi(fmtInt(item[1] == null ? 0 : item[1])));
+        card.append(el("div", "label", t(item[0])), val, el("div", "hint", t("recon.hint")));
         kpi.append(card);
       });
       host.replaceChildren();
@@ -892,7 +998,7 @@
     }
     function renderPairNote() {
       if (!state.pair) return;
-      $("pair-code").textContent = state.pair.code;
+      $("pair-code-val").textContent = state.pair.code;
       $("pair-note").textContent = t("pair.note", { device: state.pair.device_id });
     }
     document.querySelectorAll("[data-lang-select]").forEach(function (select) {

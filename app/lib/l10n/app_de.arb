@@ -2,13 +2,11 @@
   "@@locale": "de",
   "appTitle": "bylwapp",
   "languageName": "Deutsch",
-
   "navHome": "Start",
   "navDevices": "Geräte",
   "navReminders": "Erinnerungen",
   "navResearch": "Forschung",
   "navMe": "Ich",
-
   "settingsUrlInvalid": "Bitte eine http- oder https-Adresse eingeben",
   "settingsSaved": "Gespeichert",
   "settingsServerReachable": "Server ist erreichbar",
@@ -23,7 +21,6 @@
   "settingsAutoSync": "Automatisch synchronisieren",
   "settingsCheck": "Verbindung testen",
   "settingsBleDebug": "Bluetooth-Debug",
-
   "commonSave": "Speichern",
   "commonCancel": "Abbrechen",
   "commonConfirm": "Bestätigen",
@@ -32,7 +29,6 @@
   "commonNo": "Nein",
   "commonToday": "Heute",
   "commonMinutes": "{minutes} Min.",
-
   "errorTimeout": "Zeitüberschreitung der Anfrage. Bitte später erneut versuchen.",
   "errorNetwork": "Kein Netzwerk. Bitte Verbindung prüfen.",
   "errorServerStatus": "Der Server hat einen Fehler gemeldet ({status}).",
@@ -41,9 +37,7 @@
   "errorUnknownProtocol": "Das Protokoll dieses Geräts wird nicht erkannt",
   "errorNotConnected": "Es ist noch kein Gerät verbunden",
   "errorBpNoClock": "Dieses Blutdruckmessgerät bietet weder 0x2A08 noch 0x2A2B, daher kann die Uhr nicht gestellt werden",
-
   "remindersNeedJournal": "Erinnerungen benötigen das lokale Journal. Sie sind nach einem normalen Start verfügbar.",
-
   "typeBloodPressure": "Blutdruck",
   "typeHeartRate": "Herzfrequenz",
   "typeSteps": "Schritte",
@@ -55,7 +49,6 @@
   "typeTemperature": "Temperatur",
   "unitSteps": "Schritte",
   "unitMinutes": "Min.",
-
   "deviceRing": "Ring",
   "deviceHeartStrap": "Herzfrequenzgurt H303",
   "deviceBpMonitor": "Blutdruckmessgerät YE680B",
@@ -67,24 +60,21 @@
   "guideRing": "Bluetooth des Rings einschalten. Ein bereits verbundener Ring verbindet sich beim Öffnen der App neu; beim ersten Mal auf der Seite Geräte nach R12, R09 oder R05 suchen.",
   "guideHeartStrap": "Herzfrequenzgurt anlegen, einschalten und auf der Seite Geräte H303 verbinden.",
   "guideBpMonitor": "Blutdruckmessgerät einschalten und auf der Seite Geräte YE680B verbinden. Messwerte erscheinen hier nach jeder Messung.",
-
   "syncSynced": "Synchronisiert",
   "syncConflict": "Konflikt",
   "syncPending": "Wartet auf Upload",
   "syncFailed": "Synchronisierung fehlgeschlagen: {error}",
-
   "phaseNotConnected": "Nicht verbunden",
   "phaseConnecting": "Verbindung wird hergestellt",
   "phaseConnected": "Verbunden",
   "phaseDisconnected": "Getrennt",
   "actionConnect": "Verbinden",
   "actionDisconnect": "Trennen",
-
   "scanFailed": "Suche fehlgeschlagen: {error}",
   "scanUnsupportedDevice": "Dieses Gerät nutzt keines der drei unterstützten Protokolle",
   "scanConnectedTo": "Verbunden mit {name}",
   "scanHeartStrapLiveOnly": "Der Herzfrequenzgurt sendet nur Live-Daten und hat keinen Verlauf",
-  "scanSyncParsed": "Synchronisierung hat {count} Einträge verarbeitet",
+  "scanSyncParsed": "{count, plural, one{Synchronisierung hat {count} Eintrag verarbeitet} other{Synchronisierung hat {count} Einträge verarbeitet}}",
   "scanSteps": "1. Bluetooth am Ring, Herzfrequenzgurt oder Blutdruckmessgerät einschalten.\n2. Unten auf Suchen tippen.\n3. Über die Karte verbinden und dann die Details öffnen, um den Verlauf zu sehen.",
   "scanStop": "Suche beenden",
   "scanStart": "Suche starten",
@@ -93,7 +83,6 @@
   "scanEmptyTitle": "Noch keine Geräte in der Nähe",
   "scanEmptyHint": "Nach der Suche erscheinen Ringe, Herzfrequenzgurte und Blutdruckmessgeräte als Karten.",
   "scanUnrecognized": "Nicht erkannt",
-
   "homeGreetingMorning": "Guten Morgen",
   "homeGreetingAfternoon": "Guten Tag",
   "homeGreetingEvening": "Guten Abend",
@@ -103,11 +92,11 @@
   "homeDemoNoSync": "Demodaten bleiben auf dem Bildschirm und werden nie synchronisiert",
   "homeNotRegistered": "Noch nicht mit dem Server verbunden: {error}",
   "homeConnecting": "Verbindung zum Server",
-  "homeSyncDone": "Diese Synchronisierung hat {count} Einträge hochgeladen",
+  "homeSyncDone": "{count, plural, one{Diese Synchronisierung hat {count} Eintrag hochgeladen} other{Diese Synchronisierung hat {count} Einträge hochgeladen}}",
   "homeServerConnected": "Mit dem Server verbunden",
   "homeServerDown": "Server nicht erreichbar",
   "homeNothingPending": "Nichts wartet auf Upload",
-  "homePending": "{count} warten auf Upload",
+  "homePending": "{count, plural, one{{count} ausstehend} other{{count} ausstehend}}",
   "homeSyncing": "Synchronisiert",
   "homeSync": "Synchronisieren",
   "homeContact": "Hautkontakt",
@@ -119,7 +108,6 @@
   "homeAddReminder": "Erinnerung hinzufügen",
   "homeLastSyncNever": "Letzte Synchronisierung: nie",
   "homeLastSync": "Letzte Synchronisierung: {when}",
-
   "reminderAdd": "Erinnerung hinzufügen",
   "reminderMedication": "Medikament",
   "reminderHydration": "Trinken",
@@ -138,7 +126,6 @@
   "reminderAckTimely": "Rechtzeitig bestätigt",
   "reminderAckDelayed": "Verspätet bestätigt",
   "reminderCensored": "Zensiert",
-
   "ledgerSaved": "Referenzeintrag im lokalen Journal gespeichert. Er zählt nach der Synchronisierung in den Serverkennzahlen.",
   "ledgerTitle": "Unabhängiges Referenzbuch",
   "ledgerIntro": "Beobachter erfassen hier Referenzfakten. Ohne Referenzzeilen bleiben die RQ2-Quoten nicht auswertbar und werden nie als 0 geschrieben.",
@@ -148,7 +135,6 @@
   "ledgerReminderSeen": "Erinnerung gesehen?",
   "ledgerMatchKey": "Referenzschlüssel match_key",
   "ledgerSave": "Referenz speichern",
-
   "susIncomplete": "Einige Fragen sind unbeantwortet, daher wird kein Gesamtwert berechnet.",
   "susSaved": "Gespeichert, Wert {score}",
   "susUnanswered": "Unbeantwortet",
@@ -164,13 +150,11 @@
   "susQ8": "Ich fand die Bedienung der App sehr umständlich.",
   "susQ9": "Ich fühlte mich bei der Nutzung der App sehr sicher.",
   "susQ10": "Ich musste eine Menge lernen, bevor ich mit der App arbeiten konnte.",
-
   "taskTitle": "Aufgaben-Timer",
   "taskStart": "Start: eine Erinnerung erkennen",
   "taskUnassisted": "Ohne Hilfe geschafft",
   "taskAssisted": "Mit Hilfe geschafft",
   "taskAbandoned": "Abgebrochen",
-
   "researchTitle": "Forschungsdaten",
   "researchIntro": "Diese Einträge liefern die Referenz-, Aufgaben- und Fragebogendaten der Abschlussarbeit. Ohne echte Einträge lässt der Serverexport die Quoten „nicht auswertbar“.",
   "researchLedger": "Referenzbuch",
@@ -180,25 +164,22 @@
   "researchTaskHint": "Ohne Hilfe, mit Hilfe oder abgebrochen erfassen",
   "researchExport": "Zu den Exporten",
   "researchExportHint": "Melden Sie sich am Computer in der Admin-Konsole an, um das JSON zu RQ1 bis RQ4 herunterzuladen. Demodaten vom Telefon erscheinen nie in Exporten.",
-
   "debugIntro": "Rohe Bytes, die über jede Charakteristik gesendet und empfangen werden. Release-Builds schreiben zusätzlich mit dem Tag BYLW in logcat.",
   "debugCollectorId": "Collector-ID",
   "debugDeviceToken": "Geräte-Token",
   "debugFaultNetwork": "Netzausfall simulieren",
   "debugFaultTimeout": "Zeitüberschreitung nach Commit simulieren",
   "debugFaultClock": "Uhrfehler simulieren",
-
   "exploreTitle": "Ereignis-Explorer",
   "exploreShareSubject": "Ring-Ereignisse {format}",
   "exploreExport": "{format} exportieren",
   "exploreEmpty": "Noch keine Pakete aufgezeichnet.",
   "exploreCount": "{count}×",
-
   "detailDemoBanner": "Sie sehen Demodaten. Diese Werte werden nie protokolliert oder hochgeladen.",
   "detailUpdatedAt": "Aktualisiert {time}",
   "detailRangeLive": "Live",
   "detailRangeWeek": "7 Tage",
-  "detailStats": "Max. {max}  Min. {min}  Ø {average}  {count} Einträge",
+  "detailStats": "Max. {max}  Min. {min}  Ø {average}  {count, plural, one{{count} Eintrag} other{{count} Einträge}}",
   "detailHistory": "Verlauf",
   "detailHistoryEmpty": "Das Journal enthält noch keine Einträge für dieses Gerät.",
   "detailLoadMore": "Mehr laden",
@@ -212,7 +193,6 @@
   "detailNoEvent": "Demo, kein Ereignis",
   "detailNone": "keine",
   "detailContactUnknown": "Kontakt unbekannt",
-
   "ringBattery": "Akku {percent} %",
   "ringBatteryCharging": "Akku {percent} %, wird geladen",
   "ringTemperature": "Temperatur {value}",
@@ -250,7 +230,7 @@
   "ringGestureOff": "Gesten aus (02 06)",
   "ringApplied": "Übernommen",
   "ringReadDone": "Gelesen",
-  "ringMaxPacket": "Max. Paket {length} Bytes",
+  "ringMaxPacket": "{length, plural, one{Max. Paket {length} Byte} other{Max. Paket {length} Bytes}}",
   "ringHistorySynced": "Verlauf synchronisiert",
   "ringAutoMeasure": "Automatische Messung",
   "ringCollect": "Erfassung",
@@ -303,5 +283,6 @@
   "ringNoSleep": "Noch keine Schlafdaten",
   "ringSleepLastNight": "Letzte Nacht {hours} Std. {minutes} Min. geschlafen",
   "distanceMeters": "{value} m",
-  "distanceKm": "{value} km"
+  "distanceKm": "{value} km",
+  "reminderDueStatus": "{when} · {status}"
 }

@@ -2,13 +2,11 @@
   "@@locale": "ko",
   "appTitle": "bylwapp",
   "languageName": "한국어",
-
   "navHome": "홈",
   "navDevices": "기기",
   "navReminders": "알림",
   "navResearch": "연구",
   "navMe": "내 정보",
-
   "settingsUrlInvalid": "http 또는 https 주소를 입력하세요",
   "settingsSaved": "저장했습니다",
   "settingsServerReachable": "서버에 연결할 수 있습니다",
@@ -23,7 +21,6 @@
   "settingsAutoSync": "자동 동기화",
   "settingsCheck": "연결 테스트",
   "settingsBleDebug": "블루투스 디버그",
-
   "commonSave": "저장",
   "commonCancel": "취소",
   "commonConfirm": "확인",
@@ -32,7 +29,6 @@
   "commonNo": "아니요",
   "commonToday": "오늘",
   "commonMinutes": "{minutes}분",
-
   "errorTimeout": "요청 시간이 초과되었습니다. 잠시 후 다시 시도하세요.",
   "errorNetwork": "네트워크를 사용할 수 없습니다. 연결을 확인하세요.",
   "errorServerStatus": "서버가 오류를 반환했습니다({status}).",
@@ -41,9 +37,7 @@
   "errorUnknownProtocol": "이 기기의 프로토콜을 인식할 수 없습니다",
   "errorNotConnected": "아직 연결된 기기가 없습니다",
   "errorBpNoClock": "이 혈압계는 0x2A08과 0x2A2B를 모두 제공하지 않아 시계를 맞출 수 없습니다",
-
   "remindersNeedJournal": "알림에는 로컬 기록이 필요합니다. 정상적으로 시작한 뒤 사용할 수 있습니다.",
-
   "typeBloodPressure": "혈압",
   "typeHeartRate": "심박수",
   "typeSteps": "걸음 수",
@@ -55,7 +49,6 @@
   "typeTemperature": "체온",
   "unitSteps": "걸음",
   "unitMinutes": "분",
-
   "deviceRing": "반지",
   "deviceHeartStrap": "심박 벨트 H303",
   "deviceBpMonitor": "혈압계 YE680B",
@@ -67,24 +60,21 @@
   "guideRing": "반지의 블루투스를 켜세요. 이전에 연결한 반지는 앱을 열면 자동으로 다시 연결됩니다. 처음에는 기기 페이지에서 R12, R09 또는 R05를 검색하세요.",
   "guideHeartStrap": "심박 벨트를 착용하고 켠 뒤 기기 페이지에서 H303에 연결하세요.",
   "guideBpMonitor": "혈압계를 켜고 기기 페이지에서 YE680B에 연결하세요. 측정이 끝나면 값이 여기에 표시됩니다.",
-
   "syncSynced": "동기화됨",
   "syncConflict": "충돌",
   "syncPending": "업로드 대기",
   "syncFailed": "동기화 실패: {error}",
-
   "phaseNotConnected": "연결 안 됨",
   "phaseConnecting": "연결 중",
   "phaseConnected": "연결됨",
   "phaseDisconnected": "연결 끊김",
   "actionConnect": "연결",
   "actionDisconnect": "연결 해제",
-
   "scanFailed": "검색 실패: {error}",
   "scanUnsupportedDevice": "이 기기는 지원하는 세 가지 프로토콜 중 어느 것도 사용하지 않습니다",
   "scanConnectedTo": "{name}에 연결됨",
   "scanHeartStrapLiveOnly": "심박 벨트는 실시간 데이터만 보내며 기록이 없습니다",
-  "scanSyncParsed": "동기화로 {count}건을 처리했습니다",
+  "scanSyncParsed": "{count, plural, other{동기화에서 기록 {count}건을 처리했습니다}}",
   "scanSteps": "1. 반지, 심박 벨트 또는 혈압계의 블루투스를 켭니다.\n2. 아래의 검색을 누릅니다.\n3. 카드에서 연결한 뒤 상세 화면에서 기록을 확인합니다.",
   "scanStop": "검색 중지",
   "scanStart": "검색 시작",
@@ -93,7 +83,6 @@
   "scanEmptyTitle": "주변에 아직 기기가 없습니다",
   "scanEmptyHint": "검색 후 반지, 심박 벨트, 혈압계가 카드로 나타납니다.",
   "scanUnrecognized": "인식 안 됨",
-
   "homeGreetingMorning": "좋은 아침이에요",
   "homeGreetingAfternoon": "좋은 오후예요",
   "homeGreetingEvening": "좋은 저녁이에요",
@@ -103,11 +92,11 @@
   "homeDemoNoSync": "데모 데이터는 화면에만 있고 동기화되지 않습니다",
   "homeNotRegistered": "아직 서버에 연결되지 않았습니다: {error}",
   "homeConnecting": "서버에 연결 중",
-  "homeSyncDone": "이번 동기화에서 {count}건을 업로드했습니다",
+  "homeSyncDone": "{count, plural, other{이번 동기화에서 기록 {count}건을 업로드했습니다}}",
   "homeServerConnected": "서버에 연결됨",
   "homeServerDown": "서버에 연결할 수 없음",
   "homeNothingPending": "업로드 대기 중인 항목 없음",
-  "homePending": "업로드 대기 {count}건",
+  "homePending": "{count, plural, other{업로드 대기 {count}건}}",
   "homeSyncing": "동기화 중",
   "homeSync": "동기화",
   "homeContact": "피부 접촉",
@@ -119,7 +108,6 @@
   "homeAddReminder": "알림 추가하기",
   "homeLastSyncNever": "최근 동기화: 없음",
   "homeLastSync": "최근 동기화: {when}",
-
   "reminderAdd": "알림 추가",
   "reminderMedication": "복약",
   "reminderHydration": "물 마시기",
@@ -138,7 +126,6 @@
   "reminderAckTimely": "제때 확인",
   "reminderAckDelayed": "늦게 확인",
   "reminderCensored": "중도 절단됨",
-
   "ledgerSaved": "대조 기록을 로컬 기록에 저장했습니다. 동기화 후 서버 지표에 반영됩니다.",
   "ledgerTitle": "독립 대조 장부",
   "ledgerIntro": "관찰자가 여기에 대조 사실을 기록합니다. 대조 행이 없으면 RQ2 비율은 평가 불가로 남으며 0으로 기록되지 않습니다.",
@@ -148,7 +135,6 @@
   "ledgerReminderSeen": "알림 확인 여부",
   "ledgerMatchKey": "대조 키 match_key",
   "ledgerSave": "대조 기록 저장",
-
   "susIncomplete": "답하지 않은 문항이 있어 총점을 계산하지 않습니다.",
   "susSaved": "기록했습니다. 점수 {score}",
   "susUnanswered": "미응답",
@@ -164,13 +150,11 @@
   "susQ8": "이 앱은 사용하기 매우 번거롭다고 느꼈다.",
   "susQ9": "이 앱을 사용할 때 매우 자신감이 있었다.",
   "susQ10": "이 앱을 사용하기 전에 배워야 할 것이 많았다.",
-
   "taskTitle": "과제 시간 측정",
   "taskStart": "시작: 알림 하나 알아보기",
   "taskUnassisted": "혼자 완료",
   "taskAssisted": "도움 받아 완료",
   "taskAbandoned": "포기",
-
   "researchTitle": "연구 기록",
   "researchIntro": "이 기록은 논문의 대조, 과제, 설문 데이터로 쓰입니다. 실제 항목이 없으면 서버 내보내기에서 비율은 '평가 불가'로 유지됩니다.",
   "researchLedger": "대조 장부",
@@ -180,25 +164,22 @@
   "researchTaskHint": "혼자 완료, 도움 받아 완료, 포기를 기록합니다",
   "researchExport": "내보내기 안내",
   "researchExportHint": "컴퓨터에서 관리 콘솔에 로그인해 RQ1~RQ4 JSON을 내려받으세요. 휴대폰의 데모 데이터는 내보내기에 포함되지 않습니다.",
-
   "debugIntro": "각 특성에서 주고받은 원시 바이트를 보여 줍니다. release 빌드는 BYLW 태그로 logcat에도 기록합니다.",
   "debugCollectorId": "수집기 ID",
   "debugDeviceToken": "기기 토큰",
   "debugFaultNetwork": "네트워크 끊김 시뮬레이션",
   "debugFaultTimeout": "커밋 후 시간 초과 시뮬레이션",
   "debugFaultClock": "시계 오류 시뮬레이션",
-
   "exploreTitle": "이벤트 탐색",
   "exploreShareSubject": "반지 이벤트 {format}",
   "exploreExport": "{format} 내보내기",
   "exploreEmpty": "아직 기록된 패킷이 없습니다.",
   "exploreCount": "{count}회",
-
   "detailDemoBanner": "데모 데이터를 보고 있습니다. 이 수치는 기록되거나 업로드되지 않습니다.",
   "detailUpdatedAt": "업데이트 {time}",
   "detailRangeLive": "실시간",
   "detailRangeWeek": "7일",
-  "detailStats": "최대 {max}  최소 {min}  평균 {average}  {count}건",
+  "detailStats": "최고 {max}  최저 {min}  평균 {average}  {count, plural, other{{count}건}}",
   "detailHistory": "기록",
   "detailHistoryEmpty": "이 기기의 기록이 아직 없습니다.",
   "detailLoadMore": "더 불러오기",
@@ -212,7 +193,6 @@
   "detailNoEvent": "데모, 이벤트 없음",
   "detailNone": "없음",
   "detailContactUnknown": "접촉 알 수 없음",
-
   "ringBattery": "배터리 {percent}%",
   "ringBatteryCharging": "배터리 {percent}% 충전 중",
   "ringTemperature": "체온 {value}",
@@ -250,7 +230,7 @@
   "ringGestureOff": "제스처 끔(02 06)",
   "ringApplied": "설정함",
   "ringReadDone": "읽음",
-  "ringMaxPacket": "최대 패킷 {length}바이트",
+  "ringMaxPacket": "{length, plural, other{최대 패킷 {length}바이트}}",
   "ringHistorySynced": "기록 동기화됨",
   "ringAutoMeasure": "자동 측정",
   "ringCollect": "수집",
@@ -303,5 +283,6 @@
   "ringNoSleep": "수면 기록이 아직 없습니다",
   "ringSleepLastNight": "어젯밤 수면 {hours}시간 {minutes}분",
   "distanceMeters": "{value} m",
-  "distanceKm": "{value} km"
+  "distanceKm": "{value} km",
+  "reminderDueStatus": "{when} · {status}"
 }

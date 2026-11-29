@@ -21,7 +21,10 @@ Map<String, String> _messages(Map<String, dynamic> arb) => {
 };
 
 Set<String> _placeholders(String message) =>
-    RegExp(r'\{(\w+)\}').allMatches(message).map((m) => m.group(1)!).toSet();
+    RegExp(r'\{(\w+)(?:\s*,\s*plural\b|\})')
+        .allMatches(message)
+        .map((m) => m.group(1)!)
+        .toSet();
 
 String _arbName(Locale locale) => locale.countryCode == null
     ? 'app_${locale.languageCode}.arb'
@@ -97,6 +100,58 @@ void main() {
         expect(prompts, hasLength(10));
         expect(prompts.toSet(), hasLength(10), reason: '$l');
       }
+    });
+
+    test('French punctuation uses non-breaking space U+00A0', () {
+      final fr = _messages(_readArb('app_fr.arb'));
+      final bad = RegExp(r' [?!;:]');
+      for (final entry in fr.entries) {
+        expect(
+          bad.hasMatch(entry.value),
+          isFalse,
+          reason: 'fr ${entry.key}: ${entry.value}',
+        );
+      }
+    });
+
+    test('ICU plural rules handle English, Russian, Arabic, and Chinese', () {
+      final en = lookupAppLocalizations(const Locale('en'));
+      expect(en.scanSyncParsed(1), contains('1 record'));
+      expect(en.scanSyncParsed(2), contains('2 records'));
+
+      final ru = lookupAppLocalizations(const Locale('ru'));
+      expect(ru.scanSyncParsed(1), contains('запись'));
+      expect(ru.scanSyncParsed(2), contains('записи'));
+      expect(ru.scanSyncParsed(5), contains('записей'));
+      expect(ru.scanSyncParsed(21), contains('запись'));
+
+      final ar = lookupAppLocalizations(const Locale('ar'));
+      expect(ar.scanSyncParsed(0), isNot(equals(ar.scanSyncParsed(1))));
+      expect(ar.scanSyncParsed(1), isNot(equals(ar.scanSyncParsed(2))));
+      expect(ar.scanSyncParsed(2), isNot(equals(ar.scanSyncParsed(3))));
+      expect(ar.scanSyncParsed(3), isNot(equals(ar.scanSyncParsed(11))));
+
+      final zh = lookupAppLocalizations(const Locale('zh'));
+      expect(zh.scanSyncParsed(3), '同步解析到 3 条记录');
+    });
+
+    test('intl number and clock formatters work for all 13 locales', () {
+      final sample = DateTime(2026, 11, 27, 14, 20, 5);
+      for (final locale in appLocales) {
+        expect(
+          formatIntlNumber(6.1, decimalDigits: 1, locale: locale),
+          isNotEmpty,
+        );
+        expect(formatIntlClock(sample, locale: locale), isNotEmpty);
+        expect(
+          formatIntlClock(sample, seconds: true, locale: locale),
+          isNotEmpty,
+        );
+      }
+    });
+
+    test('directional navigation icon mirrors in RTL', () {
+      expect(Icons.chevron_right.matchTextDirection, isTrue);
     });
   });
 
@@ -242,5 +297,27 @@ void main() {
     final tw = lookupAppLocalizations(const Locale('zh', 'TW'));
     expect(find.text(tw.navHome), findsWidgets);
     expect(appStrings.navDevices, tw.navDevices);
+  });
+
+  testWidgets('Hindi applies >= 1.6 line-height for Devanagari script', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(412, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final controller = LocaleController(const Locale('hi'));
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      BylwApp(
+        repository: MemoryHealthRepository(),
+        settings: MemorySettingsStore(),
+        ble: FakeBleClient(),
+        locale: controller,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final theme = Theme.of(tester.element(find.byType(NavigationBar)));
+    expect(theme.textTheme.bodyMedium?.height, greaterThanOrEqualTo(1.6));
   });
 }

@@ -12,7 +12,11 @@ function inlined(html: string): Record<string, Record<string, string>> {
 }
 
 function placeholders(text: string): string {
-  return (text.match(/\{[a-zA-Z]+\}/g) ?? []).sort().join(",");
+  const seen = new Set<string>();
+  for (const m of text.matchAll(/\{([a-zA-Z]+)(?:\s*,\s*plural\b|\})/g)) {
+    seen.add(m[1]);
+  }
+  return [...seen].sort().join(",");
 }
 
 describe("admin page locales", () => {

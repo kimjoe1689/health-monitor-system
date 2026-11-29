@@ -2,19 +2,25 @@
   "@@locale": "en",
   "appTitle": "bylwapp",
   "languageName": "English",
-  "@languageName": {"description": "This language's own name, shown in the language picker."},
-
+  "@languageName": {
+    "description": "This language's own name, shown in the language picker."
+  },
   "navHome": "Home",
   "navDevices": "Devices",
   "navReminders": "Reminders",
   "navResearch": "Research",
   "navMe": "Me",
-
   "settingsUrlInvalid": "Enter an http or https address",
   "settingsSaved": "Saved",
   "settingsServerReachable": "Server is reachable",
   "connectFailed": "Connection failed: {error}",
-  "@connectFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@connectFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "settingsLanguage": "Language",
   "settingsLanguageSystem": "Follow system",
   "settingsServerUrl": "Server address",
@@ -25,7 +31,6 @@
   "settingsAutoSync": "Auto sync",
   "settingsCheck": "Test connection",
   "settingsBleDebug": "Bluetooth debug",
-
   "commonSave": "Save",
   "commonCancel": "Cancel",
   "commonConfirm": "Confirm",
@@ -34,21 +39,36 @@
   "commonNo": "No",
   "commonToday": "Today",
   "commonMinutes": "{minutes} min",
-  "@commonMinutes": {"placeholders": {"minutes": {"type": "int"}}},
-
+  "@commonMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "errorTimeout": "The request timed out. Please try again later.",
   "errorNetwork": "Network unavailable. Check your connection.",
   "errorServerStatus": "The server returned an error ({status}).",
-  "@errorServerStatus": {"placeholders": {"status": {"type": "int"}}},
+  "@errorServerStatus": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
   "errorBusy": "The server is busy. Please try again later.",
   "errorUnexpected": "Unexpected error: {detail}",
-  "@errorUnexpected": {"placeholders": {"detail": {"type": "String"}}},
+  "@errorUnexpected": {
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
   "errorUnknownProtocol": "This device's protocol is not recognised",
   "errorNotConnected": "No device is connected yet",
   "errorBpNoClock": "This blood pressure monitor exposes neither 0x2A08 nor 0x2A2B, so its clock cannot be set",
-
   "remindersNeedJournal": "Reminders need the local journal. They are available after a normal start.",
-
   "typeBloodPressure": "Blood pressure",
   "typeHeartRate": "Heart rate",
   "typeSteps": "Steps",
@@ -60,7 +80,6 @@
   "typeTemperature": "Temperature",
   "unitSteps": "steps",
   "unitMinutes": "min",
-
   "deviceRing": "Ring",
   "deviceHeartStrap": "Heart rate strap H303",
   "deviceBpMonitor": "Blood pressure monitor YE680B",
@@ -72,28 +91,49 @@
   "guideRing": "Turn on the ring's Bluetooth. A ring you connected before reconnects when the app opens; the first time, scan for R12, R09 or R05 on the Devices page.",
   "guideHeartStrap": "Put on the heart rate strap, switch it on, and connect H303 on the Devices page.",
   "guideBpMonitor": "Switch on the blood pressure monitor and connect YE680B on the Devices page. Readings appear here after each measurement.",
-
   "syncSynced": "Synced",
   "syncConflict": "Conflict",
   "syncPending": "Pending upload",
   "syncFailed": "Sync failed: {error}",
-  "@syncFailed": {"placeholders": {"error": {"type": "String"}}},
-
+  "@syncFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "phaseNotConnected": "Not connected",
   "phaseConnecting": "Connecting",
   "phaseConnected": "Connected",
   "phaseDisconnected": "Disconnected",
   "actionConnect": "Connect",
   "actionDisconnect": "Disconnect",
-
   "scanFailed": "Scan failed: {error}",
-  "@scanFailed": {"placeholders": {"error": {"type": "String"}}},
+  "@scanFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "scanUnsupportedDevice": "This device does not use one of the three supported protocols",
   "scanConnectedTo": "Connected to {name}",
-  "@scanConnectedTo": {"placeholders": {"name": {"type": "String"}}},
+  "@scanConnectedTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "scanHeartStrapLiveOnly": "The heart rate strap only streams live data and has no history",
-  "scanSyncParsed": "Sync parsed {count} records",
-  "@scanSyncParsed": {"placeholders": {"count": {"type": "int"}}},
+  "scanSyncParsed": "{count, plural, one{Sync parsed {count} record} other{Sync parsed {count} records}}",
+  "@scanSyncParsed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "scanSteps": "1. Turn on Bluetooth on the ring, heart rate strap or blood pressure monitor.\n2. Tap scan below.\n3. Connect from the card, then open details to see history.",
   "scanStop": "Stop scan",
   "scanStart": "Start scan",
@@ -102,7 +142,6 @@
   "scanEmptyTitle": "No devices nearby yet",
   "scanEmptyHint": "After scanning, rings, heart rate straps and blood pressure monitors appear as cards.",
   "scanUnrecognized": "Unrecognised",
-
   "homeGreetingMorning": "Good morning",
   "homeGreetingAfternoon": "Good afternoon",
   "homeGreetingEvening": "Good evening",
@@ -111,15 +150,33 @@
   "homeTodayMetrics": "Today's metrics",
   "homeDemoNoSync": "Demo data stays on screen and is never synced",
   "homeNotRegistered": "Not connected to the server yet: {error}",
-  "@homeNotRegistered": {"placeholders": {"error": {"type": "String"}}},
+  "@homeNotRegistered": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
   "homeConnecting": "Connecting to server",
-  "homeSyncDone": "This sync uploaded {count} records",
-  "@homeSyncDone": {"placeholders": {"count": {"type": "int"}}},
+  "homeSyncDone": "{count, plural, one{This sync uploaded {count} record} other{This sync uploaded {count} records}}",
+  "@homeSyncDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "homeServerConnected": "Connected to server",
   "homeServerDown": "Server unreachable",
   "homeNothingPending": "Nothing waiting to upload",
-  "homePending": "{count} waiting to upload",
-  "@homePending": {"placeholders": {"count": {"type": "int"}}},
+  "homePending": "{count, plural, one{{count} pending upload} other{{count} pending upload}}",
+  "@homePending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "homeSyncing": "Syncing",
   "homeSync": "Sync",
   "homeContact": "Skin contact",
@@ -127,13 +184,27 @@
   "homeHasReading": "Has readings",
   "homeNoReminders": "No reminders today",
   "homeRemindersDone": "{done} / {total} reminders confirmed",
-  "@homeRemindersDone": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "@homeRemindersDone": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "homeAddReminderHint": "You can add medication or water reminders",
   "homeAddReminder": "Add a reminder",
   "homeLastSyncNever": "Last sync: never",
   "homeLastSync": "Last sync: {when}",
-  "@homeLastSync": {"placeholders": {"when": {"type": "String"}}},
-
+  "@homeLastSync": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "reminderAdd": "Add reminder",
   "reminderMedication": "Medication",
   "reminderHydration": "Water",
@@ -152,7 +223,6 @@
   "reminderAckTimely": "Confirmed on time",
   "reminderAckDelayed": "Confirmed late",
   "reminderCensored": "Censored",
-
   "ledgerSaved": "Reference entry saved to the local journal. It counts in server metrics after syncing.",
   "ledgerTitle": "Independent reference ledger",
   "ledgerIntro": "Observers record reference facts here. Without reference rows the RQ2 ratios stay not evaluable and are never written as 0.",
@@ -162,10 +232,15 @@
   "ledgerReminderSeen": "Reminder seen?",
   "ledgerMatchKey": "Reference key match_key",
   "ledgerSave": "Save reference",
-
   "susIncomplete": "Some questions are unanswered, so no total score is calculated.",
   "susSaved": "Saved, score {score}",
-  "@susSaved": {"placeholders": {"score": {"type": "String"}}},
+  "@susSaved": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
   "susUnanswered": "Unanswered",
   "susSubmit": "Save questionnaire",
   "susNext": "Next",
@@ -179,13 +254,11 @@
   "susQ8": "I found the app very cumbersome to use.",
   "susQ9": "I felt very confident using it.",
   "susQ10": "I needed to learn a lot of things before I could get going with it.",
-
   "taskTitle": "Task timer",
   "taskStart": "Start: recognise a reminder",
   "taskUnassisted": "Done unassisted",
   "taskAssisted": "Done with help",
   "taskAbandoned": "Gave up",
-
   "researchTitle": "Research records",
   "researchIntro": "These records feed the thesis reference, task and questionnaire data. Without real entries the server export keeps the ratios \"not evaluable\".",
   "researchLedger": "Reference ledger",
@@ -195,56 +268,133 @@
   "researchTaskHint": "Record done unassisted, with help, or given up",
   "researchExport": "About exports",
   "researchExportHint": "Sign in to the admin console on a computer to download the RQ1 to RQ4 JSON. Demo data on the phone never appears in exports.",
-
   "debugIntro": "Raw bytes sent and received on each characteristic. Release builds also write to logcat with the tag BYLW.",
   "debugCollectorId": "Collector ID",
   "debugDeviceToken": "Device token",
   "debugFaultNetwork": "Simulate network down",
   "debugFaultTimeout": "Simulate timeout after commit",
   "debugFaultClock": "Simulate clock fault",
-
   "exploreTitle": "Event explorer",
   "exploreShareSubject": "Ring events {format}",
-  "@exploreShareSubject": {"placeholders": {"format": {"type": "String"}}},
+  "@exploreShareSubject": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
   "exploreExport": "Export {format}",
-  "@exploreExport": {"placeholders": {"format": {"type": "String"}}},
+  "@exploreExport": {
+    "placeholders": {
+      "format": {
+        "type": "String"
+      }
+    }
+  },
   "exploreEmpty": "No packets recorded yet.",
   "exploreCount": "{count}×",
-  "@exploreCount": {"placeholders": {"count": {"type": "int"}}},
-
+  "@exploreCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "detailDemoBanner": "You are viewing demo data. These numbers are never logged or uploaded.",
   "detailUpdatedAt": "Updated {time}",
-  "@detailUpdatedAt": {"placeholders": {"time": {"type": "String"}}},
+  "@detailUpdatedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "detailRangeLive": "Live",
   "detailRangeWeek": "7 days",
-  "detailStats": "Max {max}  Min {min}  Avg {average}  {count} records",
-  "@detailStats": {"placeholders": {"max": {"type": "String"}, "min": {"type": "String"}, "average": {"type": "String"}, "count": {"type": "int"}}},
+  "detailStats": "Max {max}  Min {min}  Avg {average}  {count, plural, one{{count} record} other{{count} records}}",
+  "@detailStats": {
+    "placeholders": {
+      "max": {
+        "type": "String"
+      },
+      "min": {
+        "type": "String"
+      },
+      "average": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "detailHistory": "History",
   "detailHistoryEmpty": "The journal has no records for this device yet.",
   "detailLoadMore": "Load more",
   "detailPulse": "Pulse {value}",
-  "@detailPulse": {"placeholders": {"value": {"type": "String"}}},
+  "@detailPulse": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "detailTrendEmpty": "Not enough data to draw a trend for this range.",
   "detailDemo": "Demo",
   "detailNoReading": "No readings yet",
   "detailGoConnect": "Connect",
   "detailRecord": "Record details",
   "detailRecordBody": "event_id: {eventId}\nSync: {sync}\nRaw bytes: {raw}",
-  "@detailRecordBody": {"placeholders": {"eventId": {"type": "String"}, "sync": {"type": "String"}, "raw": {"type": "String"}}},
+  "@detailRecordBody": {
+    "placeholders": {
+      "eventId": {
+        "type": "String"
+      },
+      "sync": {
+        "type": "String"
+      },
+      "raw": {
+        "type": "String"
+      }
+    }
+  },
   "detailNoEvent": "demo, no event",
   "detailNone": "none",
   "detailContactUnknown": "Contact unknown",
-
   "ringBattery": "Battery {percent}%",
-  "@ringBattery": {"placeholders": {"percent": {"type": "Object"}}},
+  "@ringBattery": {
+    "placeholders": {
+      "percent": {
+        "type": "Object"
+      }
+    }
+  },
   "ringBatteryCharging": "Battery {percent}%, charging",
-  "@ringBatteryCharging": {"placeholders": {"percent": {"type": "int"}}},
+  "@ringBatteryCharging": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
   "ringTemperature": "Temperature {value}",
-  "@ringTemperature": {"placeholders": {"value": {"type": "String"}}},
+  "@ringTemperature": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "ringGestureConfirmed": "Gesture confirmed",
   "ringWaveDetected": "Wave detected",
   "ringGestureReply": "Gesture reply 0x02/{code}",
-  "@ringGestureReply": {"placeholders": {"code": {"type": "String"}}},
+  "@ringGestureReply": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
   "ringFindAck": "The ring answered the find request",
   "ringCmdSetTime": "Time sync",
   "ringCmdHeartHistory": "Heart rate history",
@@ -266,12 +416,36 @@
   "ringNoticeNewTemp": "New temperature data",
   "ringLiveSteps": "Live steps",
   "ringLiveActivity": "Steps {steps}, distance {meters} m, raw calories {calories} (unit unconfirmed)",
-  "@ringLiveActivity": {"placeholders": {"steps": {"type": "int"}, "meters": {"type": "int"}, "calories": {"type": "int"}}},
+  "@ringLiveActivity": {
+    "placeholders": {
+      "steps": {
+        "type": "int"
+      },
+      "meters": {
+        "type": "int"
+      },
+      "calories": {
+        "type": "int"
+      }
+    }
+  },
   "ringTempGuess": "Estimated temperature",
   "ringTempGuessValue": "Estimated temperature {value} °C",
-  "@ringTempGuessValue": {"placeholders": {"value": {"type": "String"}}},
+  "@ringTempGuessValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "ringUnknownNotice": "Unknown notification {code}",
-  "@ringUnknownNotice": {"placeholders": {"code": {"type": "String"}}},
+  "@ringUnknownNotice": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
   "ringUnsupported": "Not supported",
   "ringSent": "Sent",
   "ringSyncing": "Syncing",
@@ -279,8 +453,14 @@
   "ringGestureOff": "Gestures off (02 06)",
   "ringApplied": "Applied",
   "ringReadDone": "Read",
-  "ringMaxPacket": "Max packet {length} bytes",
-  "@ringMaxPacket": {"placeholders": {"length": {"type": "int"}}},
+  "ringMaxPacket": "{length, plural, one{Max packet {length} byte} other{Max packet {length} bytes}}",
+  "@ringMaxPacket": {
+    "placeholders": {
+      "length": {
+        "type": "int"
+      }
+    }
+  },
   "ringHistorySynced": "History synced",
   "ringAutoMeasure": "Auto measurement",
   "ringCollect": "Collection",
@@ -300,7 +480,13 @@
   "ringTestGesture": "Test gesture",
   "ringGestureDone": "Gesture test finished",
   "ringGestureLeft": "Wave within {seconds} s",
-  "@ringGestureLeft": {"placeholders": {"seconds": {"type": "int"}}},
+  "@ringGestureLeft": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
   "ringEvents": "Ring events",
   "ringHideDeveloper": "Hide developer info",
   "ringShowDeveloper": "Developer info",
@@ -313,37 +499,126 @@
   "ringGestureSent": "Sent 02 04 and 02 05. Wave within 30 seconds.",
   "ringGestureOffSent": "Sent gesture off 02 06.",
   "ringReadMetric": "Read {metric}",
-  "@ringReadMetric": {"placeholders": {"metric": {"type": "String"}}},
+  "@ringReadMetric": {
+    "placeholders": {
+      "metric": {
+        "type": "String"
+      }
+    }
+  },
   "ringNotSynced": "Not synced yet",
   "ringLastSync": "Last sync {when}",
-  "@ringLastSync": {"placeholders": {"when": {"type": "String"}}},
+  "@ringLastSync": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
   "ringSupported": "supported",
   "ringUnknown": "unknown",
   "ringModel": "Model {value}",
-  "@ringModel": {"placeholders": {"value": {"type": "String"}}},
+  "@ringModel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "ringFirmware": "Firmware {value}",
-  "@ringFirmware": {"placeholders": {"value": {"type": "String"}}},
+  "@ringFirmware": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "ringHardware": "Hardware {value}",
-  "@ringHardware": {"placeholders": {"value": {"type": "String"}}},
+  "@ringHardware": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "ringScreen": "Screen {width}×{height}",
-  "@ringScreen": {"placeholders": {"width": {"type": "int"}, "height": {"type": "int"}}},
+  "@ringScreen": {
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
   "ringDeviceInfo": "Device info",
   "ringTempMissing": "This ring returned no temperature",
   "ringTempReading": "Reading temperature",
   "ringTodaySummary": "Steps {steps}    Energy {calories} kcal    {distance}",
-  "@ringTodaySummary": {"placeholders": {"steps": {"type": "String"}, "calories": {"type": "String"}, "distance": {"type": "String"}}},
+  "@ringTodaySummary": {
+    "placeholders": {
+      "steps": {
+        "type": "String"
+      },
+      "calories": {
+        "type": "String"
+      },
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
   "ringTodayHeart": "Today's heart rate",
   "ringNoHeartToday": "No heart rate today yet",
   "ringNoStressToday": "No stress records today yet",
   "ringReadAction": "Read",
   "ringSeriesDefault": "Colmi R series",
   "ringSeriesWithTemp": "Colmi {model} · with temperature",
-  "@ringSeriesWithTemp": {"placeholders": {"model": {"type": "String"}}},
+  "@ringSeriesWithTemp": {
+    "placeholders": {
+      "model": {
+        "type": "String"
+      }
+    }
+  },
   "ringNoSleep": "No sleep records yet",
   "ringSleepLastNight": "Slept {hours} h {minutes} min last night",
-  "@ringSleepLastNight": {"placeholders": {"hours": {"type": "int"}, "minutes": {"type": "int"}}},
+  "@ringSleepLastNight": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
   "distanceMeters": "{value} m",
-  "@distanceMeters": {"placeholders": {"value": {"type": "int"}}},
+  "@distanceMeters": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
   "distanceKm": "{value} km",
-  "@distanceKm": {"placeholders": {"value": {"type": "String"}}}
+  "@distanceKm": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderDueStatus": "{when} · {status}",
+  "@reminderDueStatus": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  }
 }

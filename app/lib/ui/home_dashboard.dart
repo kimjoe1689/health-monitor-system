@@ -452,17 +452,26 @@ class _MetricCard extends StatelessWidget {
                 color: hasValue ? scheme.primary : scheme.outline,
               ),
               const SizedBox(height: 8),
-              Text(
-                measurementLabel(spec.type),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              Tooltip(
+                message: measurementLabel(spec.type),
+                child: Text(
+                  measurementLabel(spec.type),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-              Text(
-                hasValue ? '$value ${spec.unitText(l)}' : '--',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(color: color),
+              Tooltip(
+                message: hasValue ? '$value ${spec.unitText(l)}' : '--',
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(
+                    hasValue ? '$value ${spec.unitText(l)}' : '--',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(color: color),
+                  ),
+                ),
               ),
               MiniChart(
                 values: hasValue ? series : const [],
@@ -583,7 +592,14 @@ class _DeviceRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Tooltip(
+                    message: title,
+                    child: Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                   const SizedBox(height: 4),
                   Wrap(
                     spacing: 8,
@@ -707,10 +723,7 @@ class _ReminderCard extends StatelessWidget {
   }
 }
 
-String _clock(DateTime local) {
-  String two(int value) => value.toString().padLeft(2, '0');
-  return '${two(local.hour)}:${two(local.minute)}';
-}
+String _clock(DateTime local) => formatIntlClock(local);
 
 String _syncLabel(BuildContext context, String? raw) {
   final l = context.l10n;
@@ -726,9 +739,7 @@ String _syncLabel(BuildContext context, String? raw) {
   return l.homeLastSync('$day ${_clock(local)}');
 }
 
-String _num(double value) => value == value.roundToDouble()
-    ? value.toInt().toString()
-    : value.toStringAsFixed(1);
+String _num(double value) => formatIntlNumber(value);
 
 double _asDouble(Object? value) {
   if (value is num) return value.toDouble();

@@ -89,9 +89,5 @@ class _RingExplorePageState extends State<RingExplorePage> {
     );
   }
 
-  String _when(DateTime time) {
-    final wall = time.toLocal();
-    String two(int value) => value.toString().padLeft(2, '0');
-    return '${two(wall.hour)}:${two(wall.minute)}:${two(wall.second)}';
-  }
+  String _when(DateTime time) => formatIntlClock(time.toLocal(), seconds: true);
 }

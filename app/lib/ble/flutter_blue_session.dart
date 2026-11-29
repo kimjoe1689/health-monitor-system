@@ -474,7 +474,9 @@ class FlutterBlueSession implements BleClient {
             notice: RingNotice(
               at: DateTime.now(),
               hex: rx,
-              label: appStrings.ringTemperature(celsius.toStringAsFixed(1)),
+              label: appStrings.ringTemperature(
+                formatIntlNumber(celsius, decimalDigits: 1),
+              ),
             ),
           );
           for (final measurement in parsed.measurements) {

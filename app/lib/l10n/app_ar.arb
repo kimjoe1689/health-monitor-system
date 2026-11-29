@@ -2,13 +2,11 @@
   "@@locale": "ar",
   "appTitle": "bylwapp",
   "languageName": "العربية",
-
   "navHome": "الرئيسية",
   "navDevices": "الأجهزة",
   "navReminders": "التذكيرات",
   "navResearch": "البحث",
   "navMe": "حسابي",
-
   "settingsUrlInvalid": "أدخل عنوان http أو https",
   "settingsSaved": "تم الحفظ",
   "settingsServerReachable": "يمكن الوصول إلى الخادم",
@@ -23,7 +21,6 @@
   "settingsAutoSync": "مزامنة تلقائية",
   "settingsCheck": "اختبار الاتصال",
   "settingsBleDebug": "تصحيح البلوتوث",
-
   "commonSave": "حفظ",
   "commonCancel": "إلغاء",
   "commonConfirm": "تأكيد",
@@ -32,7 +29,6 @@
   "commonNo": "لا",
   "commonToday": "اليوم",
   "commonMinutes": "{minutes} دقيقة",
-
   "errorTimeout": "انتهت مهلة الطلب. حاول مرة أخرى لاحقًا.",
   "errorNetwork": "الشبكة غير متاحة. تحقّق من الاتصال.",
   "errorServerStatus": "أعاد الخادم خطأً ({status}).",
@@ -41,9 +37,7 @@
   "errorUnknownProtocol": "تعذّر التعرّف على بروتوكول هذا الجهاز",
   "errorNotConnected": "لا يوجد جهاز متصل بعد",
   "errorBpNoClock": "جهاز قياس الضغط هذا لا يوفّر 0x2A08 ولا 0x2A2B، لذا لا يمكن ضبط ساعته",
-
   "remindersNeedJournal": "تحتاج التذكيرات إلى السجل المحلي. تتوفر بعد التشغيل العادي.",
-
   "typeBloodPressure": "ضغط الدم",
   "typeHeartRate": "معدل ضربات القلب",
   "typeSteps": "الخطوات",
@@ -55,7 +49,6 @@
   "typeTemperature": "درجة الحرارة",
   "unitSteps": "خطوة",
   "unitMinutes": "دقيقة",
-
   "deviceRing": "الخاتم",
   "deviceHeartStrap": "حزام نبض القلب H303",
   "deviceBpMonitor": "جهاز قياس الضغط YE680B",
@@ -67,24 +60,21 @@
   "guideRing": "شغّل البلوتوث في الخاتم. يعاود الخاتم المتصل سابقًا الاتصال عند فتح التطبيق؛ في المرة الأولى ابحث عن R12 أو R09 أو R05 في صفحة الأجهزة.",
   "guideHeartStrap": "ارتدِ حزام النبض وشغّله، ثم اتصل بـ H303 من صفحة الأجهزة.",
   "guideBpMonitor": "شغّل جهاز قياس الضغط واتصل بـ YE680B من صفحة الأجهزة. تظهر القراءات هنا بعد كل قياس.",
-
   "syncSynced": "تمت المزامنة",
   "syncConflict": "تعارض",
   "syncPending": "بانتظار الرفع",
   "syncFailed": "فشلت المزامنة: {error}",
-
   "phaseNotConnected": "غير متصل",
   "phaseConnecting": "جارٍ الاتصال",
   "phaseConnected": "متصل",
   "phaseDisconnected": "انقطع الاتصال",
   "actionConnect": "اتصال",
   "actionDisconnect": "قطع الاتصال",
-
   "scanFailed": "فشل البحث: {error}",
   "scanUnsupportedDevice": "هذا الجهاز لا يستخدم أيًّا من البروتوكولات الثلاثة المدعومة",
   "scanConnectedTo": "تم الاتصال بـ {name}",
   "scanHeartStrapLiveOnly": "يرسل حزام النبض بيانات مباشرة فقط ولا يحتفظ بسجل",
-  "scanSyncParsed": "عالجت المزامنة {count} سجلًّا",
+  "scanSyncParsed": "{count, plural, zero{لم تعالج المزامنة أي سجل} one{عالجت المزامنة سجلاً واحداً} two{عالجت المزامنة سجلين} few{عالجت المزامنة {count} سجلات} many{عالجت المزامنة {count} سجلاً} other{عالجت المزامنة {count} سجل}}",
   "scanSteps": "1. شغّل البلوتوث في الخاتم أو حزام النبض أو جهاز قياس الضغط.\n2. اضغط على البحث أدناه.\n3. اتصل من البطاقة ثم افتح التفاصيل لعرض السجل.",
   "scanStop": "إيقاف البحث",
   "scanStart": "بدء البحث",
@@ -93,7 +83,6 @@
   "scanEmptyTitle": "لا توجد أجهزة قريبة بعد",
   "scanEmptyHint": "بعد البحث تظهر الخواتم وأحزمة النبض وأجهزة قياس الضغط على شكل بطاقات.",
   "scanUnrecognized": "غير معروف",
-
   "homeGreetingMorning": "صباح الخير",
   "homeGreetingAfternoon": "طاب يومك",
   "homeGreetingEvening": "مساء الخير",
@@ -103,11 +92,11 @@
   "homeDemoNoSync": "البيانات التجريبية تبقى على الشاشة ولا تُزامَن أبدًا",
   "homeNotRegistered": "لم يتم الاتصال بالخادم بعد: {error}",
   "homeConnecting": "جارٍ الاتصال بالخادم",
-  "homeSyncDone": "رفعت هذه المزامنة {count} سجلًّا",
+  "homeSyncDone": "{count, plural, zero{لم ترفع هذه المزامنة أي سجل} one{رفعت هذه المزامنة سجلاً واحداً} two{رفعت هذه المزامنة سجلين} few{رفعت هذه المزامنة {count} سجلات} many{رفعت هذه المزامنة {count} سجلاً} other{رفعت هذه المزامنة {count} سجل}}",
   "homeServerConnected": "متصل بالخادم",
   "homeServerDown": "تعذّر الوصول إلى الخادم",
   "homeNothingPending": "لا شيء بانتظار الرفع",
-  "homePending": "{count} بانتظار الرفع",
+  "homePending": "{count, plural, zero{لا توجد سجلات بانتظار الرفع} one{سجل واحد بانتظار الرفع} two{سجلان بانتظار الرفع} few{{count} سجلات بانتظار الرفع} many{{count} سجلاً بانتظار الرفع} other{{count} سجل بانتظار الرفع}}",
   "homeSyncing": "جارٍ المزامنة",
   "homeSync": "مزامنة",
   "homeContact": "ملامس للجلد",
@@ -119,7 +108,6 @@
   "homeAddReminder": "إضافة تذكير",
   "homeLastSyncNever": "آخر مزامنة: لم تتم بعد",
   "homeLastSync": "آخر مزامنة: {when}",
-
   "reminderAdd": "إضافة تذكير",
   "reminderMedication": "الدواء",
   "reminderHydration": "الماء",
@@ -138,7 +126,6 @@
   "reminderAckTimely": "تأكيد في الوقت",
   "reminderAckDelayed": "تأكيد متأخر",
   "reminderCensored": "مستبعد",
-
   "ledgerSaved": "تم حفظ سجل المرجع في السجل المحلي. يُحتسب في مؤشرات الخادم بعد المزامنة.",
   "ledgerTitle": "دفتر المرجع المستقل",
   "ledgerIntro": "يسجّل المراقبون هنا الحقائق المرجعية. من دون صفوف مرجعية تبقى نسب RQ2 غير قابلة للتقييم ولا تُكتب أبدًا على أنها 0.",
@@ -148,7 +135,6 @@
   "ledgerReminderSeen": "هل شوهد التذكير؟",
   "ledgerMatchKey": "مفتاح المرجع match_key",
   "ledgerSave": "حفظ المرجع",
-
   "susIncomplete": "توجد أسئلة بلا إجابة، لذا لا تُحسب الدرجة الكلية.",
   "susSaved": "تم الحفظ، الدرجة {score}",
   "susUnanswered": "بلا إجابة",
@@ -164,13 +150,11 @@
   "susQ8": "وجدت التطبيق مرهقًا جدًا في الاستخدام.",
   "susQ9": "شعرت بثقة كبيرة أثناء استخدامه.",
   "susQ10": "احتجت إلى تعلّم أشياء كثيرة قبل أن أبدأ باستخدامه.",
-
   "taskTitle": "مؤقّت المهمة",
   "taskStart": "البدء: التعرّف على تذكير",
   "taskUnassisted": "أُنجز دون مساعدة",
   "taskAssisted": "أُنجز بمساعدة",
   "taskAbandoned": "تم التخلي",
-
   "researchTitle": "سجلات البحث",
   "researchIntro": "تُستخدم هذه السجلات في بيانات المرجع والمهام والاستبيانات للأطروحة. من دون إدخالات حقيقية يُبقي تصدير الخادم النسب «غير قابلة للتقييم».",
   "researchLedger": "دفتر المرجع",
@@ -180,25 +164,22 @@
   "researchTaskHint": "سجّل الإنجاز دون مساعدة أو بمساعدة أو التخلي",
   "researchExport": "حول التصدير",
   "researchExportHint": "سجّل الدخول إلى لوحة الإدارة من حاسوب لتنزيل ملفات JSON الخاصة بـ RQ1 إلى RQ4. لا تظهر البيانات التجريبية على الهاتف في التصدير أبدًا.",
-
   "debugIntro": "البايتات الخام المرسلة والمستقبلة على كل خاصية. تكتب إصدارات release أيضًا إلى logcat بالوسم BYLW.",
   "debugCollectorId": "معرّف جهاز الجمع",
   "debugDeviceToken": "رمز الجهاز",
   "debugFaultNetwork": "محاكاة انقطاع الشبكة",
   "debugFaultTimeout": "محاكاة انتهاء المهلة بعد الحفظ",
   "debugFaultClock": "محاكاة خلل في الساعة",
-
   "exploreTitle": "مستكشف الأحداث",
   "exploreShareSubject": "أحداث الخاتم {format}",
   "exploreExport": "تصدير {format}",
   "exploreEmpty": "لم تُسجَّل أي حزم بعد.",
   "exploreCount": "{count} مرة",
-
   "detailDemoBanner": "أنت تشاهد بيانات تجريبية. لا تُسجَّل هذه الأرقام ولا تُرفع أبدًا.",
   "detailUpdatedAt": "تم التحديث {time}",
   "detailRangeLive": "مباشر",
   "detailRangeWeek": "7 أيام",
-  "detailStats": "الأعلى {max}  الأدنى {min}  المتوسط {average}  {count} سجل",
+  "detailStats": "الأعلى {max}  الأدنى {min}  المتوسط {average}  {count, plural, zero{لا توجد سجلات} one{سجل واحد} two{سجلان} few{{count} سجلات} many{{count} سجلاً} other{{count} سجل}}",
   "detailHistory": "السجل",
   "detailHistoryEmpty": "لا يحتوي السجل على بيانات لهذا الجهاز بعد.",
   "detailLoadMore": "تحميل المزيد",
@@ -212,7 +193,6 @@
   "detailNoEvent": "تجريبي، لا يوجد حدث",
   "detailNone": "لا شيء",
   "detailContactUnknown": "التلامس غير معروف",
-
   "ringBattery": "البطارية {percent}%",
   "ringBatteryCharging": "البطارية {percent}%، قيد الشحن",
   "ringTemperature": "درجة الحرارة {value}",
@@ -250,7 +230,7 @@
   "ringGestureOff": "تم إيقاف الإيماءات (02 06)",
   "ringApplied": "تم التطبيق",
   "ringReadDone": "تمت القراءة",
-  "ringMaxPacket": "أقصى حزمة {length} بايت",
+  "ringMaxPacket": "{length, plural, zero{الحد الأقصى للحزمة {length} بايت} one{الحد الأقصى للحزمة بايت واحد} two{الحد الأقصى للحزمة بايتان} few{الحد الأقصى للحزمة {length} بايتات} many{الحد الأقصى للحزمة {length} بايت} other{الحد الأقصى للحزمة {length} بايت}}",
   "ringHistorySynced": "تمت مزامنة السجل",
   "ringAutoMeasure": "القياس التلقائي",
   "ringCollect": "الجمع",
@@ -303,5 +283,6 @@
   "ringNoSleep": "لا توجد سجلات نوم بعد",
   "ringSleepLastNight": "النوم الليلة الماضية {hours} س {minutes} د",
   "distanceMeters": "{value} م",
-  "distanceKm": "{value} كم"
+  "distanceKm": "{value} كم",
+  "reminderDueStatus": "{when} · {status}"
 }

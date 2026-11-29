@@ -197,7 +197,9 @@ String? ringNoticeLabel(List<int> packet) {
           ? null
           : parsed.measurements.single.values['celsius'];
       if (celsius is num) {
-        return appStrings.ringTemperature(celsius.toStringAsFixed(1));
+        return appStrings.ringTemperature(
+          formatIntlNumber(celsius, decimalDigits: 1),
+        );
       }
     }
     return null;
@@ -371,7 +373,7 @@ String describeRingNotification(List<int> packet) {
       final raw = _guessTemperatureRaw(packet);
       if (raw == null) return l.ringTempGuess;
       final celsius = raw / 10 + 20;
-      return l.ringTempGuessValue(celsius.toStringAsFixed(1));
+      return l.ringTempGuessValue(formatIntlNumber(celsius, decimalDigits: 1));
     default:
       return l.ringUnknownNotice('0x73/0x$hex');
   }

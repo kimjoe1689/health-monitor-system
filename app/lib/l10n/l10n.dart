@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
-import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
+import 'package:intl/intl.dart' show DateFormat, NumberFormat;
+import 'package:material_ui/material_ui.dart'
+    show GlobalMaterialLocalizations, TextTheme, Theme;
 
 import 'package:bylwapp/l10n/gen/app_localizations.dart';
 
@@ -81,19 +83,85 @@ extension AppL10nContext on BuildContext {
 }
 
 AppLocalizations _current = lookupAppLocalizations(fallbackLocale);
+Locale _currentLocale = fallbackLocale;
 
 /// Strings for code without a BuildContext (BLE session, ring parser,
 /// device manager). The app updates it whenever the language changes.
 AppLocalizations get appStrings => _current;
 
+Locale get currentAppLocale => _currentLocale;
+
 void useAppStrings(Locale locale) {
+  _currentLocale = locale;
   _current = lookupAppLocalizations(locale);
 }
 
-/// `MaterialApp.builder` that keeps [appStrings] on the active language.
+String _intlLocaleTag(Locale locale) => locale.countryCode == null
+    ? locale.languageCode
+    : '${locale.languageCode}_${locale.countryCode}';
+
+/// Formats a number with `intl` for the active locale (integers without
+/// decimals, or with [decimalDigits]).
+String formatIntlNumber(num value, {int? decimalDigits, Locale? locale}) {
+  final tag = _intlLocaleTag(locale ?? _currentLocale);
+  final effectiveDigits =
+      decimalDigits ?? (value == value.roundToDouble() ? 0 : 1);
+  try {
+    return NumberFormat.decimalPatternDigits(
+      locale: tag,
+      decimalDigits: effectiveDigits,
+    ).format(value);
+  } catch (_) {
+    return NumberFormat.decimalPatternDigits(
+      locale: 'en',
+      decimalDigits: effectiveDigits,
+    ).format(value);
+  }
+}
+
+/// Formats a wall-clock time (`HH:mm` or `HH:mm:ss`) via `intl`.
+String formatIntlClock(DateTime time, {bool seconds = false, Locale? locale}) {
+  final tag = _intlLocaleTag(locale ?? _currentLocale);
+  try {
+    return (seconds ? DateFormat.Hms(tag) : DateFormat.Hm(tag)).format(time);
+  } catch (_) {
+    return (seconds ? DateFormat.Hms() : DateFormat.Hm()).format(time);
+  }
+}
+
+/// `MaterialApp.builder` that keeps [appStrings] on the active language and
+/// adjusts Devanagari (`hi`) line-height so ascenders/matras never clip.
 Widget localizedAppBuilder(BuildContext context, Widget? child) {
-  useAppStrings(Localizations.localeOf(context));
-  return child ?? const SizedBox.shrink();
+  final active = Localizations.localeOf(context);
+  useAppStrings(active);
+  final content = child ?? const SizedBox.shrink();
+  if (active.languageCode == 'hi') {
+    final theme = Theme.of(context);
+    final t = theme.textTheme;
+    return Theme(
+      data: theme.copyWith(
+        textTheme: TextTheme(
+          displayLarge: t.displayLarge?.copyWith(height: 1.7),
+          displayMedium: t.displayMedium?.copyWith(height: 1.7),
+          displaySmall: t.displaySmall?.copyWith(height: 1.7),
+          headlineLarge: t.headlineLarge?.copyWith(height: 1.7),
+          headlineMedium: t.headlineMedium?.copyWith(height: 1.7),
+          headlineSmall: t.headlineSmall?.copyWith(height: 1.7),
+          titleLarge: t.titleLarge?.copyWith(height: 1.7),
+          titleMedium: t.titleMedium?.copyWith(height: 1.7),
+          titleSmall: t.titleSmall?.copyWith(height: 1.7),
+          bodyLarge: t.bodyLarge?.copyWith(height: 1.7),
+          bodyMedium: t.bodyMedium?.copyWith(height: 1.7),
+          bodySmall: t.bodySmall?.copyWith(height: 1.7),
+          labelLarge: t.labelLarge?.copyWith(height: 1.7),
+          labelMedium: t.labelMedium?.copyWith(height: 1.7),
+          labelSmall: t.labelSmall?.copyWith(height: 1.7),
+        ),
+      ),
+      child: content,
+    );
+  }
+  return content;
 }
 
 /// The language chosen in settings. Null follows the system.
