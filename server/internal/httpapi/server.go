@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -20,45 +21,84 @@ import (
 	"github.com/kimjoe1689/health-monitor-system/server/schema"
 )
 
+// Option adjusts New.
+type Option func(*options)
+
+type options struct {
+	logger      *slog.Logger
+	maxInFlight int
+	queueWait   time.Duration
+	draining    func() bool
+}
+
+// WithLogger sets the logger for panics and store failures.
+func WithLogger(logger *slog.Logger) Option {
+	return func(o *options) { o.logger = logger }
+}
+
+// WithMaxInFlight bounds concurrent API requests (default 256).
+func WithMaxInFlight(n int, queueWait time.Duration) Option {
+	return func(o *options) { o.maxInFlight, o.queueWait = n, queueWait }
+}
+
+// WithDraining makes /ready report 503 once draining returns true.
+func WithDraining(draining func() bool) Option {
+	return func(o *options) { o.draining = draining }
+}
+
 // New builds the collector ingest API and caregiver dashboard.
 // Missing credentials are rejected. Device tokens cannot read the dashboard,
 // and caregiver tokens cannot ingest or administer devices.
-func New(st *store.Store, staleAfter time.Duration) http.Handler {
+func New(st *store.Store, staleAfter time.Duration, opts ...Option) http.Handler {
 	if staleAfter <= 0 {
 		staleAfter = 15 * time.Minute
 	}
-	h := &handler{store: st, staleAfter: staleAfter}
+	o := options{logger: slog.Default(), maxInFlight: 256, queueWait: 2 * time.Second, draining: func() bool { return false }}
+	for _, opt := range opts {
+		opt(&o)
+	}
+	h := &handler{store: st, staleAfter: staleAfter, logger: o.logger, draining: o.draining}
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
-	r.Use(middleware.Recoverer)
-	r.Use(middleware.Timeout(30 * time.Second))
+	r.Use(recoverer(o.logger))
 	r.Use(cors)
+	r.Use(limitBody)
 	r.Get("/health", h.health)
-	r.Get("/", web.Handler())
-	r.Post("/api/v1/auth/login", h.login)
-	r.Post("/api/v1/devices/register", h.registerDevice)
-	r.Post("/api/v1/devices/{device_id}/events", h.ingest)
-	r.Get("/api/v1/devices/{device_id}/events/{event_id}", h.readBack)
+	r.Get("/ready", h.ready)
 
 	r.Group(func(r chi.Router) {
-		r.Use(h.requireUser)
-		r.Get("/api/v1/dashboard/events", h.events)
-		r.Get("/api/v1/dashboard/devices", h.devices)
-		r.Get("/api/v1/dashboard/conflicts", h.conflicts)
-		r.Get("/api/v1/dashboard/series", h.series)
-		r.Get("/api/v1/exports/events.json", h.exportJSON)
-		r.Get("/api/v1/exports/events.csv", h.exportCSV)
-		r.Get("/api/v1/exports/reconciliation.json", h.exportReconciliation)
-		r.Get("/api/v1/exports/rq1.json", h.exportRQ1)
-		r.Get("/api/v1/exports/rq2.json", h.exportRQ2)
-		r.Get("/api/v1/exports/rq3.json", h.exportRQ3)
-		r.Get("/api/v1/exports/rq4.json", h.exportRQ4)
-		r.Get("/api/v1/ground-truth", h.listGroundTruth)
-		r.Post("/api/v1/ground-truth", h.addGroundTruth)
-		r.Post("/api/v1/ground-truth/import", h.importGroundTruth)
-		r.With(h.requireAdmin).Post("/api/v1/admin/users", h.createUser)
-		r.With(h.requireAdmin).Post("/api/v1/admin/devices", h.createDevice)
-		r.With(h.requireAdmin).Post("/api/v1/admin/devices/{device_id}/tokens", h.createToken)
+		r.Use(limitInFlight(o.maxInFlight, o.queueWait))
+		r.Use(middleware.Timeout(30 * time.Second))
+		r.Get("/", web.Handler())
+		r.Head("/", web.Handler())
+		r.Post("/api/v1/auth/login", h.login)
+		r.Get("/api/v1/devices/me", h.me)
+		r.Post("/api/v1/devices/register", h.registerDevice)
+		r.Post("/api/v1/devices/pair", h.pair)
+		r.Post("/api/v1/devices/{device_id}/events", h.ingest)
+		r.Get("/api/v1/devices/{device_id}/events/{event_id}", h.readBack)
+
+		r.Group(func(r chi.Router) {
+			r.Use(h.requireUser)
+			r.Get("/api/v1/dashboard/events", h.events)
+			r.Get("/api/v1/dashboard/devices", h.devices)
+			r.Get("/api/v1/dashboard/conflicts", h.conflicts)
+			r.Get("/api/v1/dashboard/series", h.series)
+			r.Get("/api/v1/exports/events.json", h.exportJSON)
+			r.Get("/api/v1/exports/events.csv", h.exportCSV)
+			r.Get("/api/v1/exports/reconciliation.json", h.exportReconciliation)
+			r.Get("/api/v1/exports/rq1.json", h.exportRQ1)
+			r.Get("/api/v1/exports/rq2.json", h.exportRQ2)
+			r.Get("/api/v1/exports/rq3.json", h.exportRQ3)
+			r.Get("/api/v1/exports/rq4.json", h.exportRQ4)
+			r.Get("/api/v1/ground-truth", h.listGroundTruth)
+			r.Post("/api/v1/ground-truth", h.addGroundTruth)
+			r.Post("/api/v1/ground-truth/import", h.importGroundTruth)
+			r.With(h.requireAdmin).Post("/api/v1/admin/users", h.createUser)
+			r.With(h.requireAdmin).Post("/api/v1/admin/devices", h.createDevice)
+			r.With(h.requireAdmin).Post("/api/v1/admin/devices/{device_id}/tokens", h.createToken)
+			r.With(h.requireAdmin).Post("/api/v1/admin/devices/{device_id}/pairing-codes", h.createPairingCode)
+		})
 	})
 	return r
 }
@@ -66,6 +106,23 @@ func New(st *store.Store, staleAfter time.Duration) http.Handler {
 type handler struct {
 	store      *store.Store
 	staleAfter time.Duration
+	logger     *slog.Logger
+	draining   func() bool
+}
+
+// storeError maps persistence failures. A database that stays locked is a
+// retryable 503; anything else is logged and answered with msg.
+func (h *handler) storeError(w http.ResponseWriter, r *http.Request, err error, msg string) {
+	if errors.Is(err, context.Canceled) && r.Context().Err() != nil {
+		return
+	}
+	if errors.Is(err, store.ErrBusy) {
+		w.Header().Set("Retry-After", "1")
+		writeError(w, http.StatusServiceUnavailable, "server busy")
+		return
+	}
+	h.logger.Error(msg, "err", err, "path", r.URL.Path, "request_id", middleware.GetReqID(r.Context()))
+	writeError(w, http.StatusInternalServerError, msg)
 }
 
 type principal struct {
@@ -100,19 +157,80 @@ func (h *handler) registerDevice(w http.ResponseWriter, r *http.Request) {
 	if len(name) > 80 {
 		name = name[:80]
 	}
-	if err := h.store.UpsertDevice(r.Context(), id, name); err != nil {
-		writeError(w, http.StatusInternalServerError, "register failed")
-		return
-	}
-	token, err := h.store.IssueDeviceToken(r.Context(), id)
+	token, err := h.store.RegisterDevice(r.Context(), id, name)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "register failed")
+		h.storeError(w, r, err, "register failed")
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]string{
 		"token":     token,
 		"device_id": id,
-		"note":      "Store this token on the collector. It is not shown again.",
+		"note":      tokenNote,
+	})
+}
+
+const tokenNote = "Store this token on the collector. It is not shown again."
+
+func (h *handler) me(w http.ResponseWriter, r *http.Request) {
+	deviceID, ok := h.devicePrincipal(w, r)
+	if !ok {
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"device_id": deviceID})
+}
+
+func (h *handler) pair(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Code string `json:"code"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	code := strings.TrimSpace(body.Code)
+	if !sixDigits(code) {
+		writeError(w, http.StatusBadRequest, "pairing code rejected")
+		return
+	}
+	token, deviceID, err := h.store.RedeemPairingCode(r.Context(), code)
+	if errors.Is(err, store.ErrPairingRejected) {
+		writeError(w, http.StatusBadRequest, "pairing code rejected")
+		return
+	}
+	if err != nil {
+		h.storeError(w, r, err, "pairing failed")
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]string{"token": token, "device_id": deviceID, "note": tokenNote})
+}
+
+func sixDigits(code string) bool {
+	if len(code) != 6 {
+		return false
+	}
+	for _, c := range code {
+		if c < '0' || c > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func (h *handler) createPairingCode(w http.ResponseWriter, r *http.Request) {
+	deviceID := chi.URLParam(r, "device_id")
+	issued, err := h.store.IssuePairingCode(r.Context(), deviceID)
+	if errors.Is(err, store.ErrNotFound) {
+		writeError(w, http.StatusNotFound, "device not found")
+		return
+	}
+	if err != nil {
+		h.storeError(w, r, err, "pairing code failed")
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{
+		"code":        issued.Code,
+		"device_id":   deviceID,
+		"expires_at":  issued.ExpiresAt,
+		"ttl_seconds": int(store.PairingTTL / time.Second),
 	})
 }
 
@@ -146,6 +264,22 @@ func (h *handler) health(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "time": time.Now().UTC().Format(time.RFC3339)})
 }
 
+// ready is for load balancers: it fails while draining for shutdown and
+// until the database answers with a migrated schema.
+func (h *handler) ready(w http.ResponseWriter, r *http.Request) {
+	if h.draining() {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "draining"})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+	defer cancel()
+	if err := h.store.Ready(ctx); err != nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"status": "not_ready"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ready"})
+}
+
 func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Username string `json:"username"`
@@ -155,8 +289,12 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	token, user, err := h.store.Login(r.Context(), strings.TrimSpace(body.Username), body.Password, 12*time.Hour)
-	if err != nil {
+	if errors.Is(err, store.ErrNotFound) {
 		writeError(w, http.StatusUnauthorized, "invalid credentials")
+		return
+	}
+	if err != nil {
+		h.storeError(w, r, err, "login failed")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"token": token, "role": user.Role, "username": user.Username})
@@ -168,7 +306,10 @@ func (h *handler) ingest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if chi.URLParam(r, "device_id") != deviceID {
-		writeError(w, http.StatusForbidden, "device token does not match the path")
+		writeJSON(w, http.StatusForbidden, map[string]string{
+			"error":     "device token does not match the path",
+			"device_id": deviceID,
+		})
 		return
 	}
 	var body struct {
@@ -198,7 +339,7 @@ func (h *handler) ingest(w http.ResponseWriter, r *http.Request) {
 	}
 	outcome, err := h.store.Ingest(r.Context(), event, hash, string(canonical))
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "ingest failed")
+		h.storeError(w, r, err, "ingest failed")
 		return
 	}
 	status := http.StatusCreated
@@ -239,7 +380,7 @@ func (h *handler) readBack(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "read failed")
+		h.storeError(w, r, err, "read failed")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -253,7 +394,7 @@ func (h *handler) readBack(w http.ResponseWriter, r *http.Request) {
 func (h *handler) events(w http.ResponseWriter, r *http.Request) {
 	items, err := h.store.ListEvents(r.Context(), 100)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "list failed")
+		h.storeError(w, r, err, "list failed")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -265,7 +406,7 @@ func (h *handler) events(w http.ResponseWriter, r *http.Request) {
 func (h *handler) devices(w http.ResponseWriter, r *http.Request) {
 	items, err := h.store.DeviceStatuses(r.Context(), h.staleAfter)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "status failed")
+		h.storeError(w, r, err, "status failed")
 		return
 	}
 	writeJSON(w, http.StatusOK, items)
@@ -274,7 +415,7 @@ func (h *handler) devices(w http.ResponseWriter, r *http.Request) {
 func (h *handler) conflicts(w http.ResponseWriter, r *http.Request) {
 	items, err := h.store.Conflicts(r.Context(), 100)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "conflicts failed")
+		h.storeError(w, r, err, "conflicts failed")
 		return
 	}
 	writeJSON(w, http.StatusOK, items)
@@ -288,7 +429,7 @@ func (h *handler) series(w http.ResponseWriter, r *http.Request) {
 	}
 	points, err := h.store.Series(r.Context(), r.URL.Query().Get("device_id"), kind, 100)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "series failed")
+		h.storeError(w, r, err, "series failed")
 		return
 	}
 	writeJSON(w, http.StatusOK, points)
@@ -297,7 +438,7 @@ func (h *handler) series(w http.ResponseWriter, r *http.Request) {
 func (h *handler) exportJSON(w http.ResponseWriter, r *http.Request) {
 	items, err := h.store.ListAllEvents(r.Context())
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "export failed")
+		h.storeError(w, r, err, "export failed")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -311,7 +452,7 @@ func (h *handler) exportJSON(w http.ResponseWriter, r *http.Request) {
 func (h *handler) exportCSV(w http.ResponseWriter, r *http.Request) {
 	items, err := h.store.ListAllEvents(r.Context())
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "export failed")
+		h.storeError(w, r, err, "export failed")
 		return
 	}
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
@@ -337,12 +478,12 @@ func (h *handler) exportCSV(w http.ResponseWriter, r *http.Request) {
 func (h *handler) exportReconciliation(w http.ResponseWriter, r *http.Request) {
 	stored, duplicates, conflicts, err := h.store.Counts(r.Context())
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "reconciliation failed")
+		h.storeError(w, r, err, "reconciliation failed")
 		return
 	}
 	rows, err := h.store.Conflicts(r.Context(), 500)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "reconciliation failed")
+		h.storeError(w, r, err, "reconciliation failed")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -371,7 +512,7 @@ func (h *handler) reports(r *http.Request) (metrics.RQ1, metrics.RQ2, metrics.RQ
 func (h *handler) exportRQ1(w http.ResponseWriter, r *http.Request) {
 	rq1, _, _, _, err := h.reports(r)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "rq1 failed")
+		h.storeError(w, r, err, "rq1 failed")
 		return
 	}
 	writeJSON(w, http.StatusOK, rq1)
@@ -380,7 +521,7 @@ func (h *handler) exportRQ1(w http.ResponseWriter, r *http.Request) {
 func (h *handler) exportRQ2(w http.ResponseWriter, r *http.Request) {
 	_, rq2, _, _, err := h.reports(r)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "rq2 failed")
+		h.storeError(w, r, err, "rq2 failed")
 		return
 	}
 	writeJSON(w, http.StatusOK, rq2)
@@ -389,7 +530,7 @@ func (h *handler) exportRQ2(w http.ResponseWriter, r *http.Request) {
 func (h *handler) exportRQ3(w http.ResponseWriter, r *http.Request) {
 	_, _, rq3, _, err := h.reports(r)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "rq3 failed")
+		h.storeError(w, r, err, "rq3 failed")
 		return
 	}
 	writeJSON(w, http.StatusOK, rq3)
@@ -398,7 +539,7 @@ func (h *handler) exportRQ3(w http.ResponseWriter, r *http.Request) {
 func (h *handler) exportRQ4(w http.ResponseWriter, r *http.Request) {
 	_, _, _, rq4, err := h.reports(r)
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "rq4 failed")
+		h.storeError(w, r, err, "rq4 failed")
 		return
 	}
 	writeJSON(w, http.StatusOK, rq4)
@@ -407,7 +548,7 @@ func (h *handler) exportRQ4(w http.ResponseWriter, r *http.Request) {
 func (h *handler) listGroundTruth(w http.ResponseWriter, r *http.Request) {
 	rows, err := h.store.ListGroundTruth(r.Context())
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "ledger failed")
+		h.storeError(w, r, err, "ledger failed")
 		return
 	}
 	writeJSON(w, http.StatusOK, rows)
@@ -439,7 +580,7 @@ func (h *handler) importGroundTruth(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid CSV")
 		return
 	}
-	saved := 0
+	batch := []store.GroundTruth{}
 	for i, row := range rows {
 		if i == 0 && len(row) > 0 && row[0] == "device_id" {
 			continue
@@ -456,16 +597,20 @@ func (h *handler) importGroundTruth(w http.ResponseWriter, r *http.Request) {
 		if len(row) > 6 {
 			notes = row[6]
 		}
-		if err := h.store.AddGroundTruth(r.Context(), store.GroundTruth{
+		batch = append(batch, store.GroundTruth{
 			DeviceID: row[0], MatchKey: row[1], ReferenceType: row[2], ReferenceValue: row[3],
 			ObservedAt: observed, Observer: row[5], Notes: notes,
-		}); err != nil {
-			writeError(w, http.StatusBadRequest, "could not import a row")
+		})
+	}
+	if err := h.store.AddGroundTruthRows(r.Context(), batch); err != nil {
+		if errors.Is(err, store.ErrBusy) {
+			h.storeError(w, r, err, "could not import a row")
 			return
 		}
-		saved++
+		writeError(w, http.StatusBadRequest, "could not import a row")
+		return
 	}
-	writeJSON(w, http.StatusCreated, map[string]int{"imported": saved})
+	writeJSON(w, http.StatusCreated, map[string]int{"imported": len(batch)})
 }
 
 func (h *handler) createUser(w http.ResponseWriter, r *http.Request) {
@@ -510,12 +655,12 @@ func (h *handler) createToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		writeError(w, http.StatusInternalServerError, "token failed")
+		h.storeError(w, r, err, "token failed")
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]string{
 		"token": token,
-		"note":  "Store this token on the collector. It is not shown again.",
+		"note":  tokenNote,
 	})
 }
 
