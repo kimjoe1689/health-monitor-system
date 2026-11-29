@@ -29,6 +29,10 @@ jobs:
         working-directory: app
         run: flutter pub get
 
+      - name: Generate localizations
+        working-directory: app
+        run: flutter gen-l10n
+
       - name: Build release APKs per ABI
         working-directory: app
         run: flutter build apk --release --split-per-abi

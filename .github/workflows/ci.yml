@@ -18,7 +18,10 @@ jobs:
         with:
           go-version: "1.27.4"
           cache-dependency-path: server/go.sum
+      - run: CGO_ENABLED=0 go vet ./...
       - run: CGO_ENABLED=0 go test ./...
+      # The race detector needs cgo; ubuntu-latest ships gcc.
+      - run: CGO_ENABLED=1 go test -race ./...
       - run: CGO_ENABLED=0 go build -o /tmp/bylw-server ./cmd/server
       - run: cd ../tools/device-sim && CGO_ENABLED=0 go build -o /tmp/device-sim .
 
@@ -37,6 +40,8 @@ jobs:
       - name: Install SQLite for sqflite_common_ffi
         run: sudo apt-get update && sudo apt-get install -y libsqlite3-0
       - run: flutter pub get
+      # lib/l10n/gen is not committed.
+      - run: flutter gen-l10n
       - run: flutter analyze
       - run: flutter test
 

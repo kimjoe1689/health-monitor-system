@@ -108,62 +108,65 @@ npm test
 ```bash
 cd app
 flutter pub get
+flutter gen-l10n   # lib/l10n/gen 不入库，由 ARB 生成
 flutter analyze
 flutter test
 flutter run
 ```
 
-- 首页列出本机测量，底部按钮把未上传的记录 `POST` 到 `/api/sync`。
+- 首页的“同步”按钮和自动同步都走 `SyncWorker`：把本机日志里待上传的事件逐条 `POST /api/v1/devices/{id}/events`。超时这类结果不明的情况先按 `event_id` 读回再决定是否重发；503、429 和断网按指数退避加抖动重试（尊重 `Retry-After`），4xx 拒绝不重试。旧的 `/api/sync` 上传已经下线。
+- 本机 SQLite（日志、测量、戒指报文）开 WAL 和 `busy_timeout`，蓝牙回调、同步和界面读取可以同时进行。
 - 设置页保存服务器根地址，默认 `https://bylw-api.zzjteacher.com`。设置里仍可改成电脑上 Go 后台的局域网地址，例如 `http://192.168.1.20:8080`。`http` 和 `https` 都可以。
 - 扫描页连接设备。血压计可以对时，戒指可以拉历史。R09/R05 同步前会先写体温记录开关。
+- 设置页可切换界面语言，立即生效并记住选择；“跟随系统”按系统语言列表挑第一个支持的语言，找不到时用英语。
+
+## 多语言
+
+应用和管理页都支持 13 种语言：简体中文、繁體中文、English、Español、Français、Deutsch、日本語、한국어、Português、Русский、العربية（从右到左排版）、हिन्दी、Filipino。
+
+- 应用：`app/lib/l10n/app_*.arb`，`app_en.arb` 是模板（含占位符说明）。新增文案先加到模板，再补齐其他 12 个文件；`test/l10n_test.dart` 会检查键集合一致、值非空、占位符一致。上传和存储的数据（设备型号、测量类型、事件字段）不随语言变化。
+- 管理页：`server/internal/web/locales/*.json` 内联进同一份 `index.html`。按 `Accept-Language` 选语言，页面菜单的选择存在 `localStorage`（`bylw_lang`）。Workers 的 `worker/src/admin-page.ts` 由 `npm run build:admin` 从 Go 的页面生成，Go 测试会在两份不一致时失败。
 
 `flutter_blue_plus` 2.x 把个人、非营利和教育用途标成 `License.nonprofit`。如果这个应用以后商用，需要改成 `License.commercial` 并取得对方的商业授权。
 
 ## HTTP API
 
+Go 和 Workers 两端路径、状态码和 JSON 字段一致。早期的 `/api/devices`、`/api/measurements`、`/api/sync` 已被事件日志 API 取代，两端都没有这些路由。
+
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
-| `GET` | `/health` | 健康检查，顺带 ping 数据库 |
-| `GET` | `/`、`/admin` | 管理页 |
-| `GET` `POST` | `/api/devices` | 设备列表、创建设备 |
-| `GET` `PUT` `DELETE` | `/api/devices/{id}` | 查询、改名称/种类/型号、删除（级联删除测量） |
-| `GET` `POST` | `/api/measurements` | 列表和单条创建。列表支持 `device_id`、`type`、`from`、`to`、`limit` |
-| `GET` `PUT` `DELETE` | `/api/measurements/{id}` | 查询、整条替换、删除 |
-| `POST` | `/api/sync` | 客户端上传。按蓝牙地址写入或更新设备，相同设备、类型和时间的记录会跳过 |
+| `GET` | `/health` | 存活检查，顺带 ping 数据库；失败是 503 `degraded` |
+| `GET` | `/ready` | 就绪检查，给负载均衡用。数据库可用且迁移完成才是 200；停机排空期间是 503 `draining` |
+| `GET` | `/` | 管理页（13 种语言） |
+| `POST` | `/api/v1/auth/login` | 管理员 / 护理者登录 |
+| `POST` | `/api/v1/devices/pair` | 用 6 位配对码换设备令牌 |
+| `POST` | `/api/v1/devices/register` | 采集端自助登记 |
+| `GET` | `/api/v1/devices/me` | 当前设备令牌对应的设备 |
+| `POST` | `/api/v1/devices/{id}/events` | 上传一条事件（设备令牌）。相同 `event_id` + `payload_hash` 是 duplicate；同 id 不同哈希是 conflict，保留第一份 |
+| `GET` | `/api/v1/devices/{id}/events/{event_id}` | 读回，用于超时后的对账 |
+| `GET` | `/api/v1/dashboard/events` `devices` `conflicts` `series` | 护理者或管理员 |
+| `GET` | `/api/v1/exports/rq1.json` … `rq4.json`，`events.json` `events.csv` `reconciliation.json` | 分母为 0 时 `not_evaluable` |
+| `GET` `POST` | `/api/v1/ground-truth`，`POST /api/v1/ground-truth/import` | 对照账 |
+| `POST` | `/api/v1/admin/users` `devices` `devices/{id}/tokens` `devices/{id}/pairing-codes` | 仅管理员 |
 
-`/api/sync` 的请求体：
+事件里的 `sensor_kind` 是 `blood_pressure`、`heart_rate` 或 `ring`；`measurement_type` 可以是 `blood_pressure`、`heart_rate`、`steps`、`spo2`、`sleep`、`sleep_session`、`stress`、`hrv`、`temperature`。`values` 必须是 JSON 对象，字段随类型变化，例如心率的 `bpm` 和 `rr_intervals_ms`，睡眠的 `stage` 和 `duration_min`，体温的 `celsius`。
 
-```json
-{
-  "device": {
-    "name": "YE680B",
-    "kind": "blood_pressure",
-    "address": "AA:BB:CC:DD:EE:01",
-    "model": "Yuwell YE680B"
-  },
-  "measurements": [
-    {
-      "type": "blood_pressure",
-      "unit": "mmHg",
-      "recorded_at": "2026-11-27T08:15:09Z",
-      "values": {"systolic": 120, "diastolic": 80, "pulse": 72}
-    }
-  ]
-}
-```
+### 并发与可用性
 
-`kind` 只能是 `blood_pressure`、`heart_rate`、`ring`。
-
-`type` 可以是 `blood_pressure`、`heart_rate`、`steps`、`spo2`、`sleep`、`sleep_session`、`stress`、`hrv`、`temperature`。`values` 必须是 JSON 对象，字段随类型变化，例如心率的 `bpm` 和 `rr_intervals_ms`，睡眠的 `stage` 和 `duration_min`，体温的 `celsius`。
+- 写入幂等：同一事件并发提交只落库一次，其余返回 duplicate。数据库忙或繁忙排队超时返回 503 `server busy` 并带 `Retry-After`，客户端据此退避重试。
+- Go：SQLite 开 WAL，单写连接（`BEGIN IMMEDIATE` + busy 重试）加只读连接池；读写超时、请求头和 1 MiB 请求体上限、panic 恢复、并发上限 `BYLW_MAX_INFLIGHT`（默认 256）。收到 SIGINT/SIGTERM 后 `/ready` 先变 503，再排空进行中的请求，最后做 WAL checkpoint 并关闭数据库。
+- Workers：登记、配对、上传和对照账导入都是单个 D1 batch，不会写一半。
 
 ## 测试
 
 ```bash
-make server-test
-make app-test
+make server-test   # go vet + go test
+make server-race   # go test -race，需要 cgo 和 gcc
+make app-test      # 先 flutter gen-l10n
+make worker-test
 ```
 
-服务端测试覆盖配置优先级、迁移可重复执行、健康检查、同步去重和管理页。客户端测试用样例字节覆盖：
+服务端测试覆盖配置优先级、迁移可重复执行、健康检查和就绪检查、并发上传的幂等、配对码竞争、繁忙重试、优雅停机、管理页以及多语言文案完整性。客户端测试除了同步的退避、读回对账和并发写入，还用样例字节覆盖：
 
 - 血压 SFLOAT（含 NaN、无穷和一位小数）以及 `0x2A35` 标志位
 - 心率 `0x2A37` 的 uint8/uint16、佩戴状态、能耗和 RR
