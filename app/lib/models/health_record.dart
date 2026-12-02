@@ -82,6 +82,8 @@ String measurementLabel(String type) {
     'stress' => l.typeStress,
     'hrv' => l.typeHrv,
     'temperature' => l.typeTemperature,
+    'raw_event' => l.typeRawEvent,
+    'gesture' => l.typeGesture,
     _ => type,
   };
 }
@@ -95,6 +97,7 @@ String summarize(HealthMeasurement measurement) {
   }
 
   final values = measurement.values;
+  final l = appStrings;
   switch (measurement.type) {
     case 'blood_pressure':
       return '${number(values['systolic'])}/${number(values['diastolic'])} ${measurement.unit}';
@@ -112,6 +115,19 @@ String summarize(HealthMeasurement measurement) {
       return '${number(values['hrv_ms'])} ${measurement.unit}';
     case 'temperature':
       return '${number(values['celsius'])} ${measurement.unit}';
+    case 'gesture':
+      final hex = values['hex'];
+      if (hex is String && hex.isNotEmpty) return l.summaryGesture(hex);
+      return l.typeGesture;
+    case 'raw_event':
+      final label = values['label'];
+      final hex = values['hex'];
+      final hasLabel = label is String && label.isNotEmpty;
+      final hasHex = hex is String && hex.isNotEmpty;
+      if (hasLabel && hasHex) return l.summaryRawEvent(label, hex);
+      if (hasLabel) return l.summaryRawLabel(label);
+      if (hasHex) return l.summaryRawHex(hex);
+      return l.typeRawEvent;
     default:
       return '${measurement.type} ${measurement.unit}';
   }

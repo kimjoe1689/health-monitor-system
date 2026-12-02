@@ -78,6 +78,43 @@
   "typeStress": "Stress",
   "typeHrv": "HRV",
   "typeTemperature": "Temperature",
+  "typeRawEvent": "Ring packet",
+  "typeGesture": "Gesture",
+  "summaryGesture": "Gesture · \u2066{hex}\u2069",
+  "@summaryGesture": {
+    "placeholders": {
+      "hex": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryRawEvent": "{label} · \u2066{hex}\u2069",
+  "@summaryRawEvent": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "hex": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryRawLabel": "{label}",
+  "@summaryRawLabel": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryRawHex": "\u2066{hex}\u2069",
+  "@summaryRawHex": {
+    "placeholders": {
+      "hex": {
+        "type": "String"
+      }
+    }
+  },
   "unitSteps": "steps",
   "unitMinutes": "min",
   "deviceRing": "Ring",

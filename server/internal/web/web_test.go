@@ -305,6 +305,22 @@ func TestI18nLayoutAndTypographyGuidelines(t *testing.T) {
 			t.Errorf("fr %q has regular space before punctuation instead of \\u00A0: %q", key, val)
 		}
 	}
+	for _, want := range []string{
+		`type === "gesture"`,
+		`type === "raw_event"`,
+		`value.gesture`,
+		`value.raw_event`,
+	} {
+		if !strings.Contains(html, want) {
+			t.Errorf("index.html does not format ring events via %q", want)
+		}
+	}
+	for _, key := range []string{"type.raw_event", "type.gesture", "value.gesture", "value.raw_event", "value.raw_label", "value.raw_hex"} {
+		if _, ok := dicts["en"][key]; !ok {
+			t.Errorf("en.json missing %q", key)
+		}
+	}
+
 	// Plural rules for ru and ar must include their CLDR categories.
 	for _, key := range []string{"chart.points", "pager.label"} {
 		for _, cat := range []string{"one{", "few{", "many{", "other{"} {
