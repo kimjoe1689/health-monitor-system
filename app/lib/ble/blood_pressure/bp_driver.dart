@@ -54,6 +54,8 @@ class BloodPressureDriver implements HealthDeviceDriver {
 
   /// Bytes for Date Time (0x2A08) and Current Time (0x2A2B).
   /// TODO(hardware): confirm which characteristic the YE680B actually exposes.
+  /// A failed write is non-fatal: the parser then uses the phone's receive
+  /// time and keeps the raw device clock in values.
   List<TimeSyncWrite> timeSync(DateTime time) {
     return [
       TimeSyncWrite(

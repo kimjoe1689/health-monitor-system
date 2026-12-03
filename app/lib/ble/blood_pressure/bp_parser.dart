@@ -2,6 +2,16 @@ import 'package:bylwapp/ble/blood_pressure/sfloat.dart';
 import 'package:bylwapp/ble/bytes.dart';
 import 'package:bylwapp/models/health_record.dart';
 
+/// YE680B has been seen stamping measurements months behind the phone.
+/// A few days of drift can still be the real measurement time.
+const bloodPressureClockSkew = Duration(days: 3);
+
+/// BLE Date Time is a wall clock with no zone. [device] is plausible when it
+/// sits within [bloodPressureClockSkew] of the phone's receive time.
+bool bloodPressureClockPlausible(DateTime device, DateTime receive) {
+  return device.difference(receive).abs() <= bloodPressureClockSkew;
+}
+
 class BloodPressureReading {
   const BloodPressureReading({
     required this.systolic,
@@ -9,6 +19,7 @@ class BloodPressureReading {
     required this.meanArterial,
     required this.unit,
     this.timestamp,
+    this.deviceTime,
     this.pulse,
     this.userId,
     this.status,
@@ -18,16 +29,28 @@ class BloodPressureReading {
   final double diastolic;
   final double meanArterial;
   final String unit;
+
+  /// Local wall clock from the packet, when the calendar fields are valid.
   final DateTime? timestamp;
+
+  /// Raw Date Time fields from the packet, kept even when [timestamp] is not
+  /// used as [HealthMeasurement.recordedAt].
+  final String? deviceTime;
   final double? pulse;
   final int? userId;
   final int? status;
 
-  HealthMeasurement toMeasurement(DateTime fallbackTime) {
+  /// [receiveTime] is when the phone got the packet (`DateTime.now()`).
+  /// An implausible cuff clock is kept only in `values['device_time']`.
+  HealthMeasurement toMeasurement(DateTime receiveTime) {
+    final device = timestamp;
+    final useDevice =
+        device != null && bloodPressureClockPlausible(device, receiveTime);
+    final recorded = useDevice ? device : receiveTime;
     return HealthMeasurement(
       type: 'blood_pressure',
       unit: unit,
-      recordedAt: (timestamp ?? fallbackTime).toUtc(),
+      recordedAt: recorded.toUtc(),
       values: {
         'systolic': systolic,
         'diastolic': diastolic,
@@ -35,7 +58,8 @@ class BloodPressureReading {
         if (pulse != null) 'pulse': pulse,
         if (userId != null) 'user_id': userId,
         if (status != null) 'status': status,
-        'timestamp_from_device': timestamp != null,
+        'timestamp_from_device': useDevice,
+        if (deviceTime != null) 'device_time': deviceTime,
       },
     );
   }
@@ -50,8 +74,11 @@ BloodPressureReading parseBloodPressure(List<int> data) {
   final diastolic = _required(reader.sfloat(), 'diastolic');
   final mean = _required(reader.sfloat(), 'mean_arterial');
   DateTime? timestamp;
+  String? deviceTime;
   if ((flags & 0x02) != 0) {
-    timestamp = reader.dateTime();
+    final stamp = reader.dateTime();
+    timestamp = stamp.timestamp;
+    deviceTime = stamp.deviceTime;
   }
   double? pulse;
   if ((flags & 0x04) != 0) {
@@ -71,6 +98,7 @@ BloodPressureReading parseBloodPressure(List<int> data) {
     meanArterial: mean,
     unit: unit,
     timestamp: timestamp,
+    deviceTime: deviceTime,
     pulse: pulse,
     userId: userId,
     status: status,
@@ -78,8 +106,11 @@ BloodPressureReading parseBloodPressure(List<int> data) {
 }
 
 /// Date Time characteristic (0x2A08), little-endian year.
+///
+/// The cuff stores a local wall clock. Callers may pass a UTC [DateTime];
+/// the bytes are the phone's local fields, not [DateTime.toUtc].
 List<int> encodeDateTime(DateTime time) {
-  final wall = time.toUtc();
+  final wall = time.toLocal();
   final year = wall.year;
   return [
     year & 0xff,
@@ -94,8 +125,22 @@ List<int> encodeDateTime(DateTime time) {
 
 /// Current Time characteristic (0x2A2B). Day of week uses 1 = Monday.
 List<int> encodeCurrentTime(DateTime time) {
-  final wall = time.toUtc();
+  final wall = time.toLocal();
   return [...encodeDateTime(wall), wall.weekday, 0, 0x01];
+}
+
+String formatBleDateTime(
+  int year,
+  int month,
+  int day,
+  int hour,
+  int minute,
+  int second,
+) {
+  String two(int value) => value.toString().padLeft(2, '0');
+  return '${year.toString().padLeft(4, '0')}-'
+      '${two(month)}-${two(day)}T'
+      '${two(hour)}:${two(minute)}:${two(second)}';
 }
 
 double _required(double? value, String field) {
@@ -103,6 +148,13 @@ double _required(double? value, String field) {
     throw FormatException('blood pressure $field is not a finite SFLOAT');
   }
   return value;
+}
+
+class _DateStamp {
+  const _DateStamp({required this.timestamp, required this.deviceTime});
+
+  final DateTime? timestamp;
+  final String deviceTime;
 }
 
 class _ByteReader {
@@ -128,14 +180,36 @@ class _ByteReader {
     return Sfloat.decode(word);
   }
 
-  DateTime dateTime() {
+  _DateStamp dateTime() {
     final year = u16();
     final month = u8();
     final day = u8();
     final hour = u8();
     final minute = u8();
     final second = u8();
-    return DateTime.utc(year, month, day, hour, minute, second);
+    final deviceTime = formatBleDateTime(
+      year,
+      month,
+      day,
+      hour,
+      minute,
+      second,
+    );
+    final probe = DateTime(year, month, day);
+    final valid =
+        year >= 1 &&
+        probe.year == year &&
+        probe.month == month &&
+        probe.day == day &&
+        hour <= 23 &&
+        minute <= 59 &&
+        second <= 59;
+    return _DateStamp(
+      timestamp: valid
+          ? DateTime(year, month, day, hour, minute, second)
+          : null,
+      deviceTime: deviceTime,
+    );
   }
 
   void _need(int count) {

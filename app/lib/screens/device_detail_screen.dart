@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:bylwapp/ble/ble_client.dart';
+import 'package:bylwapp/ble/bylw_log.dart';
 import 'package:bylwapp/ble/device_manager.dart';
 import 'package:bylwapp/ble/driver_registry.dart';
 import 'package:bylwapp/journal/journal_store.dart';
@@ -19,6 +22,7 @@ class DeviceDetailScreen extends StatefulWidget {
     this.demo = false,
     this.ble,
     this.onReading,
+    this.onConnected,
     this.onRequestScan,
   });
 
@@ -29,6 +33,7 @@ class DeviceDetailScreen extends StatefulWidget {
   final BleClient? ble;
   final Future<void> Function(HealthMeasurement measurement, BleScanHit hit)?
   onReading;
+  final Future<void> Function(BleScanHit hit)? onConnected;
   final VoidCallback? onRequestScan;
 
   @override
@@ -43,6 +48,11 @@ class _DeviceDetailScreenState extends State<DeviceDetailScreen> {
   bool _loading = true;
   bool _more = false;
   bool _busy = false;
+  bool _autoConnecting = false;
+  bool _connectInFlight = false;
+  bool _userDisconnected = false;
+  HealthMeasurement? _seenBp;
+  StreamSubscription<List<BleScanHit>>? _bpScanSub;
 
   DeviceProfile get _profile =>
       DeviceProfile.ofKind(widget.kind) ?? DeviceProfile.heart;
@@ -52,16 +62,83 @@ class _DeviceDetailScreenState extends State<DeviceDetailScreen> {
     super.initState();
     widget.devices?.addListener(_refresh);
     _reload(reset: true);
+    if (widget.kind == 'blood_pressure') {
+      widget.ble?.setBpPageOpen(true);
+      _bpScanSub = widget.ble?.scanHits.listen(_maybeConnectBp);
+    }
   }
 
   @override
   void dispose() {
+    if (widget.kind == 'blood_pressure') {
+      widget.ble?.setBpPageOpen(false);
+    }
+    _bpScanSub?.cancel();
     widget.devices?.removeListener(_refresh);
     super.dispose();
   }
 
+  Future<void> _maybeConnectBp(List<BleScanHit> hits) async {
+    if (widget.kind != 'blood_pressure' ||
+        _userDisconnected ||
+        _autoConnecting ||
+        _connectInFlight) {
+      return;
+    }
+    final manager = widget.devices;
+    if (manager != null &&
+        manager.tracksKind('blood_pressure') &&
+        (manager.phase == BleLinkPhase.connected ||
+            manager.phase == BleLinkPhase.connecting)) {
+      return;
+    }
+    BleScanHit? match;
+    for (final hit in hits) {
+      if (hit.driverId == 'blood_pressure') {
+        match = hit;
+        break;
+      }
+    }
+    final hit = match;
+    final ble = widget.ble;
+    final onReading = widget.onReading;
+    if (hit == null || ble == null || onReading == null) return;
+    _connectInFlight = true;
+    bylwLog('bp auto-connect ${hit.name} ${hit.address}');
+    try {
+      await ble.stopScan();
+      await ble.connect(
+        hit: hit,
+        onMeasurement: (measurement) => onReading(measurement, hit),
+      );
+      _autoConnecting = true;
+      await widget.onConnected?.call(hit);
+    } catch (error) {
+      bylwLog('bp auto-connect failed $error');
+    } finally {
+      _connectInFlight = false;
+    }
+  }
+
   void _refresh() {
+    final manager = widget.devices;
+    final held =
+        manager != null &&
+        manager.tracksKind(widget.kind) &&
+        manager.phase != BleLinkPhase.disconnected;
+    if (!held && !_connectInFlight) {
+      _autoConnecting = false;
+    }
     if (mounted) setState(() {});
+    final latest = widget.devices?.latestByType['blood_pressure'];
+    if (widget.kind != 'blood_pressure' ||
+        widget.journal == null ||
+        latest == null ||
+        identical(latest, _seenBp)) {
+      return;
+    }
+    _seenBp = latest;
+    _reload(reset: true);
   }
 
   Future<void> _reload({required bool reset}) async {
@@ -349,6 +426,7 @@ class _DeviceDetailScreenState extends State<DeviceDetailScreen> {
   }
 
   Future<void> _disconnect() async {
+    _userDisconnected = true;
     setState(() => _busy = true);
     try {
       await widget.ble?.disconnect();
@@ -358,6 +436,7 @@ class _DeviceDetailScreenState extends State<DeviceDetailScreen> {
   }
 
   Future<void> _connect() async {
+    _userDisconnected = false;
     final address = _knownAddress();
     final ble = widget.ble;
     final onReading = widget.onReading;
@@ -380,6 +459,7 @@ class _DeviceDetailScreenState extends State<DeviceDetailScreen> {
         hit: hit,
         onMeasurement: (measurement) => onReading(measurement, hit),
       );
+      await widget.onConnected?.call(hit);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

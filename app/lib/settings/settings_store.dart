@@ -20,6 +20,15 @@ abstract class SettingsStore {
 
   Future<({String name, String address})?> getLastRing();
 
+  Future<void> setLastBp({required String name, required String address});
+
+  Future<({String name, String address})?> getLastBp();
+
+  /// `yawell_ring` or `blood_pressure`. Empty on installs that predate it.
+  Future<void> setLastLinkDriver(String driverId);
+
+  Future<String> getLastLinkDriver();
+
   Future<DateTime?> getLastRingHistoryAt();
 
   Future<void> setLastRingHistoryAt(DateTime time);
@@ -60,6 +69,9 @@ class MemorySettingsStore implements SettingsStore {
   String collectorId;
   String lastRingName = '';
   String lastRingAddress = '';
+  String lastBpName = '';
+  String lastBpAddress = '';
+  String lastLinkDriver = '';
   DateTime? lastRingHistoryAt;
   bool ringClockCorrected = false;
   bool exploreEvents = true;
@@ -104,6 +116,29 @@ class MemorySettingsStore implements SettingsStore {
     if (lastRingAddress.isEmpty) return null;
     return (name: lastRingName, address: lastRingAddress);
   }
+
+  @override
+  Future<void> setLastBp({
+    required String name,
+    required String address,
+  }) async {
+    lastBpName = name;
+    lastBpAddress = address;
+  }
+
+  @override
+  Future<({String name, String address})?> getLastBp() async {
+    if (lastBpAddress.isEmpty) return null;
+    return (name: lastBpName, address: lastBpAddress);
+  }
+
+  @override
+  Future<void> setLastLinkDriver(String driverId) async {
+    lastLinkDriver = driverId;
+  }
+
+  @override
+  Future<String> getLastLinkDriver() async => lastLinkDriver;
 
   @override
   Future<DateTime?> getLastRingHistoryAt() async => lastRingHistoryAt;
@@ -162,6 +197,9 @@ class SharedPreferencesSettingsStore implements SettingsStore {
   static const collectorKey = 'collector_id';
   static const ringNameKey = 'last_ring_name';
   static const ringAddressKey = 'last_ring_address';
+  static const bpNameKey = 'last_bp_name';
+  static const bpAddressKey = 'last_bp_address';
+  static const linkDriverKey = 'last_link_driver';
   static const ringHistoryKey = 'last_ring_history_at';
   static const ringClockKey = 'ring_clock_corrected';
   static const exploreKey = 'explore_events';
@@ -217,6 +255,31 @@ class SharedPreferencesSettingsStore implements SettingsStore {
     if (address.isEmpty) return null;
     return (name: _prefs.getString(ringNameKey) ?? address, address: address);
   }
+
+  @override
+  Future<void> setLastBp({
+    required String name,
+    required String address,
+  }) async {
+    await _prefs.setString(bpNameKey, name);
+    await _prefs.setString(bpAddressKey, address);
+  }
+
+  @override
+  Future<({String name, String address})?> getLastBp() async {
+    final address = _prefs.getString(bpAddressKey) ?? '';
+    if (address.isEmpty) return null;
+    return (name: _prefs.getString(bpNameKey) ?? address, address: address);
+  }
+
+  @override
+  Future<void> setLastLinkDriver(String driverId) async {
+    await _prefs.setString(linkDriverKey, driverId);
+  }
+
+  @override
+  Future<String> getLastLinkDriver() async =>
+      _prefs.getString(linkDriverKey) ?? '';
 
   @override
   Future<DateTime?> getLastRingHistoryAt() async {

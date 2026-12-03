@@ -172,6 +172,7 @@ class _ScanScreenState extends State<ScanScreen>
           devices: widget.devices,
           ble: widget.ble,
           onReading: widget.onReading,
+          onConnected: widget.onConnected,
         ),
       ),
     );

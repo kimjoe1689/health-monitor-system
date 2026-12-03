@@ -69,6 +69,10 @@ class FlutterBlueSession implements BleClient {
   bool _exploreEvents = true;
   bool _hrContinuous = false;
   bool _pageOpen = false;
+  bool _bpPageOpen = false;
+  bool _bpLoopRunning = false;
+  bool _connectInFlight = false;
+  String _scanLogKey = '';
   bool _liveRequested = false;
   bool _gestureMark = false;
   bool _hrRunning = false;
@@ -121,6 +125,68 @@ class FlutterBlueSession implements BleClient {
   }
 
   @override
+  void setBpPageOpen(bool open) {
+    _bpPageOpen = open;
+    bylwLog(open ? 'bp page open' : 'bp page closed');
+    if (open) {
+      unawaited(_runBpScanLoop());
+    }
+  }
+
+  bool get _bpScanPaused =>
+      _connectInFlight ||
+      (_driver is BloodPressureDriver && (_device?.isConnected ?? false));
+
+  /// YE680B usually advertises only for a short time after a measurement,
+  /// so the page keeps restarting a longer scan until it closes or connects.
+  Future<void> _runBpScanLoop() async {
+    if (_bpLoopRunning) return;
+    _bpLoopRunning = true;
+    try {
+      while (_bpPageOpen) {
+        if (_bpScanPaused) {
+          await Future.delayed(const Duration(milliseconds: 400));
+          continue;
+        }
+        try {
+          await startScan(
+            timeout: bloodPressurePageScanTimeout,
+            continuous: true,
+          );
+        } catch (error) {
+          bylwLog('bp scan failed $error');
+          await Future.delayed(const Duration(seconds: 2));
+          continue;
+        }
+        final deadline = DateTime.now().add(bloodPressurePageScanTimeout);
+        while (_bpPageOpen &&
+            !_bpScanPaused &&
+            DateTime.now().isBefore(deadline)) {
+          await Future.delayed(const Duration(milliseconds: 400));
+        }
+        if (!_bpPageOpen || _bpScanPaused) continue;
+        try {
+          await FlutterBluePlus.stopScan();
+        } catch (error) {
+          bylwLog('bp scan restart $error');
+        }
+        await Future.delayed(const Duration(milliseconds: 300));
+      }
+    } finally {
+      _bpLoopRunning = false;
+      if (_bpPageOpen) {
+        unawaited(_runBpScanLoop());
+      } else if (!_connectInFlight) {
+        try {
+          await stopScan();
+        } catch (error) {
+          bylwLog('bp scan stop $error');
+        }
+      }
+    }
+  }
+
+  @override
   void setGestureMark(bool enabled) {
     final was = _gestureMark;
     _gestureMark = enabled;
@@ -158,9 +224,16 @@ class FlutterBlueSession implements BleClient {
   Stream<List<BleScanHit>> get scanHits => _hits.stream;
 
   @override
-  Future<void> startScan() async {
+  Future<void> startScan({Duration? timeout, bool continuous = false}) async {
+    final limit = timeout ?? defaultBleScanTimeout;
     // A combined service filter would hide devices that advertise only one profile.
-    await FlutterBluePlus.startScan(timeout: const Duration(seconds: 8));
+    bylwLog('scan start ${limit.inSeconds}s continuous=$continuous');
+    _scanLogKey = '';
+    await FlutterBluePlus.startScan(
+      timeout: limit,
+      continuousUpdates: continuous,
+      androidScanMode: AndroidScanMode.lowLatency,
+    );
     await _scanSub?.cancel();
     _scanSub = FlutterBluePlus.scanResults.listen((results) {
       final hits = <BleScanHit>[];
@@ -181,6 +254,21 @@ class FlutterBlueSession implements BleClient {
             driverId: driver?.id,
           ),
         );
+      }
+      final signature = hits
+          .map((hit) => '${hit.name}|${hit.address}|${hit.driverId ?? '-'}')
+          .join(',');
+      if (signature != _scanLogKey) {
+        _scanLogKey = signature;
+        if (hits.isEmpty) {
+          bylwLog('scan hits 0');
+        } else {
+          for (final hit in hits) {
+            bylwLog(
+              'scan hit name=${hit.name} mac=${hit.address} rssi=${hit.rssi} driver=${hit.driverId ?? '-'}',
+            );
+          }
+        }
       }
       if (!_hits.isClosed) {
         _hits.add(hits);
@@ -261,11 +349,21 @@ class FlutterBlueSession implements BleClient {
       }
     });
     // Personal / educational use of flutter_blue_plus 2.x. Commercial apps need License.commercial.
-    await device.connect(
-      license: License.nonprofit,
-      timeout: const Duration(seconds: 20),
-    );
-    await _arm();
+    _connectInFlight = true;
+    try {
+      try {
+        await stopScan();
+      } catch (error) {
+        bylwLog('scan stop before connect $error');
+      }
+      await device.connect(
+        license: License.nonprofit,
+        timeout: const Duration(seconds: 20),
+      );
+      await _arm();
+    } finally {
+      _connectInFlight = false;
+    }
   }
 
   @override
@@ -362,6 +460,7 @@ class FlutterBlueSession implements BleClient {
         );
       _ensureGlobalRx();
       await _cancelChrSubs();
+      var bpSubscribed = false;
       for (final watch in driver.watches) {
         final characteristic = _find(
           watch.serviceUuid,
@@ -378,14 +477,37 @@ class FlutterBlueSession implements BleClient {
         _valueSubs.add(sub);
         final forceIndications =
             watch.indicate && !kIsWeb && Platform.isAndroid;
+        final cccd = forceIndications ? '0x0002' : '0x0001';
+        final props = characteristic.properties;
         bylwLog(
-          'setNotify ${characteristic.uuid.str128} indicate=$forceIndications instance=${characteristic.instanceId}',
+          'cccd ${characteristic.uuid.str128} write $cccd indicate=$forceIndications notifyProp=${props.notify} indicateProp=${props.indicate} instance=${characteristic.instanceId}',
         );
-        await characteristic.setNotifyValue(
-          true,
-          forceIndications: forceIndications,
-        );
-        bylwLog('setNotify ok ${characteristic.uuid.str128}');
+        try {
+          final accepted = await characteristic.setNotifyValue(
+            true,
+            forceIndications: forceIndications,
+          );
+          bylwLog(
+            'setNotify ${accepted ? 'ok' : 'rejected'} ${characteristic.uuid.str128} cccd=$cccd',
+          );
+          if (accepted &&
+              normalizeUuid(watch.characteristicUuid) == bpMeasurementUuid) {
+            bpSubscribed = true;
+          }
+        } catch (error) {
+          bylwLog(
+            'setNotify failed ${characteristic.uuid.str128} cccd=$cccd $error',
+          );
+        }
+      }
+      if (bpSubscribed && driver is BloodPressureDriver) {
+        try {
+          await _writeClock(driver);
+        } catch (error) {
+          // The indication stays on. An implausible cuff clock falls back
+          // to the phone's receive time in the parser.
+          bylwLog('bp clock left unchanged $error');
+        }
       }
     } catch (error) {
       bylwLog('arm failed $error');
@@ -930,12 +1052,17 @@ class FlutterBlueSession implements BleClient {
     final measurements = driver.parse(
       characteristicUuid,
       packet,
-      now: DateTime.now().toUtc(),
+      now: DateTime.now(),
     );
     if (driver is YawellRingDriver) {
       _noteControlPacket(packet);
     }
     for (final measurement in measurements) {
+      if (measurement.type == 'blood_pressure') {
+        bylwLog(
+          'bp record sys=${measurement.values['systolic']} dia=${measurement.values['diastolic']} recordedAt=${measurement.recordedAt.toIso8601String()} deviceTime=${measurement.values['device_time'] ?? '-'} fromDevice=${measurement.values['timestamp_from_device']}',
+        );
+      }
       await _deliver(measurement);
     }
   }
@@ -1071,17 +1198,36 @@ class FlutterBlueSession implements BleClient {
   }
 
   Future<void> _writeClock(BloodPressureDriver driver) async {
-    final now = DateTime.now().toUtc();
+    final now = DateTime.now();
+    Object? lastError;
+    var attempted = false;
     for (final write in driver.timeSync(now)) {
       final characteristic = _find(write.serviceUuid, write.characteristicUuid);
       if (characteristic == null) {
+        bylwLog('bp clock missing ${write.characteristicUuid}');
         continue;
       }
+      attempted = true;
+      final hex = write.bytes
+          .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+          .join(' ');
       _trace('tx', write.characteristicUuid, write.bytes);
-      await characteristic.write(write.bytes);
-      return;
+      bylwLog('bp clock tx ${write.characteristicUuid} $hex');
+      try {
+        await characteristic.write(write.bytes);
+        bylwLog('bp clock write ok ${write.characteristicUuid}');
+        return;
+      } catch (error) {
+        lastError = error;
+        bylwLog('bp clock write failed ${write.characteristicUuid} $error');
+      }
     }
-    throw BleUserError(appStrings.errorBpNoClock);
+    if (!attempted) {
+      bylwLog('bp clock write failed no characteristic');
+    }
+    throw BleUserError(
+      lastError == null ? appStrings.errorBpNoClock : '$lastError',
+    );
   }
 
   Future<int> _syncRing(
