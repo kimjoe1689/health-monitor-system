@@ -199,6 +199,7 @@
         <button type="button" data-view="research"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M8 15l4-5 3 3 5-7"/></svg><span data-i18n="nav.research"></span></button>
         <button type="button" data-view="reconcile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 8v5M12 17h.01"/><path d="M10.3 4.5 2.8 18a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.5a2 2 0 0 0-3.4 0z"/></svg><span data-i18n="nav.reconcile"></span></button>
         <button type="button" data-view="exports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 4v10m0 0 4-4m-4 4-4-4"/><path d="M5 19h14"/></svg><span data-i18n="nav.exports"></span></button>
+        <button type="button" data-view="users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="3"/><path d="M20 8v6M17 11h6"/></svg><span data-i18n="nav.users"></span></button>
         <div class="split"></div>
         <button type="button" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9c.3.6.9 1 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i18n="nav.settings"></span></button>
       </nav>
@@ -289,6 +290,29 @@
           <p class="integrity" data-i18n="export.note"></p>
           <div class="export-grid" id="exports"></div>
         </section>
+        <section id="view-users" hidden>
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 data-i18n="title.users"></h2>
+                <p class="sub" data-i18n="users.sub"></p>
+              </div>
+            </div>
+            <form id="users-form" class="toolbar">
+              <label class="field"><span data-i18n="users.search"></span><input id="users-email" name="email" autocomplete="off" dir="ltr" data-i18n-attr="placeholder:users.searchHint"></label>
+              <label class="field"><span data-i18n="users.role"></span>
+                <select id="users-role">
+                  <option value="" data-i18n="users.roleAll"></option>
+                  <option value="patient" data-i18n="role.patient"></option>
+                  <option value="doctor" data-i18n="role.doctor"></option>
+                  <option value="caregiver" data-i18n="role.caregiver"></option>
+                </select>
+              </label>
+              <button class="primary" type="submit" style="width:auto" data-i18n="users.searchAction"></button>
+            </form>
+            <div id="users-table"></div>
+          </section>
+        </section>
         <section id="view-settings" hidden>
           <div class="forms">
             <section class="panel" id="admin-forms">
@@ -339,7 +363,7 @@
     var I18N = JSON.parse(document.getElementById("i18n-data").textContent);
     var LOCALES = ["zh-CN", "zh-TW", "en", "es", "fr", "de", "ja", "ko", "pt", "ru", "ar", "hi", "fil"];
     var RTL = { ar: true };
-    var TITLES = { overview: "nav.overview", devices: "nav.devices", records: "nav.records", research: "title.research", reconcile: "nav.reconcile", exports: "nav.exports", settings: "nav.settings" };
+    var TITLES = { overview: "nav.overview", devices: "nav.devices", records: "nav.records", research: "title.research", reconcile: "nav.reconcile", exports: "nav.exports", users: "title.users", settings: "nav.settings" };
     var TYPES = ["blood_pressure", "heart_rate", "steps", "spo2", "sleep", "sleep_session", "stress", "hrv", "temperature", "raw_event", "gesture", "operating_state", "reminder", "care_attention", "worn_state", "data_gap", "usability_task", "sus"];
     var KINDS = ["blood_pressure", "heart_rate", "ring", "collector"];
     var OPS = ["NOMINAL", "BLE_DISCONNECTED", "NETWORK_DEGRADED", "AUTH_FAILURE", "CLOCK_DEGRADED"];
@@ -639,6 +663,8 @@
       $("admin-forms").hidden = !admin;
       $("pair-panel").hidden = !admin;
       $("settings-lock").hidden = admin;
+      var usersNav = document.querySelector('#nav button[data-view="users"]');
+      if (usersNav) usersNav.hidden = !admin;
     }
     function showView(name) {
       state.view = name;
@@ -654,6 +680,37 @@
       $("backdrop").classList.remove("show");
       if (name === "research") ensureRQ();
       if (name === "reconcile") ensureRecon();
+      if (name === "users") loadUsers();
+    }
+    function loadUsers() {
+      var host = $("users-table");
+      if (!host) return;
+      host.replaceChildren(empty(t("users.loading"), t("common.wait")));
+      var params = new URLSearchParams();
+      var email = $("users-email").value.trim();
+      var role = $("users-role").value;
+      if (email) params.set("email", email);
+      if (role) params.set("role", role);
+      api("/api/v1/admin/users?" + params.toString()).then(function (data) {
+        var rows = data.users || [];
+        host.replaceChildren();
+        if (!rows.length) { host.append(empty(t("users.emptyTitle"), t("users.emptyText"))); return; }
+        host.append(table([t("users.colEmail"), t("users.colName"), t("users.colRole"), t("users.colCreated"), t("users.colStatus"), t("users.colLastLogin")], rows.map(function (user) {
+          var mail = document.createElement("bdi");
+          mail.dir = "ltr";
+          mail.textContent = user.email || "";
+          var roleText = user.role === "patient" ? t("role.patient") : user.role === "doctor" ? t("role.doctor") : user.role === "caregiver" ? t("role.caregiver") : (user.role || "");
+          var created = user.created_at ? shanghai(new Date(user.created_at)) : t("time.unknown");
+          var seen = user.last_login_at ? shanghai(new Date(user.last_login_at)) : t("users.neverLogin");
+          var status = user.status === "disabled" ? t("users.statusDisabled") : t("users.statusActive");
+          return { cells: [mail, user.display_name || "", badge({ cls: user.status === "disabled" ? "bad" : "ok", text: roleText }), created, status, seen] };
+        })));
+      }).catch(function (err) {
+        host.replaceChildren();
+        if (err && (err.status === 401 || err.status === 403)) host.append(empty(t("users.forbidden"), t("err.adminRequired")));
+        else if (err && err.status === 0) host.append(empty(t("users.network"), t("err.network")));
+        else host.append(empty(t("users.network"), describe(err)));
+      });
     }
     function renderAll() {
       renderKpi();
@@ -1064,6 +1121,10 @@
     });
     document.addEventListener("keydown", function (event) {
       if (event.key === "Escape") { $("pair-modal").hidden = true; $("drawer").hidden = true; }
+    });
+    $("users-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      loadUsers();
     });
     $("device-form").addEventListener("submit", function (event) {
       event.preventDefault();

@@ -548,10 +548,10 @@ export async function ready(db: D1Database): Promise<boolean> {
   const row = await db
     .prepare(
       `SELECT COUNT(1) AS n FROM sqlite_master
-       WHERE type = 'table' AND name IN ('events', 'ingest_log', 'device_tokens', 'pairing_codes')`,
+       WHERE type = 'table' AND name IN ('events', 'ingest_log', 'device_tokens', 'pairing_codes', 'app_users')`,
     )
     .first<{ n: number }>();
-  return num(row?.n) === 4;
+  return num(row?.n) === 5;
 }
 
 export async function listGroundTruth(db: D1Database): Promise<GroundTruth[]> {

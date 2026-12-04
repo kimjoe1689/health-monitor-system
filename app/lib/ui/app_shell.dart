@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:bylwapp/account/account_store.dart';
 import 'package:bylwapp/api/device_register.dart';
 import 'package:bylwapp/api/server_client.dart';
 import 'package:bylwapp/ble/ble_client.dart';
@@ -65,6 +66,7 @@ class _AppShellState extends State<AppShell> {
   Timer? _syncTimer;
   Timer? _syncSoon;
   bool _reconnected = false;
+  final AccountStore _account = PrefsAccountStore();
 
   /// BLE callbacks can outlive this state; they must not touch [_devices]
   /// after it is disposed.
@@ -310,6 +312,7 @@ class _AppShellState extends State<AppShell> {
           );
         },
         onChanged: () => setState(() {}),
+        accountStore: _account,
       ),
     ];
     return Scaffold(
