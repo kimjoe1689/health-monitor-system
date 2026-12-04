@@ -86,7 +86,7 @@ class _AppShellState extends State<AppShell> {
     if (widget.autoRegister) {
       _armRingHistory();
       _bootSync();
-      _applyRingPrefs().whenComplete(_reconnectLastRing);
+      _applyRingPrefs().whenComplete(_reconnectLastLink);
       _syncTimer = Timer.periodic(const Duration(seconds: 45), (_) {
         _bootSync();
       });
@@ -128,34 +128,56 @@ class _AppShellState extends State<AppShell> {
     widget.ble.setRingHistoryDepth(ringHistoryDepth(last, DateTime.now()));
   }
 
-  Future<void> _reconnectLastRing() async {
+  Future<void> _reconnectLastLink() async {
     if (_reconnected) return;
     _reconnected = true;
+    final driver = await preferredReconnectDriver(widget.settings);
+    if (driver == 'blood_pressure') {
+      await _reconnectLastBp();
+      return;
+    }
+    if (driver == 'yawell_ring') {
+      await _reconnectLastRing();
+    }
+  }
+
+  Future<void> _reconnectLastRing() async {
     final saved = await widget.settings.getLastRing();
     if (saved == null || !mounted) return;
     bylwLog('reconnect ring ${saved.name} ${saved.address}');
+    final hit = BleScanHit(
+      name: saved.name,
+      address: saved.address,
+      rssi: 0,
+      driverId: 'yawell_ring',
+    );
     try {
       await widget.ble.connect(
-        hit: BleScanHit(
-          name: saved.name,
-          address: saved.address,
-          rssi: 0,
-          driverId: 'yawell_ring',
-        ),
-        onMeasurement: (measurement) {
-          _onReading(
-            measurement,
-            BleScanHit(
-              name: saved.name,
-              address: saved.address,
-              rssi: 0,
-              driverId: 'yawell_ring',
-            ),
-          );
-        },
+        hit: hit,
+        onMeasurement: (measurement) => _onReading(measurement, hit),
       );
     } catch (error) {
       bylwLog('reconnect ring failed $error');
+    }
+  }
+
+  Future<void> _reconnectLastBp() async {
+    final saved = await widget.settings.getLastBp();
+    if (saved == null || !mounted) return;
+    bylwLog('reconnect bp ${saved.name} ${saved.address}');
+    final hit = BleScanHit(
+      name: saved.name,
+      address: saved.address,
+      rssi: 0,
+      driverId: 'blood_pressure',
+    );
+    try {
+      await widget.ble.connect(
+        hit: hit,
+        onMeasurement: (measurement) => _onReading(measurement, hit),
+      );
+    } catch (error) {
+      bylwLog('reconnect bp failed $error');
     }
   }
 
@@ -268,7 +290,7 @@ class _AppShellState extends State<AppShell> {
         devices: _devices,
         onReading: _onReading,
         onOpenKind: _openInsight,
-        onConnected: _rememberRing,
+        onConnected: _rememberDevice,
       ),
       widget.study == null
           ? _NeedStudy(text: l.remindersNeedJournal)
@@ -352,6 +374,7 @@ class _AppShellState extends State<AppShell> {
           demo: widget.prefs?.showDemo == true,
           ble: widget.ble,
           onReading: _onReading,
+          onConnected: _rememberDevice,
           onRequestScan: () => setState(() => _index = 1),
         ),
       ),
@@ -416,9 +439,8 @@ class _AppShellState extends State<AppShell> {
     });
   }
 
-  Future<void> _rememberRing(BleScanHit hit) async {
-    if (hit.driverId != 'yawell_ring') return;
-    await widget.settings.setLastRing(name: hit.name, address: hit.address);
+  Future<void> _rememberDevice(BleScanHit hit) async {
+    await rememberLinkedDevice(widget.settings, hit);
   }
 
   Future<void> _journalMeasurement(
@@ -461,6 +483,37 @@ class _AppShellState extends State<AppShell> {
     );
     await _reload();
   }
+}
+
+/// Persists the ring or the blood-pressure cuff so the next launch can
+/// reconnect it. Other drivers are left alone.
+Future<void> rememberLinkedDevice(
+  SettingsStore settings,
+  BleScanHit hit,
+) async {
+  if (hit.driverId == 'yawell_ring') {
+    await settings.setLastRing(name: hit.name, address: hit.address);
+    await settings.setLastLinkDriver('yawell_ring');
+    return;
+  }
+  if (hit.driverId == 'blood_pressure') {
+    await settings.setLastBp(name: hit.name, address: hit.address);
+    await settings.setLastLinkDriver('blood_pressure');
+  }
+}
+
+/// The last successfully linked device. A legacy install that only saved a
+/// ring still reconnects the ring. A cuff-only install reconnects the cuff.
+/// One radio session cannot hold both, so the most recent link wins.
+Future<String?> preferredReconnectDriver(SettingsStore settings) async {
+  final link = await settings.getLastLinkDriver();
+  final bp = await settings.getLastBp();
+  final ring = await settings.getLastRing();
+  if (link == 'blood_pressure' && bp != null) return 'blood_pressure';
+  if (ring != null && link != 'blood_pressure') return 'yawell_ring';
+  if (bp != null) return 'blood_pressure';
+  if (ring != null) return 'yawell_ring';
+  return null;
 }
 
 String _freshDeviceId() {

@@ -100,6 +100,33 @@ void main() {
     expect(find.textContaining('72 bpm'), findsOneWidget);
   });
 
+  testWidgets('blood pressure page scans while it is open', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(360, 780));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final ble = FakeBleClient();
+    await tester.pumpWidget(
+      BylwApp(
+        repository: MemoryHealthRepository(),
+        settings: MemorySettingsStore(),
+        ble: ble,
+        prefs: CollectorPrefs(),
+        locale: LocaleController(const Locale('zh')),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(ble.bpPageOpen, isFalse);
+    await tester.tap(find.text('血压计 YE680B'));
+    await tester.pumpAndSettle();
+    expect(ble.bpPageOpen, isTrue);
+    expect(
+      find.text('打开血压计，到「设备」页连接 YE680B，测量完成后读数会出现在这里。'),
+      findsOneWidget,
+    );
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
+    await tester.pumpAndSettle();
+    expect(ble.bpPageOpen, isFalse);
+  });
+
   testWidgets('demo readings stay on screen and are labeled', (tester) async {
     await tester.binding.setSurfaceSize(const Size(360, 780));
     addTearDown(() => tester.binding.setSurfaceSize(null));

@@ -56,6 +56,12 @@ class BleLink {
   final String? driverId;
 }
 
+/// Devices page scan. YE680B often leaves the air before this window ends.
+const defaultBleScanTimeout = Duration(seconds: 8);
+
+/// Repeating window while the blood-pressure page is open.
+const bloodPressurePageScanTimeout = Duration(seconds: 30);
+
 abstract class BleClient {
   Stream<List<BleScanHit>> get scanHits;
 
@@ -63,7 +69,7 @@ abstract class BleClient {
 
   Stream<BleLink> get links;
 
-  Future<void> startScan();
+  Future<void> startScan({Duration? timeout, bool continuous = false});
 
   Future<void> stopScan();
 
@@ -98,6 +104,10 @@ abstract class BleClient {
 
   void setRingPageOpen(bool open);
 
+  /// While open, the session repeats a longer scan so a cuff that only
+  /// advertises after a measurement can still be found.
+  void setBpPageOpen(bool open);
+
   void setGestureMark(bool enabled);
 
   set onRingPacket(void Function(RingPacketLog log)? listener);
@@ -109,6 +119,10 @@ class FakeBleClient implements BleClient {
   final List<BleScanHit> _hits;
   final StreamController<List<BleScanHit>> _controller =
       StreamController<List<BleScanHit>>.broadcast();
+  bool bpPageOpen = false;
+  Duration? lastScanTimeout;
+  bool lastScanContinuous = false;
+  final List<BleScanHit> connectHits = [];
   final StreamController<BleTrace> _traces =
       StreamController<BleTrace>.broadcast();
   final StreamController<BleLink> _links =
@@ -130,7 +144,9 @@ class FakeBleClient implements BleClient {
   Stream<BleLink> get links => _links.stream;
 
   @override
-  Future<void> startScan() async {
+  Future<void> startScan({Duration? timeout, bool continuous = false}) async {
+    lastScanTimeout = timeout;
+    lastScanContinuous = continuous;
     _controller.add(_hits);
   }
 
@@ -141,7 +157,9 @@ class FakeBleClient implements BleClient {
   Future<void> connect({
     required BleScanHit hit,
     required void Function(HealthMeasurement measurement) onMeasurement,
-  }) async {}
+  }) async {
+    connectHits.add(hit);
+  }
 
   @override
   Future<int> syncConnected({required bool temperatureLoggingEnabled}) async =>
@@ -177,6 +195,11 @@ class FakeBleClient implements BleClient {
 
   @override
   void setRingPageOpen(bool open) {}
+
+  @override
+  void setBpPageOpen(bool open) {
+    bpPageOpen = open;
+  }
 
   @override
   void setGestureMark(bool enabled) {}
