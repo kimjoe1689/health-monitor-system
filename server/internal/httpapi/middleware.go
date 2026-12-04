@@ -68,12 +68,16 @@ func limitInFlight(max int, queueWait time.Duration) func(http.Handler) http.Han
 
 func limitBody(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.ContentLength > MaxBodyBytes {
+		max := int64(MaxBodyBytes)
+		if r.URL.Path == "/api/v1/doctor/credentials" {
+			max = credentialBodyBytes
+		}
+		if r.ContentLength > max {
 			writeError(w, http.StatusRequestEntityTooLarge, "request body too large")
 			return
 		}
 		if r.Body != nil {
-			r.Body = http.MaxBytesReader(w, r.Body, MaxBodyBytes)
+			r.Body = http.MaxBytesReader(w, r.Body, max)
 		}
 		next.ServeHTTP(w, r)
 	})

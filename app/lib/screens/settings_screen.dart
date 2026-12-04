@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:bylwapp/account/account_client.dart';
 import 'package:bylwapp/account/account_store.dart';
 import 'package:bylwapp/api/server_client.dart';
+import 'package:bylwapp/clinical/clinical.dart';
 import 'package:bylwapp/l10n/errors.dart';
 import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/screens/account_screen.dart';
+import 'package:bylwapp/screens/clinical_screens.dart';
 import 'package:bylwapp/settings/settings_store.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -158,6 +160,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Text(l.accountOpen),
             ),
           ),
+          if (_account != null && _account!.role == 'patient') ...[
+            TextButton(
+              onPressed: () =>
+                  _openClinical(DoctorDirectoryScreen(client: _clinical())),
+              child: Text(l.clinicalChooseDoctor),
+            ),
+            TextButton(
+              onPressed: () async {
+                final items = await _clinical().myPrescriptions();
+                if (!mounted) return;
+                await _openClinical(PrescriptionListScreen(items: items));
+              },
+              child: Text(l.clinicalMyRx),
+            ),
+          ],
+          if (_account != null && _account!.role == 'doctor') ...[
+            TextButton(
+              onPressed: () =>
+                  _openClinical(DoctorCredentialScreen(client: _clinical())),
+              child: Text(l.clinicalCredentials),
+            ),
+            TextButton(
+              onPressed: () =>
+                  _openClinical(DoctorPatientsScreen(client: _clinical())),
+              child: Text(l.clinicalPrescribe),
+            ),
+          ],
           const SizedBox(height: 16),
         ],
         _LanguagePicker(onChanged: _setLanguage),
@@ -228,6 +257,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
       appBar: AppBar(title: Text(l.navMe)),
       body: body,
     );
+  }
+
+  ClinicalClient _clinical() {
+    final url = _controller.text.trim().isEmpty
+        ? defaultServerBaseUrl
+        : _controller.text.trim();
+    return ClinicalClient(baseUrl: url, token: _account?.token ?? '');
+  }
+
+  Future<void> _openClinical(Widget page) {
+    return Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => page));
   }
 
   String _roleLabel(AppLocalizations l, String role) {

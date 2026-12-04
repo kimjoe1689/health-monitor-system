@@ -1,5 +1,21 @@
 import { Hono } from "hono";
 import {
+  checkLicense,
+  checkProfile,
+  checkRx,
+  createPrescription,
+  doctorPatients,
+  listPrescriptions,
+  loadProfile,
+  requireRole,
+  reviewDoctor,
+  saveCredential,
+  saveProfile,
+  searchDoctors,
+  selectDoctor,
+  selectedDoctor,
+} from "./clinical";
+import {
   accountProvider,
   appRole,
   appUserByEmail,
@@ -52,7 +68,7 @@ import { DEFAULT_STALE_MS, formatRFC3339, parseDuration, parseRFC3339 } from "./
 const CORS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "Authorization, Content-Type",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
 };
 
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
@@ -70,7 +86,8 @@ app.use("*", async (c, next) => {
     return new Response(null, { status: 204, headers: CORS });
   }
   const declared = c.req.header("content-length");
-  if (declared && Number(declared) > MAX_BODY) {
+  const maxBody = new URL(c.req.url).pathname === "/api/v1/doctor/credentials" ? 3 * 1024 * 1024 : MAX_BODY;
+  if (declared && Number(declared) > maxBody) {
     return json(413, { error: "request body too large" });
   }
   await next();
@@ -196,6 +213,120 @@ app.get("/api/v1/auth/me", async (c) => {
   const staff = await userByToken(c.env.DB, token);
   if (!staff) return json(401, { error: "login required" });
   return json(200, { id: staff.id, username: staff.username, display_name: staff.username, role: staff.role });
+});
+
+app.put("/api/v1/doctor/profile", async (c) => {
+  const actor = await requireRole(c.env.DB, bearer(c.req.raw), "doctor");
+  if (actor === "401") return json(401, { error: "login required" });
+  if (actor === "403") return json(403, { error: "role required" });
+  const body = await readJSON(c.req.raw);
+  if (!body.ok) return json(400, { error: "invalid JSON" });
+  const specialty = String(body.value.specialty ?? "");
+  const hospital = String(body.value.hospital ?? "");
+  const bio = String(body.value.bio ?? "");
+  const years = Number(body.value.years_experience ?? 0);
+  const problem = checkProfile(specialty, hospital, bio, years);
+  if (problem) return json(400, { error: problem });
+  const profile = await saveProfile(c.env.DB, actor.id, specialty.trim(), hospital.trim(), bio.trim(), years);
+  return json(200, { profile });
+});
+
+app.get("/api/v1/doctor/profile", async (c) => {
+  const actor = await requireRole(c.env.DB, bearer(c.req.raw), "doctor");
+  if (actor === "401") return json(401, { error: "login required" });
+  if (actor === "403") return json(403, { error: "role required" });
+  const profile = await loadProfile(c.env.DB, actor.id, false);
+  return json(200, { profile: profile ?? { user_id: actor.id, verification_status: "unverified", review_note: "" } });
+});
+
+app.post("/api/v1/doctor/credentials", async (c) => {
+  const actor = await requireRole(c.env.DB, bearer(c.req.raw), "doctor");
+  if (actor === "401") return json(401, { error: "login required" });
+  if (actor === "403") return json(403, { error: "role required" });
+  const body = await readJSON(c.req.raw, 3 * 1024 * 1024);
+  if (!body.ok) return json(400, { error: "invalid JSON" });
+  const number = String(body.value.license_number ?? "").trim();
+  const fileName = String(body.value.license_file_name ?? "").trim();
+  const mime = String(body.value.license_mime_type ?? "").trim().toLowerCase();
+  const data = String(body.value.license_data_base64 ?? "");
+  if (!number || !fileName) return json(400, { error: "license number and file are required" });
+  const problem = checkLicense(mime, data);
+  if (problem) return json(400, { error: problem });
+  const profile = await saveCredential(c.env.DB, actor.id, number, fileName, mime, data.trim());
+  return json(200, { profile });
+});
+
+app.get("/api/v1/doctor/patients", async (c) => {
+  const actor = await requireRole(c.env.DB, bearer(c.req.raw), "doctor");
+  if (actor === "401") return json(401, { error: "login required" });
+  if (actor === "403") return json(403, { error: "role required" });
+  return json(200, { patients: await doctorPatients(c.env.DB, actor.id) });
+});
+
+app.post("/api/v1/doctor/prescriptions", async (c) => {
+  const actor = await requireRole(c.env.DB, bearer(c.req.raw), "doctor");
+  if (actor === "401") return json(401, { error: "login required" });
+  if (actor === "403") return json(403, { error: "role required" });
+  const body = await readJSON(c.req.raw);
+  if (!body.ok) return json(400, { error: "invalid JSON" });
+  const name = String(body.value.medication_name ?? "");
+  const dosage = String(body.value.dosage ?? "");
+  const frequency = String(body.value.frequency ?? "");
+  const instructions = String(body.value.instructions ?? "");
+  const days = Number(body.value.duration_days ?? 0);
+  const problem = checkRx(name, dosage, frequency, instructions, days);
+  if (problem) return json(400, { error: problem });
+  const patientID = Number(body.value.patient_user_id ?? 0);
+  const created = await createPrescription(c.env.DB, actor.id, patientID, name, dosage, frequency, instructions, days);
+  if (created.error === "unapproved") return json(403, { error: "credential review is required before prescribing" });
+  if (created.error === "unlinked") return json(403, { error: "patient has not selected this doctor" });
+  const rows = await listPrescriptions(c.env.DB, "p.id = ?", created.id);
+  return json(201, { prescription: rows[0] });
+});
+
+app.get("/api/v1/doctor/prescriptions", async (c) => {
+  const actor = await requireRole(c.env.DB, bearer(c.req.raw), "doctor");
+  if (actor === "401") return json(401, { error: "login required" });
+  if (actor === "403") return json(403, { error: "role required" });
+  const patientID = Number(c.req.query("patient_user_id") ?? "0");
+  const rows = await listPrescriptions(c.env.DB, "p.doctor_user_id = ? AND (? = 0 OR p.patient_user_id = ?)", actor.id, patientID, patientID);
+  return json(200, { prescriptions: rows });
+});
+
+app.get("/api/v1/doctors", async (c) => {
+  const actor = await requireRole(c.env.DB, bearer(c.req.raw), "patient");
+  if (actor === "401") return json(401, { error: "login required" });
+  if (actor === "403") return json(403, { error: "role required" });
+  const limit = Math.min(100, Math.max(1, Number(c.req.query("limit") ?? "50") || 50));
+  const offset = Math.max(0, Number(c.req.query("offset") ?? "0") || 0);
+  const doctors = await searchDoctors(c.env.DB, "approved", "", c.req.query("specialty") ?? "", c.req.query("q") ?? "", true, limit, offset);
+  return json(200, { doctors });
+});
+
+app.post("/api/v1/patient/select-doctor", async (c) => {
+  const actor = await requireRole(c.env.DB, bearer(c.req.raw), "patient");
+  if (actor === "401") return json(401, { error: "login required" });
+  if (actor === "403") return json(403, { error: "role required" });
+  const body = await readJSON(c.req.raw);
+  if (!body.ok) return json(400, { error: "invalid JSON" });
+  const doctorID = Number(body.value.doctor_user_id ?? 0);
+  const ok = await selectDoctor(c.env.DB, actor.id, doctorID);
+  if (!ok) return json(403, { error: "doctor is not approved" });
+  return json(200, { doctor: await selectedDoctor(c.env.DB, actor.id) });
+});
+
+app.get("/api/v1/patient/doctor", async (c) => {
+  const actor = await requireRole(c.env.DB, bearer(c.req.raw), "patient");
+  if (actor === "401") return json(401, { error: "login required" });
+  if (actor === "403") return json(403, { error: "role required" });
+  return json(200, { doctor: await selectedDoctor(c.env.DB, actor.id) });
+});
+
+app.get("/api/v1/patient/prescriptions", async (c) => {
+  const actor = await requireRole(c.env.DB, bearer(c.req.raw), "patient");
+  if (actor === "401") return json(401, { error: "login required" });
+  if (actor === "403") return json(403, { error: "role required" });
+  return json(200, { prescriptions: await listPrescriptions(c.env.DB, "p.patient_user_id = ?", actor.id) });
 });
 
 app.get("/api/v1/devices/me", async (c) => {
@@ -559,6 +690,46 @@ app.post("/api/v1/ground-truth/import", async (c) => {
   return json(201, { imported: batch.length });
 });
 
+app.get("/api/v1/admin/doctors", async (c) => {
+  const user = await requireAdmin(c);
+  if (user instanceof Response) return user;
+  const limit = Math.min(100, Math.max(1, Number(c.req.query("limit") ?? "50") || 50));
+  const offset = Math.max(0, Number(c.req.query("offset") ?? "0") || 0);
+  const doctors = await searchDoctors(c.env.DB, c.req.query("status") ?? "", (c.req.query("email") ?? "").trim(), "", "", false, limit, offset);
+  return json(200, { doctors });
+});
+
+app.get("/api/v1/admin/doctors/:user_id/credential", async (c) => {
+  const user = await requireAdmin(c);
+  if (user instanceof Response) return user;
+  const profile = await loadProfile(c.env.DB, Number(c.req.param("user_id")), true);
+  if (!profile) return json(404, { error: "doctor not found" });
+  return json(200, { credential: profile });
+});
+
+app.post("/api/v1/admin/doctors/:user_id/review", async (c) => {
+  const user = await requireAdmin(c);
+  if (user instanceof Response) return user;
+  const body = await readJSON(c.req.raw);
+  if (!body.ok) return json(400, { error: "invalid JSON" });
+  const decision = String(body.value.decision ?? "");
+  if (decision !== "approved" && decision !== "rejected") return json(400, { error: "decision must be approved or rejected" });
+  const staff = await userByToken(c.env.DB, bearer(c.req.raw));
+  const profile = await reviewDoctor(c.env.DB, Number(c.req.param("user_id")), staff?.id ?? 0, decision, String(body.value.review_note ?? "").trim());
+  if (!profile) return json(404, { error: "doctor not found" });
+  return json(200, { profile });
+});
+
+app.get("/api/v1/admin/prescriptions", async (c) => {
+  const user = await requireAdmin(c);
+  if (user instanceof Response) return user;
+  const email = (c.req.query("email") ?? "").trim();
+  const limit = Math.min(100, Math.max(1, Number(c.req.query("limit") ?? "50") || 50));
+  const offset = Math.max(0, Number(c.req.query("offset") ?? "0") || 0);
+  const rows = await listPrescriptions(c.env.DB, "(? = '' OR d.email LIKE ? ESCAPE '\\' OR pat.email LIKE ? ESCAPE '\\')", email, email ? `%${email.toLowerCase()}%` : "%", email ? `%${email.toLowerCase()}%` : "%");
+  return json(200, { prescriptions: rows.slice(offset, offset + limit) });
+});
+
 app.get("/api/v1/admin/users/by-email", async (c) => {
   const user = await requireAdmin(c);
   if (user instanceof Response) return user;
@@ -709,20 +880,20 @@ function bearer(request: Request): string {
   return value.slice(prefix.length).trim();
 }
 
-async function readText(request: Request): Promise<{ ok: true; value: string } | { ok: false }> {
+async function readText(request: Request, max = MAX_BODY): Promise<{ ok: true; value: string } | { ok: false }> {
   const declared = request.headers.get("content-length");
-  if (declared && Number(declared) > MAX_BODY) {
+  if (declared && Number(declared) > max) {
     return { ok: false };
   }
   const textBody = await request.text();
-  if (textBody.length > MAX_BODY) {
+  if (textBody.length > max) {
     return { ok: false };
   }
   return { ok: true, value: textBody };
 }
 
-async function readJSON(request: Request): Promise<{ ok: true; value: Record<string, unknown> } | { ok: false }> {
-  const textBody = await readText(request);
+async function readJSON(request: Request, max = MAX_BODY): Promise<{ ok: true; value: Record<string, unknown> } | { ok: false }> {
+  const textBody = await readText(request, max);
   if (!textBody.ok) {
     return { ok: false };
   }

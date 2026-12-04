@@ -690,5 +690,61 @@
         "type": "String"
       }
     }
+  },
+  "clinicalChooseDoctor": "Choose a doctor",
+  "clinicalCurrentDoctor": "Current doctor {name} · {specialty}",
+  "clinicalSearch": "Search",
+  "clinicalYears": "{count} years",
+  "clinicalSelect": "Select",
+  "clinicalNetwork": "Network unavailable",
+  "clinicalMyRx": "My prescriptions",
+  "clinicalDays": "{count} days",
+  "clinicalMakeReminder": "Add reminder",
+  "clinicalCredentials": "Credentials",
+  "clinicalStatus": "Status {status}",
+  "clinicalSpecialty": "Specialty",
+  "clinicalHospital": "Hospital",
+  "clinicalYearsLabel": "Years of experience",
+  "clinicalBio": "About",
+  "clinicalLicense": "License number",
+  "clinicalUpload": "Upload license",
+  "clinicalFileRejected": "Use a JPEG, PNG, WebP, or PDF under 2MB",
+  "clinicalPrescribe": "Prescribe",
+  "clinicalNeedApproval": "Prescribing stays closed until the license is approved",
+  "clinicalMedication": "Medication",
+  "clinicalDosage": "Dosage",
+  "clinicalFrequency": "Frequency",
+  "clinicalDuration": "Duration in days",
+  "clinicalPrescribed": "Prescription saved",
+  "@clinicalCurrentDoctor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "specialty": {
+        "type": "String"
+      }
+    }
+  },
+  "@clinicalYears": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@clinicalDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@clinicalStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
   }
 }
