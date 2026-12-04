@@ -21,5 +21,5 @@ STALE_AFTER = "15m"
 [[d1_databases]]
 binding = "DB"
 database_name = "bylwapp"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "08d48fd3-9a20-48e4-92ad-9d1bf15b6aad"
 migrations_dir = "migrations"
