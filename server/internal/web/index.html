@@ -340,7 +340,7 @@
     var LOCALES = ["zh-CN", "zh-TW", "en", "es", "fr", "de", "ja", "ko", "pt", "ru", "ar", "hi", "fil"];
     var RTL = { ar: true };
     var TITLES = { overview: "nav.overview", devices: "nav.devices", records: "nav.records", research: "title.research", reconcile: "nav.reconcile", exports: "nav.exports", settings: "nav.settings" };
-    var TYPES = ["blood_pressure", "heart_rate", "steps", "spo2", "sleep", "sleep_session", "stress", "hrv", "temperature", "operating_state", "reminder", "care_attention", "worn_state", "data_gap", "usability_task", "sus"];
+    var TYPES = ["blood_pressure", "heart_rate", "steps", "spo2", "sleep", "sleep_session", "stress", "hrv", "temperature", "raw_event", "gesture", "operating_state", "reminder", "care_attention", "worn_state", "data_gap", "usability_task", "sus"];
     var KINDS = ["blood_pressure", "heart_rate", "ring", "collector"];
     var OPS = ["NOMINAL", "BLE_DISCONNECTED", "NETWORK_DEGRADED", "AUTH_FAILURE", "CLOCK_DEGRADED"];
     var TASKS = ["unassisted", "assisted", "abandoned", "not_started"];
@@ -554,6 +554,15 @@
         if (v.stage) return t("value.sleepStage", { type: label, stage: v.stage });
         if (v.duration_min != null) return t("value.sleepDuration", { type: label, duration: t("value.minutes", { v: num(v.duration_min) }) });
         return label;
+      }
+      if (type === "gesture") return v.hex ? t("value.gesture", { hex: String(v.hex) }) : t("type.gesture");
+      if (type === "raw_event") {
+        var label = v.label == null ? "" : String(v.label);
+        var hex = v.hex == null ? "" : String(v.hex);
+        if (label && hex) return t("value.raw_event", { label: label, hex: hex });
+        if (label) return t("value.raw_label", { label: label });
+        if (hex) return t("value.raw_hex", { hex: hex });
+        return t("type.raw_event");
       }
       if (type === "worn_state") return v.worn ? t("value.worn") : t("value.notWorn");
       if (type === "reminder") return t("value.reminder", { v: v.disposition || "" });

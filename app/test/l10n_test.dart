@@ -8,6 +8,7 @@ import 'package:bylwapp/app.dart';
 import 'package:bylwapp/ble/ble_client.dart';
 import 'package:bylwapp/data/memory_health_repository.dart';
 import 'package:bylwapp/l10n/l10n.dart';
+import 'package:bylwapp/models/health_record.dart';
 import 'package:bylwapp/settings/settings_store.dart';
 import 'package:bylwapp/usability/sus.dart';
 
@@ -133,6 +134,60 @@ void main() {
 
       final zh = lookupAppLocalizations(const Locale('zh'));
       expect(zh.scanSyncParsed(3), '同步解析到 3 条记录');
+    });
+
+    test('ring packet and gesture rows use localized summaries', () {
+      final when = DateTime.utc(2026, 11, 27, 6, 20, 5);
+      useAppStrings(const Locale('zh'));
+      expect(measurementLabel('gesture'), '手势');
+      expect(measurementLabel('raw_event'), '戒指报文');
+      expect(
+        summarize(
+          HealthMeasurement(
+            type: 'gesture',
+            unit: 'event',
+            recordedAt: when,
+            values: {'hex': '02 02'},
+          ),
+        ),
+        '手势 · \u206602 02\u2069',
+      );
+      expect(
+        summarize(
+          HealthMeasurement(
+            type: 'raw_event',
+            unit: 'hex',
+            recordedAt: when,
+            values: {'label': '未知 0x73', 'hex': '73 01'},
+          ),
+        ),
+        '未知 0x73 · \u206673 01\u2069',
+      );
+      expect(
+        summarize(
+          HealthMeasurement(
+            type: 'raw_event',
+            unit: 'hex',
+            recordedAt: when,
+            values: {'hex': '73 01'},
+          ),
+        ),
+        '\u206673 01\u2069',
+      );
+
+      useAppStrings(const Locale('en'));
+      expect(measurementLabel('gesture'), 'Gesture');
+      expect(
+        summarize(
+          HealthMeasurement(
+            type: 'gesture',
+            unit: 'event',
+            recordedAt: when,
+            values: const {},
+          ),
+        ),
+        'Gesture',
+      );
     });
 
     test('intl number and clock formatters work for all 13 locales', () {
