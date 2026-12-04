@@ -1,4 +1,17 @@
 import { Hono } from "hono";
+import {
+  accountProvider,
+  appRole,
+  appUserByEmail,
+  appUserByToken,
+  displayName,
+  isUniqueError,
+  loginAppUser,
+  normalizeGoogleEmail,
+  publicUser,
+  registerAppUser,
+  searchAppUsers,
+} from "./accounts";
 import { localizedAdminPage, matchLocale } from "./i18n";
 import { csvLine, encode, jsonBody, Ordered, Raw } from "./json";
 import { summarizeRQ1, summarizeRQ2, summarizeRQ3, summarizeRQ4, type Rate, type RQ1, type RQ2, type RQ4, type SUSResult } from "./metrics";
@@ -101,13 +114,68 @@ app.all("/", (c) => {
   return new Response(localizedAdminPage(locale), { status: 200, headers });
 });
 
+const registerHits = new Map<string, number[]>();
+
+function allowRegister(ip: string): boolean {
+  const now = Date.now();
+  const recent = (registerHits.get(ip) ?? []).filter((at) => now - at < 60_000);
+  if (recent.length >= 5) {
+    registerHits.set(ip, recent);
+    return false;
+  }
+  recent.push(now);
+  registerHits.set(ip, recent);
+  return true;
+}
+
+app.post("/api/v1/auth/register", async (c) => {
+  const ip = c.req.header("cf-connecting-ip") || c.req.header("x-forwarded-for") || "local";
+  if (!allowRegister(ip)) {
+    return json(429, { error: "too many registrations" }, { "Retry-After": "60" });
+  }
+  const body = await readJSON(c.req.raw);
+  if (!body.ok) return json(400, { error: "invalid JSON" });
+  const emailRaw = typeof body.value.email === "string" ? body.value.email : "";
+  const normalized = normalizeGoogleEmail(emailRaw);
+  if (!normalized.email) return json(400, { error: normalized.error });
+  const role = appRole(typeof body.value.role === "string" ? body.value.role : "");
+  if (!role) return json(400, { error: "role is not allowed" });
+  const password = typeof body.value.password === "string" ? body.value.password : "";
+  if (password.length < 8) return json(400, { error: "password must be at least 8 characters" });
+  const idToken = typeof body.value.id_token === "string" ? body.value.id_token : "";
+  const provider = accountProvider(normalized.email, idToken);
+  if (!provider.provider) return json(400, { error: provider.error });
+  const name = displayName(typeof body.value.display_name === "string" ? body.value.display_name : "", normalized.email);
+  try {
+    const user = await registerAppUser(c.env.DB, normalized.email, name, role, password, provider.provider);
+    return json(201, { user: publicUser(user) });
+  } catch (err) {
+    if (isUniqueError(err)) return json(409, { error: "email already registered" });
+    return failure(err, "register failed");
+  }
+});
+
 app.post("/api/v1/auth/login", async (c) => {
   const body = await readJSON(c.req.raw);
   if (!body.ok) {
     return json(400, { error: "invalid JSON" });
   }
   const username = typeof body.value.username === "string" ? body.value.username.trim() : "";
+  const emailRaw = typeof body.value.email === "string" ? body.value.email : "";
   const password = typeof body.value.password === "string" ? body.value.password : "";
+  if (emailRaw.trim() !== "" && username === "") {
+    const normalized = normalizeGoogleEmail(emailRaw);
+    if (!normalized.email) return json(400, { error: normalized.error });
+    const session = await loginAppUser(c.env.DB, normalized.email, password, SESSION_TTL_MS);
+    if (!session) return json(401, { error: "invalid credentials" });
+    return json(200, {
+      token: session.token,
+      email: session.user.email,
+      display_name: session.user.display_name,
+      role: session.user.role,
+      user: publicUser(session.user),
+    });
+  }
   try {
     await ensureAdmin(c.env);
   } catch (err) {
@@ -118,6 +186,16 @@ app.post("/api/v1/auth/login", async (c) => {
     return json(401, { error: "invalid credentials" });
   }
   return json(200, { token: session.token, role: session.user.role, username: session.user.username });
+});
+
+app.get("/api/v1/auth/me", async (c) => {
+  const token = bearer(c.req.raw);
+  if (!token) return json(401, { error: "login required" });
+  const account = await appUserByToken(c.env.DB, token);
+  if (account) return json(200, publicUser(account));
+  const staff = await userByToken(c.env.DB, token);
+  if (!staff) return json(401, { error: "login required" });
+  return json(200, { id: staff.id, username: staff.username, display_name: staff.username, role: staff.role });
 });
 
 app.get("/api/v1/devices/me", async (c) => {
@@ -479,6 +557,30 @@ app.post("/api/v1/ground-truth/import", async (c) => {
     return transient.status === 503 ? transient : json(400, { error: "could not import a row" });
   }
   return json(201, { imported: batch.length });
+});
+
+app.get("/api/v1/admin/users/by-email", async (c) => {
+  const user = await requireAdmin(c);
+  if (user instanceof Response) return user;
+  const normalized = normalizeGoogleEmail(c.req.query("email") ?? "");
+  if (!normalized.email) return json(400, { error: normalized.error });
+  const account = await appUserByEmail(c.env.DB, normalized.email);
+  if (!account) return json(404, { error: "user not found" });
+  return json(200, { user: publicUser(account) });
+});
+
+app.get("/api/v1/admin/users", async (c) => {
+  const user = await requireAdmin(c);
+  if (user instanceof Response) return user;
+  const email = (c.req.query("email") ?? "").trim();
+  const roleRaw = (c.req.query("role") ?? "").trim();
+  if (roleRaw !== "" && !appRole(roleRaw)) return json(400, { error: "role is not allowed" });
+  const limitRaw = Number(c.req.query("limit") ?? "50");
+  const offsetRaw = Number(c.req.query("offset") ?? "0");
+  const limit = !Number.isInteger(limitRaw) || limitRaw <= 0 || limitRaw > 100 ? 50 : limitRaw;
+  const offset = !Number.isInteger(offsetRaw) || offsetRaw < 0 ? 0 : offsetRaw;
+  const users = await searchAppUsers(c.env.DB, email, roleRaw, limit, offset);
+  return json(200, { users: users.map(publicUser), limit, offset });
 });
 
 app.post("/api/v1/admin/users", async (c) => {

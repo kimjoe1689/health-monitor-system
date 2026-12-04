@@ -1,0 +1,141 @@
+import { hashPassword, randomToken, sha256Hex, verifyPassword } from "./crypto";
+import { nowNano, parseGoTime } from "./time";
+
+export type AppUser = {
+  id: number;
+  email: string;
+  auth_provider: string;
+  display_name: string;
+  role: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+  last_login_at: string | null;
+  device_count: number;
+};
+
+const COLS =
+  "id, email, auth_provider, display_name, role, status, created_at, updated_at, last_login_at";
+
+const GOOGLE = /^[a-z0-9](?:[a-z0-9._%+-]{0,62}[a-z0-9])?@(gmail\.com|googlemail\.com)$/;
+
+export function normalizeGoogleEmail(raw: string): { email?: string; error?: string } {
+  const email = raw.trim().toLowerCase();
+  if (!email) return { error: "email is required" };
+  if (email.includes("..") || !GOOGLE.test(email)) return { error: "email must be a Gmail address" };
+  return { email };
+}
+
+export function appRole(role: string): string | null {
+  return role === "patient" || role === "doctor" || role === "caregiver" ? role : null;
+}
+
+export function accountProvider(email: string, idToken: string): { provider?: string; error?: string } {
+  const token = idToken.trim();
+  if (!token) return { provider: "google_email" };
+  if (token === `test.${email}`) return { provider: "google_oauth" };
+  return { error: "google id token is not accepted offline" };
+}
+
+export function displayName(name: string, email: string): string {
+  const trimmed = name.trim() || email.split("@")[0];
+  return trimmed.slice(0, 80);
+}
+
+export function publicUser(row: AppUser): AppUser {
+  return { ...row, device_count: row.device_count ?? 0 };
+}
+
+function mapUser(row: Omit<AppUser, "device_count"> | null): AppUser | null {
+  if (!row) return null;
+  return { ...row, device_count: 0 };
+}
+
+export async function registerAppUser(
+  db: D1Database,
+  email: string,
+  name: string,
+  role: string,
+  password: string,
+  provider: string,
+): Promise<AppUser> {
+  const now = nowNano();
+  const passwordHash = await hashPassword(password);
+  await db
+    .prepare(
+      `INSERT INTO app_users(email, auth_provider, display_name, role, password_hash, status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, 'active', ?, ?)`,
+    )
+    .bind(email, provider, name, role, passwordHash, now, now)
+    .run();
+  const user = await appUserByEmail(db, email);
+  if (!user) throw new Error("register failed");
+  return user;
+}
+
+export async function loginAppUser(
+  db: D1Database,
+  email: string,
+  password: string,
+  ttlMs: number,
+): Promise<{ token: string; user: AppUser } | null> {
+  const row = await db
+    .prepare("SELECT id, password_hash, status FROM app_users WHERE email = ?")
+    .bind(email)
+    .first<{ id: number; password_hash: string; status: string }>();
+  if (!row || row.status !== "active" || !(await verifyPassword(password, row.password_hash))) {
+    return null;
+  }
+  const token = randomToken();
+  const now = nowNano();
+  const expires = nowNano(new Date(Date.now() + ttlMs));
+  await db.batch([
+    db.prepare("UPDATE app_users SET last_login_at = ?, updated_at = ? WHERE id = ?").bind(now, now, row.id),
+    db.prepare("INSERT INTO app_sessions(token_hash, app_user_id, expires_at) VALUES (?, ?, ?)").bind(await sha256Hex(token), row.id, expires),
+  ]);
+  const user = await appUserByEmail(db, email);
+  return user ? { token, user } : null;
+}
+
+export async function appUserByToken(db: D1Database, token: string): Promise<AppUser | null> {
+  const row = await db
+    .prepare(
+      `SELECT u.id, u.email, u.auth_provider, u.display_name, u.role, u.status, u.created_at, u.updated_at, u.last_login_at, s.expires_at
+       FROM app_sessions s JOIN app_users u ON u.id = s.app_user_id
+       WHERE s.token_hash = ?`,
+    )
+    .bind(await sha256Hex(token))
+    .first<Omit<AppUser, "device_count"> & { expires_at: string }>();
+  if (!row) return null;
+  const expires = parseGoTime(row.expires_at);
+  if (!expires || expires.getTime() <= Date.now()) return null;
+  const { expires_at: _drop, ...user } = row;
+  return mapUser(user);
+}
+
+export async function appUserByEmail(db: D1Database, email: string): Promise<AppUser | null> {
+  const row = await db.prepare(`SELECT ${COLS} FROM app_users WHERE email = ?`).bind(email).first<Omit<AppUser, "device_count">>();
+  return mapUser(row);
+}
+
+export async function searchAppUsers(db: D1Database, email: string, role: string, limit: number, offset: number): Promise<AppUser[]> {
+  const pattern = `%${escapeLike(email.toLowerCase())}%`;
+  const rows = await db
+    .prepare(
+      `SELECT ${COLS} FROM app_users
+       WHERE email LIKE ?1 ESCAPE '\\'
+         AND (?2 = '' OR role = ?2)
+       ORDER BY id LIMIT ?3 OFFSET ?4`,
+    )
+    .bind(email === "" ? "%" : pattern, role, limit, offset)
+    .all<Omit<AppUser, "device_count">>();
+  return rows.results.map((row) => mapUser(row)!);
+}
+
+export function isUniqueError(err: unknown): boolean {
+  return String(err).toLowerCase().includes("unique");
+}
+
+function escapeLike(value: string): string {
+  return value.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_");
+}

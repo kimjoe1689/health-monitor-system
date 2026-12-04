@@ -80,7 +80,7 @@
   "typeTemperature": "Temperature",
   "typeRawEvent": "Ring packet",
   "typeGesture": "Gesture",
-  "summaryGesture": "Gesture · \u2066{hex}\u2069",
+  "summaryGesture": "Gesture · ⁦{hex}⁩",
   "@summaryGesture": {
     "placeholders": {
       "hex": {
@@ -88,7 +88,7 @@
       }
     }
   },
-  "summaryRawEvent": "{label} · \u2066{hex}\u2069",
+  "summaryRawEvent": "{label} · ⁦{hex}⁩",
   "@summaryRawEvent": {
     "placeholders": {
       "label": {
@@ -107,7 +107,7 @@
       }
     }
   },
-  "summaryRawHex": "\u2066{hex}\u2069",
+  "summaryRawHex": "⁦{hex}⁩",
   "@summaryRawHex": {
     "placeholders": {
       "hex": {
@@ -654,6 +654,39 @@
         "type": "String"
       },
       "status": {
+        "type": "String"
+      }
+    }
+  },
+  "accountTitle": "Gmail account",
+  "accountRegister": "Register",
+  "accountLogin": "Sign in",
+  "accountEmail": "Gmail address",
+  "accountEmailInvalid": "Use a Gmail address",
+  "accountName": "Name",
+  "accountPassword": "Password",
+  "accountPasswordShort": "Use at least 8 characters",
+  "accountRole": "Role",
+  "accountRolePatient": "Patient",
+  "accountRoleDoctor": "Doctor",
+  "accountRoleCaregiver": "Caregiver",
+  "accountSubmitRegister": "Create account",
+  "accountSubmitLogin": "Sign in",
+  "accountSwitchToLogin": "I already have an account",
+  "accountSwitchToRegister": "Create an account",
+  "accountEmailTaken": "This address is already registered",
+  "accountRoleRejected": "That role is not allowed",
+  "accountAuthFailed": "Wrong address or password",
+  "accountNetwork": "Network unavailable",
+  "accountSignedIn": "{email} · {role}",
+  "accountSignOut": "Sign out",
+  "accountOpen": "Gmail account",
+  "@accountSignedIn": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      },
+      "role": {
         "type": "String"
       }
     }

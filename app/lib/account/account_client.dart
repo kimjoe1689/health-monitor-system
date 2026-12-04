@@ -1,0 +1,112 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+class AccountException implements Exception {
+  AccountException(this.message, {this.statusCode});
+
+  final String message;
+  final int? statusCode;
+}
+
+class AccountSession {
+  const AccountSession({
+    required this.token,
+    required this.email,
+    required this.displayName,
+    required this.role,
+  });
+
+  final String token;
+  final String email;
+  final String displayName;
+  final String role;
+}
+
+class AccountClient {
+  AccountClient({required this.baseUrl, http.Client? httpClient})
+    : _client = httpClient ?? http.Client();
+
+  final String baseUrl;
+  final http.Client _client;
+
+  Future<AccountSession> register({
+    required String email,
+    required String password,
+    required String role,
+    required String displayName,
+  }) {
+    return _post('/api/v1/auth/register', {
+      'email': email,
+      'password': password,
+      'role': role,
+      'display_name': displayName,
+    }, expectUser: true);
+  }
+
+  Future<AccountSession> login({
+    required String email,
+    required String password,
+  }) {
+    return _post('/api/v1/auth/login', {
+      'email': email,
+      'password': password,
+    }, expectUser: false);
+  }
+
+  Future<AccountSession> _post(
+    String path,
+    Map<String, String> body, {
+    required bool expectUser,
+  }) async {
+    final http.Response response;
+    try {
+      response = await _client
+          .post(
+            _uri(path),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode(body),
+          )
+          .timeout(const Duration(seconds: 12));
+    } catch (error) {
+      throw AccountException(error.toString());
+    }
+    Map<String, dynamic> json = {};
+    if (response.body.isNotEmpty) {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) json = decoded;
+    }
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw AccountException(
+        json['error']?.toString() ?? 'request failed',
+        statusCode: response.statusCode,
+      );
+    }
+    final user = json['user'];
+    final email = (json['email'] ?? (user is Map ? user['email'] : null))
+        ?.toString();
+    final name =
+        (json['display_name'] ?? (user is Map ? user['display_name'] : null))
+            ?.toString() ??
+        '';
+    final role = (json['role'] ?? (user is Map ? user['role'] : null))
+        ?.toString();
+    final token = json['token']?.toString() ?? '';
+    if (email == null || role == null || (!expectUser && token.isEmpty)) {
+      throw AccountException('incomplete account response');
+    }
+    return AccountSession(
+      token: token,
+      email: email,
+      displayName: name,
+      role: role,
+    );
+  }
+
+  Uri _uri(String path) {
+    final root = baseUrl.endsWith('/')
+        ? baseUrl.substring(0, baseUrl.length - 1)
+        : baseUrl;
+    return Uri.parse('$root$path');
+  }
+}

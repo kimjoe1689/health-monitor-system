@@ -1,0 +1,227 @@
+package httpapi
+
+import (
+	"errors"
+	"net"
+	"net/http"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/kimjoe1689/health-monitor-system/server/internal/account"
+	"github.com/kimjoe1689/health-monitor-system/server/internal/store"
+)
+
+const (
+	registerLimit  = 5
+	registerWindow = time.Minute
+)
+
+func (h *handler) registerAccount(w http.ResponseWriter, r *http.Request) {
+	if !h.registerLimit.allow(clientIP(r), time.Now(), registerLimit, registerWindow) {
+		w.Header().Set("Retry-After", "60")
+		writeError(w, http.StatusTooManyRequests, "too many registrations")
+		return
+	}
+	var body struct {
+		Email       string `json:"email"`
+		Password    string `json:"password"`
+		Role        string `json:"role"`
+		DisplayName string `json:"display_name"`
+		IDToken     string `json:"id_token"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	email, err := account.NormalizeGoogleEmail(body.Email)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	role, err := account.AppRole(body.Role)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if len(body.Password) < 8 {
+		writeError(w, http.StatusBadRequest, account.ErrPassword.Error())
+		return
+	}
+	provider, err := account.Provider(email, body.IDToken)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	user, err := h.store.RegisterAppUser(r.Context(), email, account.DisplayName(body.DisplayName, email), role, body.Password, provider)
+	if errors.Is(err, store.ErrConflict) {
+		writeError(w, http.StatusConflict, "email already registered")
+		return
+	}
+	if err != nil {
+		h.storeError(w, r, err, "register failed")
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{"user": publicAppUser(user)})
+}
+
+func (h *handler) loginAccount(w http.ResponseWriter, r *http.Request, email, password string) {
+	normalized, err := account.NormalizeGoogleEmail(email)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	token, user, err := h.store.LoginAppUser(r.Context(), normalized, password, 12*time.Hour)
+	if errors.Is(err, store.ErrNotFound) {
+		writeError(w, http.StatusUnauthorized, "invalid credentials")
+		return
+	}
+	if err != nil {
+		h.storeError(w, r, err, "login failed")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"token":        token,
+		"email":        user.Email,
+		"display_name": user.DisplayName,
+		"role":         user.Role,
+		"user":         publicAppUser(user),
+	})
+}
+
+func (h *handler) accountMe(w http.ResponseWriter, r *http.Request) {
+	token := bearer(r)
+	if token == "" {
+		writeError(w, http.StatusUnauthorized, "login required")
+		return
+	}
+	user, err := h.store.AppUserByToken(r.Context(), token)
+	if err == nil {
+		writeJSON(w, http.StatusOK, publicAppUser(user))
+		return
+	}
+	if !errors.Is(err, store.ErrNotFound) {
+		h.storeError(w, r, err, "session lookup failed")
+		return
+	}
+	staff, err := h.store.UserByToken(r.Context(), token)
+	if err != nil {
+		writeError(w, http.StatusUnauthorized, "login required")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"id":           staff.ID,
+		"username":     staff.Username,
+		"display_name": staff.Username,
+		"role":         staff.Role,
+	})
+}
+
+func (h *handler) adminListUsers(w http.ResponseWriter, r *http.Request) {
+	email := strings.TrimSpace(r.URL.Query().Get("email"))
+	role := strings.TrimSpace(r.URL.Query().Get("role"))
+	if role != "" {
+		if _, err := account.AppRole(role); err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+	}
+	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
+	offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
+	users, err := h.store.SearchAppUsers(r.Context(), email, role, limit, offset)
+	if err != nil {
+		h.storeError(w, r, err, "user search failed")
+		return
+	}
+	out := make([]map[string]any, 0, len(users))
+	for _, user := range users {
+		out = append(out, publicAppUser(user))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"users": out, "limit": boundLimit(limit), "offset": boundOffset(offset)})
+}
+
+func (h *handler) adminUserByEmail(w http.ResponseWriter, r *http.Request) {
+	email, err := account.NormalizeGoogleEmail(r.URL.Query().Get("email"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	user, err := h.store.AppUserByEmail(r.Context(), email)
+	if errors.Is(err, store.ErrNotFound) {
+		writeError(w, http.StatusNotFound, "user not found")
+		return
+	}
+	if err != nil {
+		h.storeError(w, r, err, "user lookup failed")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"user": publicAppUser(user)})
+}
+
+func publicAppUser(user store.AppUser) map[string]any {
+	var last any
+	if user.LastLoginAt != nil {
+		last = user.LastLoginAt.UTC().Format(time.RFC3339Nano)
+	}
+	return map[string]any{
+		"id":            user.ID,
+		"email":         user.Email,
+		"display_name":  user.DisplayName,
+		"role":          user.Role,
+		"auth_provider": user.AuthProvider,
+		"status":        user.Status,
+		"created_at":    user.CreatedAt.UTC().Format(time.RFC3339Nano),
+		"updated_at":    user.UpdatedAt.UTC().Format(time.RFC3339Nano),
+		"last_login_at": last,
+		"device_count":  user.DeviceCount,
+	}
+}
+
+func boundLimit(limit int) int {
+	if limit <= 0 || limit > 100 {
+		return 50
+	}
+	return limit
+}
+
+func boundOffset(offset int) int {
+	if offset < 0 {
+		return 0
+	}
+	return offset
+}
+
+func clientIP(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		return r.RemoteAddr
+	}
+	return host
+}
+
+type rateWindow struct {
+	mu   sync.Mutex
+	hits map[string][]time.Time
+}
+
+func newRateWindow() *rateWindow {
+	return &rateWindow{hits: map[string][]time.Time{}}
+}
+
+func (w *rateWindow) allow(key string, now time.Time, limit int, window time.Duration) bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	prev := w.hits[key]
+	recent := make([]time.Time, 0, len(prev)+1)
+	for _, at := range prev {
+		if now.Sub(at) < window {
+			recent = append(recent, at)
+		}
+	}
+	if len(recent) >= limit {
+		w.hits[key] = recent
+		return false
+	}
+	w.hits[key] = append(recent, now)
+	return true
+}

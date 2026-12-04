@@ -57,7 +57,7 @@ func New(st *store.Store, staleAfter time.Duration, opts ...Option) http.Handler
 	for _, opt := range opts {
 		opt(&o)
 	}
-	h := &handler{store: st, staleAfter: staleAfter, logger: o.logger, draining: o.draining}
+	h := &handler{store: st, staleAfter: staleAfter, logger: o.logger, draining: o.draining, registerLimit: newRateWindow()}
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(recoverer(o.logger))
@@ -71,7 +71,9 @@ func New(st *store.Store, staleAfter time.Duration, opts ...Option) http.Handler
 		r.Use(middleware.Timeout(30 * time.Second))
 		r.Get("/", web.Handler())
 		r.Head("/", web.Handler())
+		r.Post("/api/v1/auth/register", h.registerAccount)
 		r.Post("/api/v1/auth/login", h.login)
+		r.Get("/api/v1/auth/me", h.accountMe)
 		r.Get("/api/v1/devices/me", h.me)
 		r.Post("/api/v1/devices/register", h.registerDevice)
 		r.Post("/api/v1/devices/pair", h.pair)
@@ -94,6 +96,8 @@ func New(st *store.Store, staleAfter time.Duration, opts ...Option) http.Handler
 			r.Get("/api/v1/ground-truth", h.listGroundTruth)
 			r.Post("/api/v1/ground-truth", h.addGroundTruth)
 			r.Post("/api/v1/ground-truth/import", h.importGroundTruth)
+			r.With(h.requireAdmin).Get("/api/v1/admin/users/by-email", h.adminUserByEmail)
+			r.With(h.requireAdmin).Get("/api/v1/admin/users", h.adminListUsers)
 			r.With(h.requireAdmin).Post("/api/v1/admin/users", h.createUser)
 			r.With(h.requireAdmin).Post("/api/v1/admin/devices", h.createDevice)
 			r.With(h.requireAdmin).Post("/api/v1/admin/devices/{device_id}/tokens", h.createToken)
@@ -104,10 +108,11 @@ func New(st *store.Store, staleAfter time.Duration, opts ...Option) http.Handler
 }
 
 type handler struct {
-	store      *store.Store
-	staleAfter time.Duration
-	logger     *slog.Logger
-	draining   func() bool
+	store         *store.Store
+	staleAfter    time.Duration
+	logger        *slog.Logger
+	draining      func() bool
+	registerLimit *rateWindow
 }
 
 // storeError maps persistence failures. A database that stays locked is a
@@ -283,9 +288,14 @@ func (h *handler) ready(w http.ResponseWriter, r *http.Request) {
 func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Username string `json:"username"`
+		Email    string `json:"email"`
 		Password string `json:"password"`
 	}
 	if !decode(w, r, &body) {
+		return
+	}
+	if strings.TrimSpace(body.Email) != "" && strings.TrimSpace(body.Username) == "" {
+		h.loginAccount(w, r, body.Email, body.Password)
 		return
 	}
 	token, user, err := h.store.Login(r.Context(), strings.TrimSpace(body.Username), body.Password, 12*time.Hour)

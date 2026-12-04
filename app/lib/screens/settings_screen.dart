@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:bylwapp/account/account_client.dart';
+import 'package:bylwapp/account/account_store.dart';
 import 'package:bylwapp/api/server_client.dart';
 import 'package:bylwapp/l10n/errors.dart';
 import 'package:bylwapp/l10n/l10n.dart';
+import 'package:bylwapp/screens/account_screen.dart';
 import 'package:bylwapp/settings/settings_store.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -14,6 +17,7 @@ class SettingsScreen extends StatefulWidget {
     this.embedded = false,
     this.onOpenDebug,
     this.onChanged,
+    this.accountStore,
   });
 
   final SettingsStore settings;
@@ -22,6 +26,7 @@ class SettingsScreen extends StatefulWidget {
   final bool embedded;
   final VoidCallback? onOpenDebug;
   final VoidCallback? onChanged;
+  final AccountStore? accountStore;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -31,10 +36,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _controller = TextEditingController();
   bool _ready = false;
   bool _busy = false;
+  AccountSession? _account;
 
   @override
   void initState() {
     super.initState();
+    widget.accountStore?.read().then((session) {
+      if (mounted) setState(() => _account = session);
+    });
     widget.settings.getServerBaseUrl().then((url) {
       if (!mounted) {
         return;
@@ -105,6 +114,52 @@ class _SettingsScreenState extends State<SettingsScreen> {
       children: [
         Text(l.navMe, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 8),
+        if (widget.accountStore != null) ...[
+          if (_account != null)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Directionality(
+                textDirection: TextDirection.ltr,
+                child: Text(_account!.email),
+              ),
+              subtitle: Text(
+                l.accountSignedIn(
+                  _account!.email,
+                  _roleLabel(l, _account!.role),
+                ),
+              ),
+              trailing: TextButton(
+                onPressed: () async {
+                  await widget.accountStore!.clear();
+                  if (mounted) setState(() => _account = null);
+                },
+                child: Text(l.accountSignOut),
+              ),
+            ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FilledButton.tonal(
+              onPressed: () async {
+                final url = _controller.text.trim().isEmpty
+                    ? defaultServerBaseUrl
+                    : _controller.text.trim();
+                await Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (context) => AccountScreen(
+                      client: AccountClient(baseUrl: url),
+                      store: widget.accountStore!,
+                      onChanged: widget.onChanged,
+                    ),
+                  ),
+                );
+                final session = await widget.accountStore!.read();
+                if (mounted) setState(() => _account = session);
+              },
+              child: Text(l.accountOpen),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
         _LanguagePicker(onChanged: _setLanguage),
         const SizedBox(height: 16),
         Text(l.settingsServerUrl),
@@ -173,6 +228,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
       appBar: AppBar(title: Text(l.navMe)),
       body: body,
     );
+  }
+
+  String _roleLabel(AppLocalizations l, String role) {
+    return switch (role) {
+      'doctor' => l.accountRoleDoctor,
+      'caregiver' => l.accountRoleCaregiver,
+      _ => l.accountRolePatient,
+    };
   }
 }
 

@@ -29,7 +29,7 @@ func TestUpIsIdempotent(t *testing.T) {
 	if n != len(entries) {
 		t.Fatalf("migrations applied = %d, want %d", n, len(entries))
 	}
-	for _, table := range []string{"events", "pairing_codes"} {
+	for _, table := range []string{"events", "pairing_codes", "app_users", "app_sessions"} {
 		if err := db.QueryRow(`SELECT COUNT(1) FROM sqlite_master WHERE type = 'table' AND name = ?`, table).Scan(&n); err != nil {
 			t.Fatal(err)
 		}
