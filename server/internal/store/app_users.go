@@ -148,16 +148,12 @@ func (s *Store) SearchAppUsers(ctx context.Context, email, role string, limit, o
 	if offset < 0 {
 		offset = 0
 	}
-	pattern := "%" + escapeLike(strings.ToLower(email)) + "%"
-	if email == "" {
-		pattern = "%"
-	}
 	rows, err := s.read.QueryContext(ctx, `
 		SELECT `+appUserCols+` FROM app_users
-		WHERE email LIKE ? ESCAPE '\'
+		WHERE (? = '' OR instr(lower(email), lower(?)) > 0)
 		  AND (? = '' OR role = ?)
 		ORDER BY id
-		LIMIT ? OFFSET ?`, pattern, role, role, limit, offset)
+		LIMIT ? OFFSET ?`, strings.ToLower(strings.TrimSpace(email)), strings.ToLower(strings.TrimSpace(email)), role, role, limit, offset)
 	if err != nil {
 		return nil, err
 	}

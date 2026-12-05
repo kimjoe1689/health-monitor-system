@@ -23,6 +23,20 @@ class AccountSession {
   final String role;
 }
 
+class GoogleAuthConfig {
+  const GoogleAuthConfig({
+    required this.enabled,
+    required this.webClientId,
+    required this.androidClientId,
+    required this.iosClientId,
+  });
+
+  final bool enabled;
+  final String webClientId;
+  final String androidClientId;
+  final String iosClientId;
+}
+
 class AccountClient {
   AccountClient({required this.baseUrl, http.Client? httpClient})
     : _client = httpClient ?? http.Client();
@@ -42,6 +56,34 @@ class AccountClient {
       'role': role,
       'display_name': displayName,
     }, expectUser: true);
+  }
+
+  Future<GoogleAuthConfig> googleConfig() async {
+    final http.Response response;
+    try {
+      response = await _client
+          .get(_uri('/api/v1/auth/google/config'))
+          .timeout(const Duration(seconds: 12));
+    } catch (error) {
+      throw AccountException(error.toString());
+    }
+    Map<String, dynamic> json = {};
+    if (response.body.isNotEmpty) {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) json = decoded;
+    }
+    if (response.statusCode != 200) {
+      throw AccountException(
+        json['error']?.toString() ?? 'request failed',
+        statusCode: response.statusCode,
+      );
+    }
+    return GoogleAuthConfig(
+      enabled: json['enabled'] == true,
+      webClientId: json['google_web_client_id']?.toString() ?? '',
+      androidClientId: json['google_android_client_id']?.toString() ?? '',
+      iosClientId: json['google_ios_client_id']?.toString() ?? '',
+    );
   }
 
   Future<AccountSession> login({

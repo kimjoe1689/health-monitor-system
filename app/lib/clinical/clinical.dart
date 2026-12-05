@@ -106,6 +106,109 @@ class RxItem {
   }
 }
 
+class VitalPoint {
+  const VitalPoint({
+    required this.deviceId,
+    required this.eventId,
+    required this.type,
+    required this.at,
+    required this.values,
+    required this.outOfRange,
+  });
+
+  final String deviceId;
+  final String eventId;
+  final String type;
+  final String at;
+  final Map<String, dynamic> values;
+  final bool outOfRange;
+
+  factory VitalPoint.fromJson(Map<String, dynamic> json) {
+    final values = json['values'];
+    return VitalPoint(
+      deviceId: json['device_id']?.toString() ?? '',
+      eventId: json['event_id']?.toString() ?? '',
+      type: json['measurement_type']?.toString() ?? '',
+      at: json['server_received_at']?.toString() ?? '',
+      values: values is Map<String, dynamic> ? values : const {},
+      outOfRange: json['out_of_range'] == true,
+    );
+  }
+}
+
+class LinkedPerson {
+  const LinkedPerson({
+    required this.id,
+    required this.email,
+    required this.name,
+    required this.role,
+  });
+
+  final int id;
+  final String email;
+  final String name;
+  final String role;
+
+  factory LinkedPerson.fromJson(Map<String, dynamic> json) {
+    return LinkedPerson(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      email: json['email']?.toString() ?? '',
+      name: json['display_name']?.toString() ?? '',
+      role: json['role']?.toString() ?? '',
+    );
+  }
+}
+
+class IntakeMark {
+  const IntakeMark({
+    required this.id,
+    required this.prescriptionId,
+    required this.scheduled,
+    required this.status,
+  });
+
+  final int id;
+  final int prescriptionId;
+  final String scheduled;
+  final String status;
+
+  factory IntakeMark.fromJson(Map<String, dynamic> json) {
+    return IntakeMark(
+      id: (json['id'] as num?)?.toInt() ?? 0,
+      prescriptionId: (json['prescription_id'] as num?)?.toInt() ?? 0,
+      scheduled: json['scheduled_time']?.toString() ?? '',
+      status: json['status']?.toString() ?? '',
+    );
+  }
+}
+
+class RxBundle {
+  const RxBundle({required this.items, required this.intakes});
+
+  final List<RxItem> items;
+  final List<IntakeMark> intakes;
+
+  factory RxBundle.fromJson(Map<String, dynamic> json) {
+    final rows = (json['prescriptions'] as List?) ?? const [];
+    final marks = (json['intakes'] as List?) ?? const [];
+    return RxBundle(
+      items: [
+        for (final row in rows) RxItem.fromJson(row as Map<String, dynamic>),
+      ],
+      intakes: [
+        for (final row in marks)
+          IntakeMark.fromJson(row as Map<String, dynamic>),
+      ],
+    );
+  }
+
+  bool taken(int prescriptionId) {
+    return intakes.any(
+      (item) => item.prescriptionId == prescriptionId && item.status == 'taken',
+    );
+  }
+}
+
 class ClinicalException implements Exception {
   ClinicalException(this.message, {this.statusCode});
 
@@ -221,6 +324,8 @@ class ClinicalClient {
     required String frequency,
     required int days,
     String instructions = '',
+    String referenceEventId = '',
+    String referenceNote = '',
   }) async {
     await _send('POST', '/api/v1/doctor/prescriptions', {
       'patient_user_id': patientId,
@@ -229,7 +334,83 @@ class ClinicalClient {
       'frequency': frequency,
       'duration_days': days,
       'instructions': instructions,
+      'reference_event_id': referenceEventId,
+      'reference_note': referenceNote,
     });
+  }
+
+  Future<List<VitalPoint>> patientMetrics(int patientId) async {
+    final json = await _send(
+      'GET',
+      '/api/v1/doctor/patients/$patientId/metrics?limit=50',
+    );
+    final rows = (json['metrics'] as List?) ?? const [];
+    return [
+      for (final row in rows) VitalPoint.fromJson(row as Map<String, dynamic>),
+    ];
+  }
+
+  Future<RxBundle> myPrescriptionBundle() async {
+    final json = await _send('GET', '/api/v1/patient/prescriptions');
+    return RxBundle.fromJson(json);
+  }
+
+  Future<List<LinkedPerson>> myCaregivers() async {
+    final json = await _send('GET', '/api/v1/patient/caregivers');
+    return _people(json['caregivers']);
+  }
+
+  Future<LinkedPerson> bindCaregiver(String email) async {
+    final json = await _send('POST', '/api/v1/patient/caregivers', {
+      'email': email,
+    });
+    return LinkedPerson.fromJson(json['caregiver'] as Map<String, dynamic>);
+  }
+
+  Future<void> unbindCaregiver(int id) async {
+    await _send('DELETE', '/api/v1/patient/caregivers/$id');
+  }
+
+  Future<List<LinkedPerson>> caregiverPatients() async {
+    final json = await _send('GET', '/api/v1/caregiver/patients');
+    return _people(json['patients']);
+  }
+
+  Future<RxBundle> caregiverPrescriptions(int patientId) async {
+    final json = await _send(
+      'GET',
+      '/api/v1/caregiver/prescriptions?patient_user_id=$patientId',
+    );
+    return RxBundle.fromJson(json);
+  }
+
+  Future<IntakeMark> markIntake(
+    int prescriptionId, {
+    required String scheduled,
+    String status = 'taken',
+    String note = '',
+  }) async {
+    final json = await _send(
+      'POST',
+      '/api/v1/prescriptions/$prescriptionId/intake',
+      {'scheduled_time': scheduled, 'status': status, 'note': note},
+    );
+    return IntakeMark.fromJson(json['intake'] as Map<String, dynamic>);
+  }
+
+  Future<void> bindDevice(String deviceId) async {
+    await _send(
+      'POST',
+      '/api/v1/patient/devices/${Uri.encodeComponent(deviceId)}/bind',
+    );
+  }
+
+  List<LinkedPerson> _people(Object? raw) {
+    final rows = (raw as List?) ?? const [];
+    return [
+      for (final row in rows)
+        LinkedPerson.fromJson(row as Map<String, dynamic>),
+    ];
   }
 
   Future<Map<String, dynamic>> _send(

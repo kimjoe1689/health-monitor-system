@@ -185,8 +185,12 @@ class _AppShellState extends State<AppShell> {
 
   Future<void> _bootSync() async {
     await _ensureRegistered();
-    await _alignDevice();
     final prefs = widget.prefs;
+    if (prefs != null && prefs.collectorId.isNotEmpty) {
+      final base = await widget.settings.getServerBaseUrl();
+      await _bindOwner(base, prefs.collectorId);
+    }
+    await _alignDevice();
     if (prefs == null || !prefs.autoSync || prefs.deviceToken.isEmpty) {
       return;
     }
@@ -217,11 +221,28 @@ class _AppShellState extends State<AppShell> {
       prefs.deviceToken = result.token;
       prefs.collectorId = result.deviceId;
       prefs.registerError = '';
+      await _bindOwner(base, result.deviceId);
     } catch (error) {
       prefs.registerError = '$error';
       if (mounted) setState(() {});
     } finally {
       _registering = false;
+    }
+  }
+
+  Future<void> _bindOwner(String base, String deviceId) async {
+    final session = await _account.read();
+    if (session == null || session.role != 'patient' || session.token.isEmpty) {
+      return;
+    }
+    try {
+      await bindOwnedDevice(
+        baseUrl: base,
+        userToken: session.token,
+        deviceId: deviceId,
+      );
+    } catch (error) {
+      bylwLog('bind owner skipped $error');
     }
   }
 

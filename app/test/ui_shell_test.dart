@@ -118,10 +118,7 @@ void main() {
     await tester.tap(find.text('血压计 YE680B'));
     await tester.pumpAndSettle();
     expect(ble.bpPageOpen, isTrue);
-    expect(
-      find.text('打开血压计，到「设备」页连接 YE680B，测量完成后读数会出现在这里。'),
-      findsOneWidget,
-    );
+    expect(find.text('打开血压计，到「设备」页连接 YE680B，测量完成后读数会出现在这里。'), findsOneWidget);
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pumpAndSettle();
     expect(ble.bpPageOpen, isFalse);

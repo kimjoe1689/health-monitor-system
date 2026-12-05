@@ -746,5 +746,32 @@
         "type": "String"
       }
     }
-  }
+  },
+  "monitorMetrics": "Patient readings",
+  "monitorRefresh": "Refresh",
+  "monitorLoading": "Loading readings",
+  "monitorLatestBp": "Blood pressure",
+  "monitorLatestHr": "Heart rate",
+  "monitorLatestSpo2": "Blood oxygen",
+  "monitorLatestTemp": "Temperature",
+  "monitorOutOfRange": "Outside the usual range",
+  "monitorHistory": "History",
+  "monitorEmpty": "No measurements yet",
+  "monitorHint": "A range mark is a display hint, not a diagnosis",
+  "monitorPrescribe": "Prescribe from these readings",
+  "monitorReminderSaved": "Reminder saved on this phone",
+  "caregiversTitle": "My caregivers",
+  "caregiversEmail": "Caregiver Gmail",
+  "caregiversBind": "Bind caregiver",
+  "caregiversUnbind": "Remove",
+  "caregiversEmpty": "No caregiver yet",
+  "careTitle": "People I look after",
+  "careRx": "Prescriptions",
+  "careEmpty": "No linked patient yet",
+  "intakeTaken": "Mark taken",
+  "intakeAssist": "Confirm taken",
+  "intakeDone": "Taken",
+  "intakePending": "Not marked yet",
+  "googleSignInOn": "Google sign-in is available",
+  "googleSignInOff": "Google sign-in is off"
 }

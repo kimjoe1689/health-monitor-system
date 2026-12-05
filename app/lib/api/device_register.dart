@@ -77,3 +77,32 @@ Future<String?> deviceForToken({
     if (client == null) httpClient.close();
   }
 }
+
+/// Binds a collector to the signed-in patient. Failures stay with the caller
+/// so BLE sync can continue when the account is absent.
+Future<void> bindOwnedDevice({
+  required String baseUrl,
+  required String userToken,
+  required String deviceId,
+  http.Client? client,
+}) async {
+  final httpClient = client ?? http.Client();
+  final root = baseUrl.endsWith('/')
+      ? baseUrl.substring(0, baseUrl.length - 1)
+      : baseUrl;
+  try {
+    final response = await httpClient
+        .post(
+          Uri.parse(
+            '$root/api/v1/patient/devices/${Uri.encodeComponent(deviceId)}/bind',
+          ),
+          headers: {'Authorization': 'Bearer $userToken'},
+        )
+        .timeout(const Duration(seconds: 8));
+    if (response.statusCode != 200) {
+      throw PairingException('bind failed', statusCode: response.statusCode);
+    }
+  } finally {
+    if (client == null) httpClient.close();
+  }
+}

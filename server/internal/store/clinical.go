@@ -239,10 +239,12 @@ func (s *Store) SelectedDoctor(ctx context.Context, patientID int64) (DoctorProf
 // DoctorPatients lists patients who selected this doctor.
 func (s *Store) DoctorPatients(ctx context.Context, doctorID int64) ([]AppUser, error) {
 	rows, err := s.read.QueryContext(ctx, `
-		SELECT `+appUserCols+`
-		FROM patient_doctor_links l JOIN app_users ON app_users.id = l.patient_user_id
-		WHERE l.doctor_user_id = ? AND l.status = 'active'
-		ORDER BY app_users.id`, doctorID)
+		SELECT `+appUserCols+` FROM app_users
+		WHERE id IN (
+			SELECT patient_user_id FROM patient_doctor_links
+			WHERE doctor_user_id = ? AND status = 'active'
+		)
+		ORDER BY id`, doctorID)
 	if err != nil {
 		return nil, err
 	}
@@ -259,7 +261,7 @@ func (s *Store) DoctorPatients(ctx context.Context, doctorID int64) ([]AppUser, 
 }
 
 // CreatePrescription writes a prescription after the approval and link checks.
-func (s *Store) CreatePrescription(ctx context.Context, doctorID, patientID int64, name, dosage, frequency, instructions string, days int) (Prescription, error) {
+func (s *Store) CreatePrescription(ctx context.Context, doctorID, patientID int64, name, dosage, frequency, instructions, refEvent, refNote string, days int) (Prescription, error) {
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 	var id int64
 	err := s.writeTx(ctx, func(tx *sql.Tx) error {
@@ -282,9 +284,9 @@ func (s *Store) CreatePrescription(ctx context.Context, doctorID, patientID int6
 			return errNotLinked
 		}
 		res, err := tx.ExecContext(ctx, `
-			INSERT INTO prescriptions(doctor_user_id, patient_user_id, medication_name, dosage, frequency, duration_days, instructions, status, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)`,
-			doctorID, patientID, strings.TrimSpace(name), strings.TrimSpace(dosage), strings.TrimSpace(frequency), days, instructions, now, now)
+			INSERT INTO prescriptions(doctor_user_id, patient_user_id, medication_name, dosage, frequency, duration_days, instructions, status, created_at, updated_at, reference_event_id, reference_note)
+			VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?)`,
+			doctorID, patientID, strings.TrimSpace(name), strings.TrimSpace(dosage), strings.TrimSpace(frequency), days, instructions, now, now, refEvent, refNote)
 		if err != nil {
 			return err
 		}

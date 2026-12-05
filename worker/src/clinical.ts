@@ -181,7 +181,7 @@ export async function doctorPatients(db: D1Database, doctorID: number): Promise<
   return rows.results.map((row) => ({ ...row, device_count: 0 }));
 }
 
-export async function createPrescription(db: D1Database, doctorID: number, patientID: number, name: string, dosage: string, frequency: string, instructions: string, days: number): Promise<{ error?: "unapproved" | "unlinked"; id?: number }> {
+export async function createPrescription(db: D1Database, doctorID: number, patientID: number, name: string, dosage: string, frequency: string, instructions: string, days: number, refEvent = "", refNote = ""): Promise<{ error?: "unapproved" | "unlinked"; id?: number }> {
   const status = await db.prepare("SELECT verification_status FROM doctor_profiles WHERE user_id = ?").bind(doctorID).first<{ verification_status: string }>();
   if (!status || status.verification_status !== "approved") return { error: "unapproved" };
   const link = await db
@@ -191,9 +191,9 @@ export async function createPrescription(db: D1Database, doctorID: number, patie
   if (!link || Number(link.n) === 0) return { error: "unlinked" };
   const now = nowNano();
   const inserted = await db
-    .prepare(`INSERT INTO prescriptions(doctor_user_id, patient_user_id, medication_name, dosage, frequency, duration_days, instructions, status, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?)`)
-    .bind(doctorID, patientID, name.trim(), dosage.trim(), frequency.trim(), days, instructions, now, now)
+    .prepare(`INSERT INTO prescriptions(doctor_user_id, patient_user_id, medication_name, dosage, frequency, duration_days, instructions, status, created_at, updated_at, reference_event_id, reference_note)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?)`)
+    .bind(doctorID, patientID, name.trim(), dosage.trim(), frequency.trim(), days, instructions, now, now, refEvent, refNote)
     .run();
   return { id: Number(inserted.meta.last_row_id) };
 }

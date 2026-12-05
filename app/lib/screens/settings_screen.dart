@@ -167,12 +167,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Text(l.clinicalChooseDoctor),
             ),
             TextButton(
-              onPressed: () async {
-                final items = await _clinical().myPrescriptions();
-                if (!mounted) return;
-                await _openClinical(PrescriptionListScreen(items: items));
-              },
+              onPressed: () => _openClinical(
+                PrescriptionListScreen(client: _clinical(), engine: null),
+              ),
               child: Text(l.clinicalMyRx),
+            ),
+            TextButton(
+              onPressed: () =>
+                  _openClinical(CaregiversScreen(client: _clinical())),
+              child: Text(l.caregiversTitle),
+            ),
+          ],
+          if (_account != null && _account!.role == 'caregiver') ...[
+            TextButton(
+              onPressed: () =>
+                  _openClinical(CaregiverCareScreen(client: _clinical())),
+              child: Text(l.careTitle),
             ),
           ],
           if (_account != null && _account!.role == 'doctor') ...[
