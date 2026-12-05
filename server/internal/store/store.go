@@ -165,11 +165,11 @@ func (s *Store) Ready(ctx context.Context) error {
 	var n int
 	err := s.read.QueryRowContext(ctx, `
 		SELECT COUNT(1) FROM sqlite_master
-		WHERE type = 'table' AND name IN ('events', 'ingest_log', 'device_tokens', 'pairing_codes', 'app_users', 'doctor_profiles', 'patient_doctor_links', 'prescriptions')`).Scan(&n)
+		WHERE type = 'table' AND name IN ('events', 'ingest_log', 'device_tokens', 'pairing_codes', 'app_users', 'doctor_profiles', 'patient_doctor_links', 'prescriptions', 'system_settings', 'patient_caregiver_links', 'prescription_intakes', 'device_owners')`).Scan(&n)
 	if err != nil {
 		return err
 	}
-	if n != 8 {
+	if n != 12 {
 		return errors.New("schema not migrated")
 	}
 	return nil

@@ -103,7 +103,7 @@ describe("Go API contract", () => {
     const options = await call("OPTIONS", "/api/v1/auth/login");
     expect(options.status).toBe(204);
     expect(options.headers.get("access-control-allow-headers")).toBe("Authorization, Content-Type");
-    expect(options.headers.get("access-control-allow-methods")).toBe("GET, POST, PUT, OPTIONS");
+    expect(options.headers.get("access-control-allow-methods")).toBe("GET, POST, PUT, DELETE, OPTIONS");
 
     const page = await call("GET", "/");
     expect(page.status).toBe(200);

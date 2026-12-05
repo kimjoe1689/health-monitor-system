@@ -1,0 +1,24 @@
+import { SELF } from "cloudflare:test";
+import { describe, expect, it } from "vitest";
+
+const origin = "https://bylw-api.zzjteacher.com";
+
+describe("empty D1 schema guard", () => {
+  it("creates tables on first use and lists registered users", async () => {
+    const login = await SELF.fetch(origin + "/api/v1/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: "admin", password: "admin-pass-1" }),
+    });
+    const loginText = await login.text();
+    expect(login.status, loginText).toBe(200);
+    const token = (JSON.parse(loginText) as { token: string }).token;
+    const list = await SELF.fetch(origin + "/api/v1/admin/users", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const text = await list.text();
+    expect(list.status, text).toBe(200);
+    expect(text).not.toContain("no such table");
+    expect(JSON.parse(text)).toMatchObject({ users: [] });
+  });
+});

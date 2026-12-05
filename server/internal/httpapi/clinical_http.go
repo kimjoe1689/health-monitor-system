@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/kimjoe1689/health-monitor-system/server/internal/clinical"
@@ -262,6 +263,8 @@ func (h *handler) createPrescription(w http.ResponseWriter, r *http.Request) {
 		Frequency    string `json:"frequency"`
 		DurationDays int    `json:"duration_days"`
 		Instructions string `json:"instructions"`
+		RefEvent     string `json:"reference_event_id"`
+		RefNote      string `json:"reference_note"`
 	}
 	if !decode(w, r, &body) {
 		return
@@ -270,7 +273,7 @@ func (h *handler) createPrescription(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	item, err := h.store.CreatePrescription(r.Context(), user.ID, body.PatientID, body.Medication, body.Dosage, body.Frequency, body.Instructions, body.DurationDays)
+	item, err := h.store.CreatePrescription(r.Context(), user.ID, body.PatientID, body.Medication, body.Dosage, body.Frequency, body.Instructions, body.RefEvent, body.RefNote, body.DurationDays)
 	if errors.Is(err, store.ErrNotApproved) {
 		writeError(w, http.StatusForbidden, "credential review is required before prescribing")
 		return
@@ -310,7 +313,12 @@ func (h *handler) patientPrescriptions(w http.ResponseWriter, r *http.Request) {
 		h.storeError(w, r, err, "prescriptions failed")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"prescriptions": list})
+	intakes, err := h.store.TodayIntakes(r.Context(), user.ID, time.Now().UTC().Format("2006-01-02"))
+	if err != nil {
+		h.storeError(w, r, err, "prescriptions failed")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"prescriptions": list, "intakes": intakes})
 }
 
 func (h *handler) adminPrescriptions(w http.ResponseWriter, r *http.Request) {

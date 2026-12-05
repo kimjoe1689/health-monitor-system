@@ -29,6 +29,24 @@ class _AccountScreenState extends State<AccountScreen> {
   var _role = 'patient';
   var _busy = false;
   String? _error;
+  String? _google;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadGoogle();
+  }
+
+  Future<void> _loadGoogle() async {
+    try {
+      final config = await widget.client.googleConfig();
+      if (!mounted) return;
+      final l = context.l10n;
+      setState(() {
+        _google = config.enabled ? l.googleSignInOn : l.googleSignInOff;
+      });
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -167,6 +185,8 @@ class _AccountScreenState extends State<AccountScreen> {
               _registering ? l.accountSubmitRegister : l.accountSubmitLogin,
             ),
           ),
+          if (_google != null)
+            Text(_google!, key: const ValueKey('google-config')),
           TextButton(
             onPressed: () => setState(() => _registering = !_registering),
             child: Text(

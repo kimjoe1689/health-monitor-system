@@ -63,12 +63,28 @@ import {
   userByToken,
   type StoredRow,
 } from "./store";
+import {
+  bindDevice,
+  caregiverLinked,
+  caregiverPatients,
+  doctorCanSee,
+  linkCaregiver,
+  patientCaregivers,
+  patientMetrics,
+  prescriptionIntakes,
+  publicGoogle,
+  readGoogle,
+  recordIntake,
+  saveGoogle,
+  todayIntakes,
+  unlinkCaregiver,
+} from "./monitor";
 import { DEFAULT_STALE_MS, formatRFC3339, parseDuration, parseRFC3339 } from "./time";
 
 const CORS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "Authorization, Content-Type",
-  "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
 };
 
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
@@ -277,7 +293,7 @@ app.post("/api/v1/doctor/prescriptions", async (c) => {
   const problem = checkRx(name, dosage, frequency, instructions, days);
   if (problem) return json(400, { error: problem });
   const patientID = Number(body.value.patient_user_id ?? 0);
-  const created = await createPrescription(c.env.DB, actor.id, patientID, name, dosage, frequency, instructions, days);
+  const created = await createPrescription(c.env.DB, actor.id, patientID, name, dosage, frequency, instructions, days, String(body.value.reference_event_id ?? ""), String(body.value.reference_note ?? ""));
   if (created.error === "unapproved") return json(403, { error: "credential review is required before prescribing" });
   if (created.error === "unlinked") return json(403, { error: "patient has not selected this doctor" });
   const rows = await listPrescriptions(c.env.DB, "p.id = ?", created.id);
@@ -326,7 +342,120 @@ app.get("/api/v1/patient/prescriptions", async (c) => {
   const actor = await requireRole(c.env.DB, bearer(c.req.raw), "patient");
   if (actor === "401") return json(401, { error: "login required" });
   if (actor === "403") return json(403, { error: "role required" });
-  return json(200, { prescriptions: await listPrescriptions(c.env.DB, "p.patient_user_id = ?", actor.id) });
+  const day = new Date().toISOString().slice(0, 10);
+  return json(200, {
+    prescriptions: await listPrescriptions(c.env.DB, "p.patient_user_id = ?", actor.id),
+    intakes: await todayIntakes(c.env.DB, actor.id, day),
+  });
+});
+
+app.post("/api/v1/patient/devices/:device_id/bind", async (c) => {
+  const actor = await requireRole(c.env.DB, bearer(c.req.raw), "patient");
+  if (actor === "401") return json(401, { error: "login required" });
+  if (actor === "403") return json(403, { error: "role required" });
+  const bound = await bindDevice(c.env.DB, actor.id, c.req.param("device_id"));
+  if (bound === "missing") return json(404, { error: "device not found" });
+  return json(200, { status: "bound" });
+});
+
+app.post("/api/v1/patient/caregivers", async (c) => {
+  const actor = await requireRole(c.env.DB, bearer(c.req.raw), "patient");
+  if (actor === "401") return json(401, { error: "login required" });
+  if (actor === "403") return json(403, { error: "role required" });
+  const body = await readJSON(c.req.raw);
+  if (!body.ok) return json(400, { error: "invalid JSON" });
+  const care = await linkCaregiver(c.env.DB, actor.id, String(body.value.email ?? "").trim().toLowerCase());
+  if (!care) return json(404, { error: "caregiver not found" });
+  return json(200, { caregiver: care });
+});
+
+app.delete("/api/v1/patient/caregivers/:caregiver_user_id", async (c) => {
+  const actor = await requireRole(c.env.DB, bearer(c.req.raw), "patient");
+  if (actor === "401") return json(401, { error: "login required" });
+  if (actor === "403") return json(403, { error: "role required" });
+  const removed = await unlinkCaregiver(c.env.DB, actor.id, Number(c.req.param("caregiver_user_id")));
+  if (!removed) return json(404, { error: "caregiver not found" });
+  return json(200, { status: "removed" });
+});
+
+app.get("/api/v1/patient/caregivers", async (c) => {
+  const actor = await requireRole(c.env.DB, bearer(c.req.raw), "patient");
+  if (actor === "401") return json(401, { error: "login required" });
+  if (actor === "403") return json(403, { error: "role required" });
+  return json(200, { caregivers: await patientCaregivers(c.env.DB, actor.id) });
+});
+
+app.get("/api/v1/caregiver/patients", async (c) => {
+  const actor = await requireRole(c.env.DB, bearer(c.req.raw), "caregiver");
+  if (actor === "401") return json(401, { error: "login required" });
+  if (actor === "403") return json(403, { error: "role required" });
+  return json(200, { patients: await caregiverPatients(c.env.DB, actor.id) });
+});
+
+app.get("/api/v1/caregiver/prescriptions", async (c) => {
+  const actor = await requireRole(c.env.DB, bearer(c.req.raw), "caregiver");
+  if (actor === "401") return json(401, { error: "login required" });
+  if (actor === "403") return json(403, { error: "role required" });
+  const patientID = Number(c.req.query("patient_user_id") ?? "0");
+  if (!(await caregiverLinked(c.env.DB, actor.id, patientID))) return json(403, { error: "patient is not linked" });
+  const day = new Date().toISOString().slice(0, 10);
+  return json(200, {
+    prescriptions: await listPrescriptions(c.env.DB, "p.patient_user_id = ?", patientID),
+    intakes: await todayIntakes(c.env.DB, patientID, day),
+  });
+});
+
+app.get("/api/v1/doctor/patients/:patient_user_id/metrics", async (c) => {
+  const actor = await requireRole(c.env.DB, bearer(c.req.raw), "doctor");
+  if (actor === "401") return json(401, { error: "login required" });
+  if (actor === "403") return json(403, { error: "role required" });
+  const patientID = Number(c.req.param("patient_user_id"));
+  if (!Number.isInteger(patientID) || patientID <= 0) return json(400, { error: "patient_user_id is invalid" });
+  if ((await doctorCanSee(c.env.DB, actor.id, patientID)) !== "ok") return json(403, { error: "patient metrics are not available" });
+  const limit = Number(c.req.query("limit") ?? "50");
+  return json(200, {
+    patient_user_id: patientID,
+    metrics: await patientMetrics(c.env.DB, patientID, c.req.query("type") ?? "", c.req.query("from") ?? "", c.req.query("to") ?? "", limit),
+    note: "out_of_range is a display hint, not a clinical diagnosis",
+  });
+});
+
+app.post("/api/v1/prescriptions/:id/intake", async (c) => {
+  const token = bearer(c.req.raw);
+  const actor = await requireRole(c.env.DB, token, "patient");
+  const care = actor === "403" ? await requireRole(c.env.DB, token, "caregiver") : actor;
+  const user = actor !== "401" && actor !== "403" ? actor : care;
+  if (user === "401") return json(401, { error: "login required" });
+  if (user === "403") return json(403, { error: "role required" });
+  const body = await readJSON(c.req.raw);
+  if (!body.ok) return json(400, { error: "invalid JSON" });
+  const scheduled = String(body.value.scheduled_time ?? "").trim() || new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+  const status = String(body.value.status ?? "taken");
+  const saved = await recordIntake(c.env.DB, Number(c.req.param("id")), user.id, user.role, scheduled, status, String(body.value.note ?? "").trim());
+  if (saved.error === "missing") return json(404, { error: "prescription not found" });
+  if (saved.error === "forbidden") return json(403, { error: "intake is not allowed" });
+  if (saved.error === "status") return json(400, { error: "status must be taken, skipped, or missed" });
+  return json(200, { intake: saved.intake });
+});
+
+app.get("/api/v1/doctor/prescriptions/:id/intakes", async (c) => {
+  const actor = await requireRole(c.env.DB, bearer(c.req.raw), "doctor");
+  if (actor === "401") return json(401, { error: "login required" });
+  if (actor === "403") return json(403, { error: "role required" });
+  const rows = await prescriptionIntakes(c.env.DB, Number(c.req.param("id")), actor.id);
+  if (rows.error === "missing") return json(404, { error: "prescription not found" });
+  if (rows.error === "forbidden") return json(403, { error: "prescription is not yours" });
+  return json(200, { intakes: rows.intakes });
+});
+
+app.get("/api/v1/auth/google/config", async (c) => {
+  const settings = await readGoogle(c.env.DB);
+  return json(200, {
+    enabled: settings.google_login_enabled,
+    google_web_client_id: settings.google_web_client_id,
+    google_android_client_id: settings.google_android_client_id,
+    google_ios_client_id: settings.google_ios_client_id,
+  });
 });
 
 app.get("/api/v1/devices/me", async (c) => {
@@ -688,6 +817,35 @@ app.post("/api/v1/ground-truth/import", async (c) => {
     return transient.status === 503 ? transient : json(400, { error: "could not import a row" });
   }
   return json(201, { imported: batch.length });
+});
+
+app.get("/api/v1/admin/settings/google-oauth", async (c) => {
+  const user = await requireAdmin(c);
+  if (user instanceof Response) return user;
+  return json(200, publicGoogle(await readGoogle(c.env.DB)));
+});
+
+app.put("/api/v1/admin/settings/google-oauth", async (c) => {
+  const user = await requireAdmin(c);
+  if (user instanceof Response) return user;
+  const body = await readJSON(c.req.raw);
+  if (!body.ok) return json(400, { error: "invalid JSON" });
+  const secret = String(body.value.google_client_secret ?? "");
+  const saved = await saveGoogle(
+    c.env.DB,
+    {
+      google_login_enabled: body.value.google_login_enabled === true,
+      google_web_client_id: String(body.value.google_web_client_id ?? ""),
+      google_android_client_id: String(body.value.google_android_client_id ?? ""),
+      google_ios_client_id: String(body.value.google_ios_client_id ?? ""),
+      google_redirect_uri: String(body.value.google_redirect_uri ?? ""),
+      has_client_secret: false,
+      client_secret_mask: "",
+      secret,
+    },
+    secret.trim() === "",
+  );
+  return json(200, saved);
 });
 
 app.get("/api/v1/admin/doctors", async (c) => {

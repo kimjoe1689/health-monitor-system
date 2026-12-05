@@ -119,23 +119,18 @@ export async function appUserByEmail(db: D1Database, email: string): Promise<App
 }
 
 export async function searchAppUsers(db: D1Database, email: string, role: string, limit: number, offset: number): Promise<AppUser[]> {
-  const pattern = `%${escapeLike(email.toLowerCase())}%`;
   const rows = await db
     .prepare(
       `SELECT ${COLS} FROM app_users
-       WHERE email LIKE ?1 ESCAPE '\\'
+       WHERE (?1 = '' OR instr(lower(email), lower(?1)) > 0)
          AND (?2 = '' OR role = ?2)
        ORDER BY id LIMIT ?3 OFFSET ?4`,
     )
-    .bind(email === "" ? "%" : pattern, role, limit, offset)
+    .bind(email.trim().toLowerCase(), role, limit, offset)
     .all<Omit<AppUser, "device_count">>();
   return rows.results.map((row) => mapUser(row)!);
 }
 
 export function isUniqueError(err: unknown): boolean {
   return String(err).toLowerCase().includes("unique");
-}
-
-function escapeLike(value: string): string {
-  return value.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_");
 }

@@ -361,6 +361,26 @@
                 <button class="primary" type="submit" style="width:auto" data-i18n="settings.register"></button>
               </form>
             </section>
+            <section class="panel" id="google-panel">
+              <h2 data-i18n="settings.googleTitle"></h2>
+              <p class="sub" data-i18n="settings.googleSub"></p>
+              <form id="google-form" style="margin-top:12px">
+                <label class="field"><span data-i18n="settings.googleEnabled"></span>
+                  <select name="google_login_enabled">
+                    <option value="false" data-i18n="settings.googleOff"></option>
+                    <option value="true" data-i18n="settings.googleOn"></option>
+                  </select>
+                </label>
+                <label class="field"><span data-i18n="settings.googleWeb"></span><input name="google_web_client_id" autocomplete="off" dir="ltr"></label>
+                <label class="field"><span data-i18n="settings.googleAndroid"></span><input name="google_android_client_id" autocomplete="off" dir="ltr"></label>
+                <label class="field"><span data-i18n="settings.googleIos"></span><input name="google_ios_client_id" autocomplete="off" dir="ltr"></label>
+                <label class="field"><span data-i18n="settings.googleRedirect"></span><input name="google_redirect_uri" autocomplete="off" dir="ltr"></label>
+                <label class="field"><span data-i18n="settings.googleSecret"></span><input name="google_client_secret" type="password" autocomplete="new-password" dir="ltr"></label>
+                <p class="sub" data-i18n="settings.googleSecretHint"></p>
+                <p id="google-secret-state" class="sub"></p>
+                <button class="primary" type="submit" style="width:auto" data-i18n="settings.googleSave"></button>
+              </form>
+            </section>
             <section class="panel" id="pair-panel">
               <h2 data-i18n="pair.title"></h2>
               <p class="sub" data-i18n="pair.sub"></p>
@@ -699,6 +719,8 @@
       var admin = state.role === "admin";
       $("admin-forms").hidden = !admin;
       $("pair-panel").hidden = !admin;
+      var googlePanel = $("google-panel");
+      if (googlePanel) googlePanel.hidden = !admin;
       $("settings-lock").hidden = admin;
       var usersNav = document.querySelector('#nav button[data-view="users"]');
       if (usersNav) usersNav.hidden = !admin;
@@ -721,6 +743,31 @@
       if (name === "reconcile") ensureRecon();
       if (name === "users") loadUsers();
       if (name === "doctors") loadDoctors();
+      if (name === "settings") loadGoogleSettings();
+    }
+    function adminLoadError(err, host, kind) {
+      host.replaceChildren();
+      if (err && (err.status === 401 || err.status === 403)) host.append(empty(t("users.forbidden"), t("err.adminRequired")));
+      else if (!err || err.status === 0) host.append(empty(t(kind + ".network"), t("err.network")));
+      else if (err.status === 503 && err.code === "schema unavailable") host.append(empty(t(kind + ".schemaMissing"), t(kind + ".schemaHint")));
+      else if (err.status >= 500) host.append(empty(t(kind + ".serverError"), t(kind + ".serverHint")));
+      else host.append(empty(t(kind + ".serverError"), describe(err)));
+    }
+    function loadGoogleSettings() {
+      var form = $("google-form");
+      if (!form || state.role !== "admin") return;
+      api("/api/v1/admin/settings/google-oauth").then(function (data) {
+        form.google_login_enabled.value = data.google_login_enabled ? "true" : "false";
+        form.google_web_client_id.value = data.google_web_client_id || "";
+        form.google_android_client_id.value = data.google_android_client_id || "";
+        form.google_ios_client_id.value = data.google_ios_client_id || "";
+        form.google_redirect_uri.value = data.google_redirect_uri || "";
+        form.google_client_secret.value = "";
+        var note = $("google-secret-state");
+        note.textContent = data.has_client_secret ? t("settings.googleSecretSet") + " " + (data.client_secret_mask || "") : t("settings.googleSecretMissing");
+      }).catch(function (err) {
+        $("google-secret-state").textContent = describe(err);
+      });
     }
     var doctorReviewID = 0;
     function doctorStatusText(status) {
@@ -753,11 +800,7 @@
           var when = doctor.updated_at ? shanghai(new Date(doctor.updated_at)) : t("time.unknown");
           return { cells: [mail, doctor.display_name || "", doctor.specialty || "", doctor.hospital || "", doctor.license_number || "", badge({ cls: doctor.verification_status === "approved" ? "ok" : doctor.verification_status === "rejected" ? "bad" : "wait", text: doctorStatusText(doctor.verification_status) }), when, open] };
         })));
-      }).catch(function (err) {
-        host.replaceChildren();
-        if (err && (err.status === 401 || err.status === 403)) host.append(empty(t("users.forbidden"), t("err.adminRequired")));
-        else host.append(empty(t("users.network"), describe(err)));
-      });
+      }).catch(function (err) { adminLoadError(err, host, "doctors"); });
     }
     function openDoctor(id) {
       doctorReviewID = id;
@@ -818,12 +861,7 @@
           var status = user.status === "disabled" ? t("users.statusDisabled") : t("users.statusActive");
           return { cells: [mail, user.display_name || "", badge({ cls: user.status === "disabled" ? "bad" : "ok", text: roleText }), created, status, seen] };
         })));
-      }).catch(function (err) {
-        host.replaceChildren();
-        if (err && (err.status === 401 || err.status === 403)) host.append(empty(t("users.forbidden"), t("err.adminRequired")));
-        else if (err && err.status === 0) host.append(empty(t("users.network"), t("err.network")));
-        else host.append(empty(t("users.network"), describe(err)));
-      });
+      }).catch(function (err) { adminLoadError(err, host, "users"); });
     }
     function renderAll() {
       renderKpi();
@@ -1245,6 +1283,27 @@
     $("users-form").addEventListener("submit", function (event) {
       event.preventDefault();
       loadUsers();
+    });
+    $("google-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      var form = event.target;
+      api("/api/v1/admin/settings/google-oauth", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          google_login_enabled: form.google_login_enabled.value === "true",
+          google_web_client_id: form.google_web_client_id.value.trim(),
+          google_android_client_id: form.google_android_client_id.value.trim(),
+          google_ios_client_id: form.google_ios_client_id.value.trim(),
+          google_redirect_uri: form.google_redirect_uri.value.trim(),
+          google_client_secret: form.google_client_secret.value
+        })
+      }).then(function () {
+        $("google-secret-state").textContent = t("settings.googleSaved");
+        loadGoogleSettings();
+      }).catch(function (err) {
+        $("google-secret-state").textContent = describe(err);
+      });
     });
     $("device-form").addEventListener("submit", function (event) {
       event.preventDefault();

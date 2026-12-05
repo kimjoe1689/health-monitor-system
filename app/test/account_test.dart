@@ -99,6 +99,12 @@ void main() {
           client: AccountClient(
             baseUrl: 'https://example.test',
             httpClient: MockClient((request) async {
+              if (request.method == 'GET') {
+                return http.Response(
+                  jsonEncode({'enabled': true, 'google_web_client_id': 'web'}),
+                  200,
+                );
+              }
               final body = jsonDecode(request.body) as Map<String, dynamic>;
               expect(body['role'], 'doctor');
               return http.Response(
@@ -149,7 +155,12 @@ void main() {
         supportedLocales: appLocales,
         home: AccountScreen(
           store: MemoryAccountStore(),
-          client: AccountClient(baseUrl: 'https://example.test'),
+          client: AccountClient(
+            baseUrl: 'https://example.test',
+            httpClient: MockClient((request) async {
+              return http.Response(jsonEncode({'enabled': false}), 200);
+            }),
+          ),
         ),
       ),
     );
