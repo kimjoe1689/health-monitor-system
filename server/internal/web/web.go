@@ -18,7 +18,7 @@ import (
 	"sync"
 )
 
-//go:embed index.html locales/*.json
+//go:embed index.html collector.js locales/*.json
 var assets embed.FS
 
 // Locales lists the supported languages in menu order. en is the fallback.
@@ -28,8 +28,9 @@ var Locales = []string{"zh-CN", "zh-TW", "en", "es", "fr", "de", "ja", "ko", "pt
 const Fallback = "en"
 
 const (
-	placeholder = "<!--I18N-->"
-	htmlOpen    = `<html lang="en" dir="ltr">`
+	placeholder          = "<!--I18N-->"
+	collectorPlaceholder = "<!--COLLECTOR-->"
+	htmlOpen             = `<html lang="en" dir="ltr">`
 )
 
 var (
@@ -77,11 +78,17 @@ func build() ([]byte, error) {
 		return nil, err
 	}
 	block := `<script id="i18n-data" type="application/json">` + string(body) + `</script>`
-	tmpl = bytes.ReplaceAll(tmpl, []byte("\r\n"), []byte("\n"))
-	if bytes.Count(tmpl, []byte(placeholder)) != 1 || bytes.Count(tmpl, []byte(htmlOpen)) != 1 {
-		return nil, fmt.Errorf("index.html must contain %s and %s exactly once", placeholder, htmlOpen)
+	script, err := Script()
+	if err != nil {
+		return nil, err
 	}
-	return bytes.Replace(tmpl, []byte(placeholder), []byte(block), 1), nil
+	inline := `<script>` + strings.ReplaceAll(string(script), "</script>", "<\\/script>") + `</script>`
+	tmpl = bytes.ReplaceAll(tmpl, []byte("\r\n"), []byte("\n"))
+	if bytes.Count(tmpl, []byte(placeholder)) != 1 || bytes.Count(tmpl, []byte(htmlOpen)) != 1 || bytes.Count(tmpl, []byte(collectorPlaceholder)) != 1 {
+		return nil, fmt.Errorf("index.html must contain %s, %s, and %s exactly once", placeholder, collectorPlaceholder, htmlOpen)
+	}
+	tmpl = bytes.Replace(tmpl, []byte(placeholder), []byte(block), 1)
+	return bytes.Replace(tmpl, []byte(collectorPlaceholder), []byte(inline), 1), nil
 }
 
 // Localize sets the initial lang and dir on the composed page.
@@ -163,6 +170,15 @@ func matchTag(tag string) string {
 		}
 	}
 	return ""
+}
+
+// Script is the Bluetooth collector used by the admin page.
+func Script() ([]byte, error) {
+	raw, err := assets.ReadFile("collector.js")
+	if err != nil {
+		return nil, err
+	}
+	return bytes.ReplaceAll(raw, []byte("\r\n"), []byte("\n")), nil
 }
 
 // Handler serves the admin UI in the language Accept-Language asks for.

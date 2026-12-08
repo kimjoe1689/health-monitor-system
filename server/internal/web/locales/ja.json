@@ -309,5 +309,22 @@
   "settings.googleSecretSet": "シークレットを保存済み",
   "settings.googleSecretMissing": "シークレットは未保存",
   "settings.googleSave": "Google ログインを保存",
-  "settings.googleSaved": "Google ログインを保存しました"
+  "settings.googleSaved": "Google ログインを保存しました",
+  "nav.collect": "Bluetooth 収集",
+  "ble.sub": "このパソコンの Bluetooth で標準の心拍または血圧センサーを読み、携帯電話と同じイベント契約で送信します。",
+  "ble.connect": "センサーを接続",
+  "ble.disconnect": "切断",
+  "ble.waiting": "センサーは未接続です。",
+  "ble.connecting": "Bluetooth の選択画面を開いています。",
+  "ble.connected": "センサーを接続しました。測定値は一件ずつ送信します。",
+  "ble.disconnected": "センサーを切断しました。待ち行列の測定値は送信を続けます。",
+  "ble.unsupported": "このブラウザーには Web Bluetooth がありません。パソコンの Chrome または Edge を使ってください。",
+  "ble.needHttps": "Bluetooth には HTTPS または localhost が必要です。",
+  "ble.syncFailed": "コレクターの登録または測定値のハッシュに失敗しました。",
+  "ble.queued": "待機",
+  "ble.stored": "保存",
+  "ble.duplicate": "重複",
+  "ble.conflict": "競合",
+  "ble.failed": "失敗",
+  "ble.overflow": "破棄"
 }

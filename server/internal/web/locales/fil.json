@@ -309,5 +309,22 @@
   "settings.googleSecretSet": "May naka-save na secret",
   "settings.googleSecretMissing": "Walang naka-save na secret",
   "settings.googleSave": "I-save ang Google sign-in",
-  "settings.googleSaved": "Na-save ang Google sign-in"
+  "settings.googleSaved": "Na-save ang Google sign-in",
+  "nav.collect": "Koleksyon sa Bluetooth",
+  "ble.sub": "Ginagamit ng Bluetooth ng computer na ito ang karaniwang sensor ng tibok o presyon at ina-upload ito sa parehong event contract ng telepono.",
+  "ble.connect": "Ikonekta ang sensor",
+  "ble.disconnect": "Idiskonekta",
+  "ble.waiting": "Walang nakakonektang sensor.",
+  "ble.connecting": "Binubuksan ang pili ng Bluetooth.",
+  "ble.connected": "Nakakonekta ang sensor. Isa-isa ang ina-upload na sukat.",
+  "ble.disconnected": "Nadiskonekta ang sensor. Tuloy ang upload ng mga naka-pila.",
+  "ble.unsupported": "Walang Web Bluetooth ang browser na ito. Gamitin ang Chrome o Edge sa computer.",
+  "ble.needHttps": "Kailangan ng Bluetooth ang HTTPS o localhost.",
+  "ble.syncFailed": "Hindi mairehistro ang collector o makalkula ang hash ng sukat.",
+  "ble.queued": "Naka-pila",
+  "ble.stored": "Naka-save",
+  "ble.duplicate": "Doble",
+  "ble.conflict": "Salungat",
+  "ble.failed": "Nabigo",
+  "ble.overflow": "Binitawan"
 }

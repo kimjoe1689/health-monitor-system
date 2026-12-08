@@ -35,12 +35,16 @@ const body = JSON.stringify(dicts)
   .replace(/\u2029/g, "\\u2029");
 
 const placeholder = "<!--I18N-->";
+const collectorPlaceholder = "<!--COLLECTOR-->";
 const htmlOpen = '<html lang="en" dir="ltr">';
 const template = readFileSync(join(webDir, "index.html"), "utf8").replace(/\r\n/g, "\n");
-if (template.split(placeholder).length !== 2 || template.split(htmlOpen).length !== 2) {
-  throw new Error(`index.html must contain ${placeholder} and ${htmlOpen} exactly once`);
+if (template.split(placeholder).length !== 2 || template.split(htmlOpen).length !== 2 || template.split(collectorPlaceholder).length !== 2) {
+  throw new Error(`index.html must contain ${placeholder}, ${collectorPlaceholder}, and ${htmlOpen} exactly once`);
 }
-const page = template.replace(placeholder, () => `<script id="i18n-data" type="application/json">${body}</script>`);
+const collector = readFileSync(join(webDir, "collector.js"), "utf8").replace(/\r\n/g, "\n").replaceAll("</script>", "<\\/script>");
+const page = template
+  .replace(placeholder, () => `<script id="i18n-data" type="application/json">${body}</script>`)
+  .replace(collectorPlaceholder, () => `<script>${collector}</script>`);
 
 writeFileSync(
   out,

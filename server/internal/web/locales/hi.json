@@ -309,5 +309,22 @@
   "settings.googleSecretSet": "सीक्रेट सहेजा गया है",
   "settings.googleSecretMissing": "कोई सीक्रेट सहेजा नहीं है",
   "settings.googleSave": "गूगल साइन-इन सहेजें",
-  "settings.googleSaved": "गूगल साइन-इन सहेजा गया"
+  "settings.googleSaved": "गूगल साइन-इन सहेजा गया",
+  "nav.collect": "ब्लूटूथ संग्रह",
+  "ble.sub": "इस कंप्यूटर का ब्लूटूथ मानक हृदय-गति या रक्तचाप सेंसर पढ़ता है और फ़ोन वाले ही इवेंट अनुबंध से भेजता है।",
+  "ble.connect": "सेंसर जोड़ें",
+  "ble.disconnect": "काटें",
+  "ble.waiting": "कोई सेंसर जुड़ा नहीं है।",
+  "ble.connecting": "ब्लूटूथ चुनने की विंडो खुल रही है।",
+  "ble.connected": "सेंसर जुड़ गया। रीडिंग एक-एक करके जाती हैं।",
+  "ble.disconnected": "सेंसर कट गया। कतार की रीडिंग भेजी जाती रहेंगी।",
+  "ble.unsupported": "इस ब्राउज़र में Web Bluetooth नहीं है। कंप्यूटर पर Chrome या Edge इस्तेमाल करें।",
+  "ble.needHttps": "ब्लूटूथ के लिए HTTPS या localhost चाहिए।",
+  "ble.syncFailed": "कलेक्टर पंजीकृत नहीं हो सका या रीडिंग का हैश नहीं बना।",
+  "ble.queued": "कतार",
+  "ble.stored": "सहेजा",
+  "ble.duplicate": "दोहरा",
+  "ble.conflict": "टकराव",
+  "ble.failed": "असफल",
+  "ble.overflow": "छोड़ा"
 }

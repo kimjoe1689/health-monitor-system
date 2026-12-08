@@ -195,6 +195,7 @@
       <nav class="nav" id="nav">
         <button type="button" data-view="overview" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13h6V4H4v9zm10 7h6V4h-6v16zM4 20h6v-5H4v5z"/></svg><span data-i18n="nav.overview"></span></button>
         <button type="button" data-view="devices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><span data-i18n="nav.devices"></span></button>
+        <button type="button" data-view="collect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 7.5a7 7 0 0 1 10 0M9.2 10a4 4 0 0 1 5.6 0"/><path d="M12 13.5v3"/><circle cx="12" cy="19" r="1"/></svg><span data-i18n="nav.collect"></span></button>
         <button type="button" data-view="records"><svg class="rtl-flip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span data-i18n="nav.records"></span></button>
         <button type="button" data-view="research"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5M4 19h16"/><path d="M8 15l4-5 3 3 5-7"/></svg><span data-i18n="nav.research"></span></button>
         <button type="button" data-view="reconcile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 8v5M12 17h.01"/><path d="M10.3 4.5 2.8 18a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.5a2 2 0 0 0-3.4 0z"/></svg><span data-i18n="nav.reconcile"></span></button>
@@ -260,6 +261,25 @@
           <section class="panel">
             <div class="panel-head"><div><h2 data-i18n="nav.devices"></h2><p class="sub" data-i18n="devices.sub"></p></div></div>
             <div id="device-table"></div>
+          </section>
+        </section>
+        <section id="view-collect" hidden>
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 data-i18n="nav.collect"></h2>
+                <p class="sub" data-i18n="ble.sub"></p>
+              </div>
+              <div class="toolbar">
+                <button class="primary" id="ble-connect" type="button" style="width:auto" data-i18n="ble.connect"></button>
+                <button class="ghost" id="ble-disconnect" type="button" data-i18n="ble.disconnect"></button>
+              </div>
+            </div>
+            <p id="ble-status" class="sub" data-i18n="ble.waiting"></p>
+            <p id="ble-device" class="sub" dir="ltr"></p>
+            <div id="ble-live" class="kpi"></div>
+            <div id="ble-sync" class="sub"></div>
+            <div id="ble-log"></div>
           </section>
         </section>
         <section id="view-records" hidden>
@@ -416,11 +436,12 @@
       </div>
     </div>
   </div>
+  <!--COLLECTOR-->
   <script>
     var I18N = JSON.parse(document.getElementById("i18n-data").textContent);
     var LOCALES = ["zh-CN", "zh-TW", "en", "es", "fr", "de", "ja", "ko", "pt", "ru", "ar", "hi", "fil"];
     var RTL = { ar: true };
-    var TITLES = { overview: "nav.overview", devices: "nav.devices", records: "nav.records", research: "title.research", reconcile: "nav.reconcile", exports: "nav.exports", users: "title.users", doctors: "title.doctors", settings: "nav.settings" };
+    var TITLES = { overview: "nav.overview", devices: "nav.devices", collect: "nav.collect", records: "nav.records", research: "title.research", reconcile: "nav.reconcile", exports: "nav.exports", users: "title.users", doctors: "title.doctors", settings: "nav.settings" };
     var TYPES = ["blood_pressure", "heart_rate", "steps", "spo2", "sleep", "sleep_session", "stress", "hrv", "temperature", "raw_event", "gesture", "operating_state", "reminder", "care_attention", "worn_state", "data_gap", "usability_task", "sus"];
     var KINDS = ["blood_pressure", "heart_rate", "ring", "collector"];
     var OPS = ["NOMINAL", "BLE_DISCONNECTED", "NETWORK_DEGRADED", "AUTH_FAILURE", "CLOCK_DEGRADED"];
@@ -1221,6 +1242,140 @@
     document.querySelectorAll("[data-lang-select]").forEach(function (select) {
       select.addEventListener("change", function () { setLocale(select.value, true); });
     });
+    var bleState = { deviceId: "", token: "", sessionId: "", seq: 0, started: 0, peripheral: null, queue: null, live: {}, log: [] };
+    function bleCreds() {
+      try { return JSON.parse(localStorage.getItem("bylw_web_ble") || "null"); } catch (e) { return null; }
+    }
+    function saveBleCreds(creds) { localStorage.setItem("bylw_web_ble", JSON.stringify(creds)); }
+    function bleStatus(key) { var node = $("ble-status"); if (node) node.textContent = t(key); }
+    function renderBle() {
+      var live = $("ble-live");
+      if (!live) return;
+      live.replaceChildren();
+      ["blood_pressure", "heart_rate"].forEach(function (kind) {
+        var item = bleState.live[kind];
+        if (!item) return;
+        var card = el("p", "sub");
+        card.append(el("strong", "", t("type." + kind)), document.createTextNode(" " + item.summary));
+        live.append(card);
+      });
+      var snap = bleState.queue ? bleState.queue.snapshot() : { queued: 0, stored: 0, duplicate: 0, conflict: 0, failed: 0, overflow: 0 };
+      $("ble-sync").textContent = [t("ble.queued") + " " + snap.queued, t("ble.stored") + " " + snap.stored, t("ble.duplicate") + " " + snap.duplicate, t("ble.conflict") + " " + snap.conflict, t("ble.failed") + " " + snap.failed, t("ble.overflow") + " " + snap.overflow].join(" · ");
+      var log = $("ble-log");
+      log.replaceChildren();
+      bleState.log.forEach(function (line) {
+        var row = el("p", "sub", line);
+        row.dir = "ltr";
+        log.append(row);
+      });
+    }
+    function ensureBleQueue() {
+      if (bleState.queue) return bleState.queue;
+      bleState.queue = BylwCollector.createSyncQueue({
+        send: function (item) {
+          return fetch("/api/v1/devices/" + encodeURIComponent(bleState.deviceId) + "/events", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + bleState.token },
+            body: JSON.stringify({ event: item.event, payload_hash: item.hash })
+          }).then(function (response) { return { status: response.status }; }).catch(function () { return { status: 0 }; });
+        },
+        onChange: function () { renderBle(); }
+      });
+      return bleState.queue;
+    }
+    function ensureBleDevice() {
+      var saved = bleCreds();
+      if (saved && saved.token && saved.deviceId) {
+        bleState.deviceId = saved.deviceId;
+        bleState.token = saved.token;
+        return Promise.resolve();
+      }
+      var id = BylwCollector.sanitizeToken("web-" + Math.random().toString(16).slice(2) + Date.now().toString(16), "web-collector");
+      return fetch("/api/v1/devices/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ device_id: id, name: "bylwapp-web" })
+      }).then(function (response) {
+        return response.text().then(function (text) { return { ok: response.ok, data: readJSON(text) }; });
+      }).then(function (result) {
+        if (!result.ok || !result.data || !result.data.token) throw new Error("register");
+        bleState.deviceId = result.data.device_id || id;
+        bleState.token = result.data.token;
+        saveBleCreds({ deviceId: bleState.deviceId, token: bleState.token });
+      });
+    }
+    function onBlePacket(kind, device, view) {
+      var bytes = [];
+      for (var i = 0; i < view.byteLength; i++) bytes.push(view.getUint8(i));
+      var prepared;
+      try { prepared = BylwCollector.prepareMeasurement(kind, bytes, new Date()); } catch (err) { return; }
+      bleState.seq += 1;
+      var mono = Math.round((performance.now() - bleState.started) * 1000);
+      if (mono < 0) mono = bleState.seq;
+      var event = BylwCollector.buildEvent({
+        eventId: BylwCollector.sanitizeToken("ble-" + bleState.seq.toString(16) + "-" + Date.now().toString(16), "ble-event"),
+        deviceId: bleState.deviceId,
+        sessionId: bleState.sessionId,
+        sensorAddress: BylwCollector.sanitizeToken(device.id, "web-sensor"),
+        sensorKind: prepared.sensorKind,
+        sensorModel: device.name || "Web Bluetooth",
+        measurementType: prepared.measurementType,
+        unit: prepared.unit,
+        monotonicUs: mono,
+        wallTime: prepared.wallTime,
+        values: prepared.values
+      });
+      BylwCollector.payloadHash(event).then(function (hashed) {
+        ensureBleQueue().enqueue({ event_id: event.event_id, event: event, hash: hashed.hash });
+        var summary = kind === "heart_rate" ? String(prepared.values.bpm) : String(prepared.values.systolic) + "/" + String(prepared.values.diastolic);
+        bleState.live[kind] = { summary: summary };
+        bleState.log.unshift(summary + " " + event.event_id);
+        bleState.log = bleState.log.slice(0, 12);
+        renderBle();
+      }).catch(function () { bleStatus("ble.syncFailed"); });
+    }
+    function listenBle(server, device, service, characteristic, kind) {
+      return server.getPrimaryService(service).then(function (svc) {
+        return svc.getCharacteristic(characteristic);
+      }).then(function (char) {
+        return char.startNotifications().then(function () {
+          char.addEventListener("characteristicvaluechanged", function (event) {
+            onBlePacket(kind, device, event.target.value);
+          });
+        });
+      }).catch(function () { return null; });
+    }
+    function connectBle() {
+      if (!window.BylwCollector) { bleStatus("ble.syncFailed"); return; }
+      if (!navigator.bluetooth) { bleStatus("ble.unsupported"); return; }
+      if (!window.isSecureContext) { bleStatus("ble.needHttps"); return; }
+      bleStatus("ble.connecting");
+      navigator.bluetooth.requestDevice({
+        filters: [{ services: ["heart_rate"] }, { services: ["blood_pressure"] }],
+        optionalServices: ["heart_rate", "blood_pressure", "device_information"]
+      }).then(function (device) {
+        bleState.peripheral = device;
+        device.addEventListener("gattserverdisconnected", function () { bleStatus("ble.disconnected"); });
+        return ensureBleDevice().then(function () { return device.gatt.connect(); }).then(function (server) {
+          bleState.sessionId = BylwCollector.sanitizeToken("sess-" + Date.now().toString(16), "sess-web");
+          bleState.started = performance.now();
+          $("ble-device").textContent = (device.name || "Bluetooth") + " · " + bleState.deviceId;
+          bleStatus("ble.connected");
+          return Promise.all([
+            listenBle(server, device, "heart_rate", "heart_rate_measurement", "heart_rate"),
+            listenBle(server, device, "blood_pressure", "blood_pressure_measurement", "blood_pressure")
+          ]);
+        });
+      }).catch(function () { bleStatus("ble.syncFailed"); });
+    }
+    function disconnectBle() {
+      var device = bleState.peripheral;
+      if (device && device.gatt && device.gatt.connected) device.gatt.disconnect();
+      bleState.peripheral = null;
+      bleStatus("ble.disconnected");
+    }
+    $("ble-connect").addEventListener("click", connectBle);
+    $("ble-disconnect").addEventListener("click", disconnectBle);
     $("login-form").addEventListener("submit", function (event) {
       event.preventDefault();
       var form = new FormData(event.target);

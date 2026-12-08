@@ -309,5 +309,22 @@
   "settings.googleSecretSet": "Hay un secreto guardado",
   "settings.googleSecretMissing": "No hay secreto guardado",
   "settings.googleSave": "Guardar inicio de Google",
-  "settings.googleSaved": "Inicio de Google guardado"
+  "settings.googleSaved": "Inicio de Google guardado",
+  "nav.collect": "Recogida Bluetooth",
+  "ble.sub": "Use el Bluetooth de este ordenador para leer un sensor estándar de pulso o tensión y subirlo con el mismo contrato de eventos que el teléfono.",
+  "ble.connect": "Conectar sensor",
+  "ble.disconnect": "Desconectar",
+  "ble.waiting": "Ningún sensor conectado.",
+  "ble.connecting": "Abriendo el selector Bluetooth.",
+  "ble.connected": "Sensor conectado. Las lecturas se suben de una en una.",
+  "ble.disconnected": "Sensor desconectado. Las lecturas en cola siguen subiendo.",
+  "ble.unsupported": "Este navegador no tiene Web Bluetooth. Use Chrome o Edge en un ordenador.",
+  "ble.needHttps": "Bluetooth necesita HTTPS o localhost.",
+  "ble.syncFailed": "No se pudo registrar el colector ni calcular la lectura.",
+  "ble.queued": "En cola",
+  "ble.stored": "Guardadas",
+  "ble.duplicate": "Duplicadas",
+  "ble.conflict": "Conflictos",
+  "ble.failed": "Fallidas",
+  "ble.overflow": "Descartadas"
 }

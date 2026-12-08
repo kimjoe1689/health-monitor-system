@@ -1,0 +1,112 @@
+import { createRequire } from "node:module";
+import { describe, expect, it } from "vitest";
+
+const require = createRequire(import.meta.url);
+const collector = require("../../server/internal/web/collector.js");
+
+const VECTOR = `{"clock_state":"NTP_SYNCED","device_id":"phone-1","event_id":"evt-0001","measurement_type":"blood_pressure","monotonic_us":1000,"operating_state":"NOMINAL","schema_version":"bylw-measure/1","sensor_address":"AA-BB-CC-DD-EE-01","sensor_kind":"blood_pressure","sensor_model":"Yuwell YE680B","session_id":"sess-1","unit":"mmHg","values":{"diastolic":80,"pulse":72,"systolic":120},"wall_time_utc":"2026-11-27T08:15:09Z"}`;
+const VECTOR_HASH = "9b9e90354ba15670c60fdf194a44d52eda406ca85a6c8e9c14c8ea14043777e4";
+
+describe("web bluetooth collector", () => {
+  it("matches the Go canonical hash and stays bundled", async () => {
+    const event = collector.buildEvent({
+      eventId: "evt-0001",
+      deviceId: "phone-1",
+      sessionId: "sess-1",
+      sensorAddress: "AA-BB-CC-DD-EE-01",
+      sensorKind: "blood_pressure",
+      sensorModel: "Yuwell YE680B",
+      measurementType: "blood_pressure",
+      unit: "mmHg",
+      monotonicUs: 1000,
+      wallTime: "2026-11-27T08:15:09Z",
+      values: { systolic: 120, diastolic: 80, pulse: 72 },
+    });
+    const hashed = await collector.payloadHash(event);
+    expect(hashed.canonical).toBe(VECTOR);
+    expect(hashed.hash).toBe(VECTOR_HASH);
+  });
+
+  it("parses standard heart-rate and blood-pressure packets", () => {
+    expect(collector.parseHeartRate([0x00, 0x48]).bpm).toBe(72);
+    expect(collector.parseHeartRate([0x01, 0x2c, 0x01]).bpm).toBe(300);
+    const withRr = collector.parseHeartRate([0x10, 0x3c, 0x00, 0x04]);
+    expect(withRr.bpm).toBe(60);
+    expect(withRr.rrIntervalsMs).toEqual([1000]);
+    const bp = collector.parseBloodPressure([0x06, 0x78, 0x00, 0x50, 0x00, 0x5d, 0x00, 0xea, 0x07, 0x0b, 0x1b, 0x08, 0x0f, 0x09, 0x46, 0x00]);
+    expect(bp.unit).toBe("mmHg");
+    expect(bp.systolic).toBe(120);
+    expect(bp.diastolic).toBe(80);
+    expect(bp.meanArterial).toBe(93);
+    expect(bp.pulse).toBe(70);
+    expect(bp.deviceTime).toBe("2026-11-27T08:15:09");
+    const prepared = collector.prepareMeasurement("heart_rate", [0x00, 0x48], new Date("2026-12-05T00:00:00Z"));
+    expect(prepared.unit).toBe("bpm");
+    expect(prepared.values.bpm).toBe(72);
+    expect(prepared.wallTime).toBe("2026-12-05T00:00:00Z");
+  });
+
+  it("uploads one reading at a time and retries a busy server", async () => {
+    let active = 0;
+    let max = 0;
+    const calls: string[] = [];
+    const queue = collector.createSyncQueue({
+      maxAttempts: 3,
+      delay: () => Promise.resolve(),
+      send: async (item: { event_id: string }) => {
+        active += 1;
+        max = Math.max(max, active);
+        calls.push(item.event_id);
+        await Promise.resolve();
+        active -= 1;
+        if (item.event_id === "busy" && calls.filter((id) => id === "busy").length === 1) return { status: 503 };
+        if (item.event_id === "down") throw new Error("offline");
+        if (item.event_id === "bad") return { status: 400 };
+        if (item.event_id === "same") return { status: 200 };
+        if (item.event_id === "clash") return { status: 409 };
+        return { status: 201 };
+      },
+    });
+    expect(queue.enqueue({ event_id: "a" })).toBe(true);
+    expect(queue.enqueue({ event_id: "a" })).toBe(false);
+    expect(queue.enqueue({ event_id: "busy" })).toBe(true);
+    expect(queue.enqueue({ event_id: "bad" })).toBe(true);
+    expect(queue.enqueue({ event_id: "same" })).toBe(true);
+    expect(queue.enqueue({ event_id: "clash" })).toBe(true);
+    expect(queue.enqueue({ event_id: "down" })).toBe(true);
+    const stats = await queue.idle();
+    expect(max).toBe(1);
+    expect(stats.stored).toBe(2);
+    expect(stats.duplicate).toBe(1);
+    expect(stats.conflict).toBe(1);
+    expect(stats.failed).toBe(2);
+    expect(stats.queued).toBe(0);
+  });
+
+  it("drops the oldest queued reading when the buffer is full", async () => {
+    const sent: string[] = [];
+    let release: (() => void) | null = null;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const queue = collector.createSyncQueue({
+      maxQueue: 2,
+      send: async (item: { event_id: string }) => {
+        if (item.event_id === "hold") await gate;
+        sent.push(item.event_id);
+        return { status: 201 };
+      },
+    });
+    expect(queue.enqueue({ event_id: "hold" })).toBe(true);
+    await Promise.resolve();
+    expect(queue.enqueue({ event_id: "q1" })).toBe(true);
+    expect(queue.enqueue({ event_id: "q2" })).toBe(true);
+    expect(queue.enqueue({ event_id: "q3" })).toBe(true);
+    expect(queue.snapshot().overflow).toBe(1);
+    release!();
+    const stats = await queue.idle();
+    expect(stats.stored).toBe(3);
+    expect(sent).not.toContain("q1");
+    expect(sent).toEqual(["hold", "q2", "q3"]);
+  });
+});
