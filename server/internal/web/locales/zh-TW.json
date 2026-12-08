@@ -309,5 +309,22 @@
   "settings.googleSecretSet": "已儲存密鑰",
   "settings.googleSecretMissing": "尚未儲存密鑰",
   "settings.googleSave": "儲存 Google 登入",
-  "settings.googleSaved": "Google 登入已儲存"
+  "settings.googleSaved": "Google 登入已儲存",
+  "nav.collect": "藍牙採集",
+  "ble.sub": "用這台電腦的藍牙讀取標準心率或血壓感測器，並依與手機相同的事件契約上傳。",
+  "ble.connect": "連接感測器",
+  "ble.disconnect": "中斷",
+  "ble.waiting": "尚未連接感測器。",
+  "ble.connecting": "正在開啟藍牙選擇器。",
+  "ble.connected": "感測器已連接。讀數會逐筆上傳。",
+  "ble.disconnected": "感測器已中斷。佇列中的讀數會繼續上傳。",
+  "ble.unsupported": "這個瀏覽器沒有 Web Bluetooth。請在電腦上使用 Chrome 或 Edge。",
+  "ble.needHttps": "藍牙需要 HTTPS 或 localhost。",
+  "ble.syncFailed": "無法註冊採集器或計算讀數雜湊。",
+  "ble.queued": "排隊",
+  "ble.stored": "已存",
+  "ble.duplicate": "重複",
+  "ble.conflict": "衝突",
+  "ble.failed": "失敗",
+  "ble.overflow": "捨棄"
 }

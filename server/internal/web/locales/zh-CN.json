@@ -309,5 +309,22 @@
   "settings.googleSecretSet": "已保存密钥",
   "settings.googleSecretMissing": "尚未保存密钥",
   "settings.googleSave": "保存谷歌登录",
-  "settings.googleSaved": "谷歌登录已保存"
+  "settings.googleSaved": "谷歌登录已保存",
+  "nav.collect": "蓝牙采集",
+  "ble.sub": "用这台电脑的蓝牙读取标准心率或血压传感器，并按与手机相同的事件契约上传。",
+  "ble.connect": "连接传感器",
+  "ble.disconnect": "断开",
+  "ble.waiting": "尚未连接传感器。",
+  "ble.connecting": "正在打开蓝牙选择器。",
+  "ble.connected": "传感器已连接。读数会逐条上传。",
+  "ble.disconnected": "传感器已断开。队列中的读数会继续上传。",
+  "ble.unsupported": "这个浏览器没有 Web Bluetooth。请在电脑上使用 Chrome 或 Edge。",
+  "ble.needHttps": "蓝牙需要 HTTPS 或 localhost。",
+  "ble.syncFailed": "无法注册采集器或计算读数哈希。",
+  "ble.queued": "排队",
+  "ble.stored": "已存",
+  "ble.duplicate": "重复",
+  "ble.conflict": "冲突",
+  "ble.failed": "失败",
+  "ble.overflow": "丢弃"
 }

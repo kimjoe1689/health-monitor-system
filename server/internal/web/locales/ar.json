@@ -309,5 +309,22 @@
   "settings.googleSecretSet": "يوجد سر محفوظ",
   "settings.googleSecretMissing": "لا يوجد سر محفوظ",
   "settings.googleSave": "حفظ تسجيل غوغل",
-  "settings.googleSaved": "تم حفظ تسجيل غوغل"
+  "settings.googleSaved": "تم حفظ تسجيل غوغل",
+  "nav.collect": "جمع عبر بلوتوث",
+  "ble.sub": "يستخدم بلوتوث هذا الحاسوب مستشعر نبض أو ضغط قياسي ويرفعه بعقد الأحداث نفسه الذي يستخدمه الهاتف.",
+  "ble.connect": "توصيل المستشعر",
+  "ble.disconnect": "قطع الاتصال",
+  "ble.waiting": "لا يوجد مستشعر متصل.",
+  "ble.connecting": "جارٍ فتح منتقي بلوتوث.",
+  "ble.connected": "المستشعر متصل. تُرفع القراءات واحدة تلو الأخرى.",
+  "ble.disconnected": "انقطع المستشعر. تستمر القراءات في قائمة الانتظار بالرفع.",
+  "ble.unsupported": "هذا المتصفح بلا Web Bluetooth. استخدم Chrome أو Edge على حاسوب.",
+  "ble.needHttps": "يحتاج بلوتوث إلى HTTPS أو localhost.",
+  "ble.syncFailed": "تعذر تسجيل المجمّع أو حساب بصمة القراءة.",
+  "ble.queued": "بالانتظار",
+  "ble.stored": "محفوظ",
+  "ble.duplicate": "مكرر",
+  "ble.conflict": "تعارض",
+  "ble.failed": "فشل",
+  "ble.overflow": "أُسقط"
 }

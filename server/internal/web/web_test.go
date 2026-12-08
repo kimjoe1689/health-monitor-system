@@ -1,6 +1,7 @@
 package web
 
 import (
+	"bytes"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -214,6 +215,23 @@ func TestOnlyArabicIsRTL(t *testing.T) {
 	}
 }
 
+func TestCollectorScript(t *testing.T) {
+	body, err := Script()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(body, []byte("createSyncQueue")) || !bytes.Contains(body, []byte("parseHeartRate")) {
+		t.Fatal("collector.js is missing the bluetooth helpers")
+	}
+	page, err := Page()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(page, []byte("createSyncQueue")) || !bytes.Contains(page, []byte("nav.collect")) || bytes.Contains(page, []byte("<script src=")) {
+		t.Fatal("admin page does not inline the bluetooth collector")
+	}
+}
+
 // The Worker serves a generated copy of this page; it must stay in sync.
 func TestWorkerAdminPageInSync(t *testing.T) {
 	raw, err := os.ReadFile("../../../worker/src/admin-page.ts")
@@ -335,4 +353,3 @@ func TestI18nLayoutAndTypographyGuidelines(t *testing.T) {
 		}
 	}
 }
-

@@ -309,5 +309,22 @@
   "settings.googleSecretSet": "Ein Geheimnis ist gespeichert",
   "settings.googleSecretMissing": "Kein Geheimnis gespeichert",
   "settings.googleSave": "Google-Anmeldung speichern",
-  "settings.googleSaved": "Google-Anmeldung gespeichert"
+  "settings.googleSaved": "Google-Anmeldung gespeichert",
+  "nav.collect": "Bluetooth-Erfassung",
+  "ble.sub": "Das Bluetooth dieses Computers liest einen Standard-Puls- oder Blutdrucksensor und lädt ihn mit demselben Ereignisvertrag wie das Telefon hoch.",
+  "ble.connect": "Sensor verbinden",
+  "ble.disconnect": "Trennen",
+  "ble.waiting": "Kein Sensor verbunden.",
+  "ble.connecting": "Die Bluetooth-Auswahl wird geöffnet.",
+  "ble.connected": "Sensor verbunden. Messwerte werden nacheinander hochgeladen.",
+  "ble.disconnected": "Sensor getrennt. Werte in der Warteschlange werden weiter hochgeladen.",
+  "ble.unsupported": "Dieser Browser hat kein Web Bluetooth. Nutzen Sie Chrome oder Edge am Computer.",
+  "ble.needHttps": "Bluetooth braucht HTTPS oder localhost.",
+  "ble.syncFailed": "Der Kollektor konnte nicht registriert oder der Messwert nicht gehasht werden.",
+  "ble.queued": "Warteschlange",
+  "ble.stored": "Gespeichert",
+  "ble.duplicate": "Doppelt",
+  "ble.conflict": "Konflikt",
+  "ble.failed": "Fehlgeschlagen",
+  "ble.overflow": "Verworfen"
 }

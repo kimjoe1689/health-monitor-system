@@ -309,5 +309,22 @@
   "settings.googleSecretSet": "Секрет сохранён",
   "settings.googleSecretMissing": "Секрет не сохранён",
   "settings.googleSave": "Сохранить вход Google",
-  "settings.googleSaved": "Вход Google сохранён"
+  "settings.googleSaved": "Вход Google сохранён",
+  "nav.collect": "Сбор по Bluetooth",
+  "ble.sub": "Bluetooth этого компьютера читает стандартный датчик пульса или давления и отправляет его тем же контрактом событий, что и телефон.",
+  "ble.connect": "Подключить датчик",
+  "ble.disconnect": "Отключить",
+  "ble.waiting": "Датчик не подключен.",
+  "ble.connecting": "Открывается выбор Bluetooth.",
+  "ble.connected": "Датчик подключен. Показания отправляются по одному.",
+  "ble.disconnected": "Датчик отключен. Показания в очереди продолжают отправляться.",
+  "ble.unsupported": "В этом браузере нет Web Bluetooth. Используйте Chrome или Edge на компьютере.",
+  "ble.needHttps": "Bluetooth нужен HTTPS или localhost.",
+  "ble.syncFailed": "Не удалось зарегистрировать коллектор или посчитать хеш.",
+  "ble.queued": "В очереди",
+  "ble.stored": "Сохранено",
+  "ble.duplicate": "Повтор",
+  "ble.conflict": "Конфликт",
+  "ble.failed": "Ошибка",
+  "ble.overflow": "Отброшено"
 }

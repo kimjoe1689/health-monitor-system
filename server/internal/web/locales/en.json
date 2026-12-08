@@ -309,5 +309,22 @@
   "settings.googleSecretSet": "A secret is saved",
   "settings.googleSecretMissing": "No secret saved",
   "settings.googleSave": "Save Google sign-in",
-  "settings.googleSaved": "Google sign-in saved"
+  "settings.googleSaved": "Google sign-in saved",
+  "nav.collect": "Bluetooth collect",
+  "ble.sub": "Use this computer's Bluetooth to read a standard heart-rate or blood-pressure sensor and upload it with the same event contract as the phone.",
+  "ble.connect": "Connect sensor",
+  "ble.disconnect": "Disconnect",
+  "ble.waiting": "No sensor connected.",
+  "ble.connecting": "Opening the Bluetooth picker.",
+  "ble.connected": "Sensor connected. Readings upload one at a time.",
+  "ble.disconnected": "Sensor disconnected. Queued readings keep uploading.",
+  "ble.unsupported": "This browser has no Web Bluetooth. Use Chrome or Edge on a computer.",
+  "ble.needHttps": "Bluetooth needs HTTPS or localhost.",
+  "ble.syncFailed": "Could not register the collector or hash the reading.",
+  "ble.queued": "Queued",
+  "ble.stored": "Stored",
+  "ble.duplicate": "Duplicate",
+  "ble.conflict": "Conflict",
+  "ble.failed": "Failed",
+  "ble.overflow": "Dropped"
 }
