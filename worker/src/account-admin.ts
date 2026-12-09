@@ -289,7 +289,12 @@ async function ensureConsoleLink(
   const link = await db.prepare("SELECT app_user_id AS id FROM account_links WHERE console_user_id = ?").bind(consoleID).first<{ id: number }>();
   if (!wantsLink(roles, email) && !link) return undefined;
   if (mustLink(roles) && !email) return "email";
-  const next = primary("client", roles);
+  const next = ["patient", "doctor", "caregiver"].find((role) => roles.includes(role));
+  if (!next) {
+    if (!link) return undefined;
+    await replaceRoles(db, "client", link.id, roles);
+    return undefined;
+  }
   if (!link) {
     const existing = password
       ? await hashPassword(password)

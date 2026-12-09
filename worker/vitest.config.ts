@@ -29,7 +29,7 @@ export default defineConfig({
   ],
   test: {
     include: ["test/**/*.test.ts"],
-    exclude: ["test/empty-schema.test.ts", "test/collector.test.ts", "node_modules/**"],
+    exclude: ["test/empty-schema.test.ts", "test/legacy-role-check.test.ts", "test/collector.test.ts", "node_modules/**"],
     setupFiles: ["./test/apply-migrations.ts"],
   },
 });

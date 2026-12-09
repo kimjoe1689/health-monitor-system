@@ -1,5 +1,4 @@
 import { ENSURE_SQL } from "./ensure-sql";
-import { WIDEN_ROLE_SQL } from "./widen-role-sql";
 
 const pending = new WeakMap<D1Database, Promise<void>>();
 
@@ -15,12 +14,6 @@ function benign(err: unknown): boolean {
   return text.includes("duplicate column") || text.includes("already exists");
 }
 
-async function widenRoles(db: D1Database): Promise<void> {
-  const row = await db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'").first<{ sql: string }>();
-  if (row?.sql?.includes("'patient'")) return;
-  await db.exec(WIDEN_ROLE_SQL);
-}
-
 async function apply(db: D1Database): Promise<void> {
   for (const statement of statements(ENSURE_SQL)) {
     try {
@@ -32,7 +25,6 @@ async function apply(db: D1Database): Promise<void> {
       }
     }
   }
-  await widenRoles(db);
 }
 
 /** One shared promise per database so concurrent first requests do not race DDL. */

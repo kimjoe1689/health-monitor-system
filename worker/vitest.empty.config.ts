@@ -15,7 +15,7 @@ export default defineConfig({
     }),
   ],
   test: {
-    include: ["test/empty-schema.test.ts"],
+    include: ["test/empty-schema.test.ts", "test/legacy-role-check.test.ts"],
     exclude: ["node_modules/**"],
   },
 });

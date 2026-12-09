@@ -235,57 +235,6 @@ CREATE TABLE IF NOT EXISTS account_links (
 );
 `;
 
-// src/widen-role-sql.ts
-var WIDEN_ROLE_SQL = `
-PRAGMA foreign_keys = OFF;
-
-CREATE TABLE users_next (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    username TEXT NOT NULL UNIQUE,
-    password_hash TEXT NOT NULL,
-    role TEXT NOT NULL CHECK (role IN ('admin', 'caregiver', 'patient', 'doctor')),
-    created_at TEXT NOT NULL,
-    email TEXT,
-    status TEXT NOT NULL DEFAULT 'active'
-);
-
-INSERT INTO users_next (id, username, password_hash, role, created_at, email, status)
-SELECT id, username, password_hash, role, created_at, email, COALESCE(status, 'active') FROM users;
-
-DROP TABLE users;
-
-ALTER TABLE users_next RENAME TO users;
-
-CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email) WHERE email IS NOT NULL AND email <> '';
-
-CREATE TABLE app_users_next (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    email TEXT NOT NULL COLLATE NOCASE,
-    auth_provider TEXT NOT NULL CHECK (auth_provider IN ('google_email', 'google_oauth')),
-    display_name TEXT NOT NULL,
-    role TEXT NOT NULL CHECK (role IN ('admin', 'caregiver', 'patient', 'doctor')),
-    password_hash TEXT NOT NULL,
-    status TEXT NOT NULL CHECK (status IN ('active', 'disabled')) DEFAULT 'active',
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL,
-    last_login_at TEXT
-);
-
-INSERT INTO app_users_next (id, email, auth_provider, display_name, role, password_hash, status, created_at, updated_at, last_login_at)
-SELECT id, email, auth_provider, display_name, role, password_hash, status, created_at, updated_at, last_login_at FROM app_users;
-
-DROP TABLE app_users;
-
-ALTER TABLE app_users_next RENAME TO app_users;
-
-CREATE UNIQUE INDEX IF NOT EXISTS idx_app_users_email ON app_users(email);
-
-CREATE TABLE IF NOT EXISTS account_links (
-    console_user_id INTEGER PRIMARY KEY,
-    app_user_id INTEGER NOT NULL UNIQUE
-);
-`;
-
 // src/ensure-schema.ts
 var pending = /* @__PURE__ */ new WeakMap();
 function statements(sql) {
@@ -297,12 +246,6 @@ function benign(err) {
   return text2.includes("duplicate column") || text2.includes("already exists");
 }
 __name(benign, "benign");
-async function widenRoles(db) {
-  const row = await db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'").first();
-  if (row?.sql?.includes("'patient'")) return;
-  await db.exec(WIDEN_ROLE_SQL);
-}
-__name(widenRoles, "widenRoles");
 async function apply(db) {
   for (const statement of statements(ENSURE_SQL)) {
     try {
@@ -314,7 +257,6 @@ async function apply(db) {
       }
     }
   }
-  await widenRoles(db);
 }
 __name(apply, "apply");
 function ensureSchema(db) {
@@ -3532,7 +3474,12 @@ async function ensureConsoleLink(db, consoleID, email, displayName2, password, r
   const link = await db.prepare("SELECT app_user_id AS id FROM account_links WHERE console_user_id = ?").bind(consoleID).first();
   if (!wantsLink(roles, email) && !link) return void 0;
   if (mustLink(roles) && !email) return "email";
-  const next = primary("client", roles);
+  const next = ["patient", "doctor", "caregiver"].find((role) => roles.includes(role));
+  if (!next) {
+    if (!link) return void 0;
+    await replaceRoles(db, "client", link.id, roles);
+    return void 0;
+  }
   if (!link) {
     const existing = password ? await hashPassword(password) : (await db.prepare("SELECT password_hash AS hash FROM users WHERE id = ?").bind(consoleID).first())?.hash;
     if (!existing) return "rejected";

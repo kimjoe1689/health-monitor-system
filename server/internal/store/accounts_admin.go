@@ -546,6 +546,15 @@ func mustLink(roles []string) bool {
 	return false
 }
 
+func legalAppRole(roles []string) (string, bool) {
+	for _, role := range []string{"patient", "doctor", "caregiver"} {
+		if hasRole(roles, role) {
+			return role, true
+		}
+	}
+	return "", false
+}
+
 func wantsLink(roles []string, email string) bool {
 	if mustLink(roles) {
 		return true
@@ -575,7 +584,13 @@ func syncConsoleLink(ctx context.Context, tx *sql.Tx, consoleID int64, email, di
 	if mustLink(roles) && strings.TrimSpace(email) == "" {
 		return account.ErrEmailRequired
 	}
-	primary := primaryRole("client", roles)
+	primary, appRoleOK := legalAppRole(roles)
+	if !appRoleOK {
+		if !linked {
+			return nil
+		}
+		return replaceRoles(ctx, tx, "client", appID, roles)
+	}
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 	if !linked {
 		hash := ""
