@@ -360,6 +360,7 @@
                 <h2 data-i18n="title.users"></h2>
                 <p class="sub" data-i18n="users.sub"></p>
               </div>
+              <button id="users-add" class="primary" type="button" style="width:auto" data-i18n="users.add"></button>
             </div>
             <form id="users-form" class="toolbar">
               <label class="field"><span data-i18n="users.search"></span><input id="users-email" name="email" autocomplete="off" dir="ltr" data-i18n-attr="placeholder:users.searchHint"></label>
@@ -379,8 +380,16 @@
         </section>
         <div id="account-modal" class="modal" role="dialog" aria-modal="true" hidden>
           <div class="modal-card">
-            <h2 data-i18n="users.manage"></h2>
+            <h2 id="account-modal-title" data-i18n="users.manage"></h2>
             <p id="account-modal-who" class="sub" dir="ltr"></p>
+            <label class="field" id="account-kind-field"><span data-i18n="users.colKind"></span>
+              <select id="account-kind">
+                <option value="console" data-i18n="users.kindConsole"></option>
+                <option value="client" data-i18n="users.kindClient"></option>
+              </select>
+            </label>
+            <label class="field" id="account-username-field"><span data-i18n="users.username"></span><input id="account-username" autocomplete="off" dir="ltr"></label>
+            <label class="field" id="account-name-field"><span data-i18n="users.displayName"></span><input id="account-name" autocomplete="off"></label>
             <label class="field"><span data-i18n="users.emailBind"></span><input id="account-email" dir="ltr" autocomplete="off"></label>
             <div id="account-roles"></div>
             <label class="field secret">
@@ -917,17 +926,10 @@
       return chars.join("");
     }
     var accountEditing = null;
-    function openAccount(user) {
-      accountEditing = user;
-      $("account-modal-who").textContent = (user.username || user.email || "") + " · " + (user.kind || "");
-      $("account-email").value = user.email || "";
-      $("account-password").value = "";
-      $("account-password").type = "password";
-      $("account-eye").textContent = t("login.showPassword");
+    function paintRoles(kind, selected) {
       var box = $("account-roles");
       box.replaceChildren();
-      var choices = user.kind === "console" ? ["admin", "caregiver"] : ["patient", "doctor", "caregiver"];
-      var selected = user.roles && user.roles.length ? user.roles : [user.role];
+      var choices = kind === "console" ? ["admin", "caregiver"] : ["patient", "doctor", "caregiver"];
       choices.forEach(function (role) {
         var label = document.createElement("label");
         var input = document.createElement("input");
@@ -937,12 +939,61 @@
         label.append(input, document.createTextNode(" " + roleLabel(role)));
         box.append(label);
       });
+    }
+    function openNewAccount() {
+      accountEditing = null;
+      $("account-modal-title").textContent = t("users.add");
+      $("account-modal-who").textContent = "";
+      $("account-kind-field").hidden = false;
+      $("account-username-field").hidden = false;
+      $("account-name-field").hidden = false;
+      $("account-kind").value = "console";
+      $("account-username").value = "";
+      $("account-name").value = "";
+      $("account-email").value = "";
+      $("account-password").value = "";
+      $("account-password").type = "password";
+      $("account-eye").textContent = t("login.showPassword");
+      $("account-unbind").hidden = true;
+      paintRoles("console", ["caregiver"]);
+      $("account-modal").hidden = false;
+    }
+    function openAccount(user) {
+      accountEditing = user;
+      $("account-modal-title").textContent = t("users.manage");
+      $("account-modal-who").textContent = (user.username || user.email || "") + " · " + (user.kind || "");
+      $("account-kind-field").hidden = true;
+      $("account-username-field").hidden = true;
+      $("account-name-field").hidden = true;
+      $("account-email").value = user.email || "";
+      $("account-password").value = "";
+      $("account-password").type = "password";
+      $("account-eye").textContent = t("login.showPassword");
+      var selected = user.roles && user.roles.length ? user.roles : [user.role];
+      paintRoles(user.kind, selected);
       $("account-unbind").hidden = user.kind !== "console";
       $("account-modal").hidden = false;
     }
     function saveAccount(unbind) {
-      if (!accountEditing) return;
       var roles = Array.prototype.map.call($("account-roles").querySelectorAll("input:checked"), function (input) { return input.value; });
+      if (!accountEditing) {
+        api("/api/v1/admin/accounts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            kind: $("account-kind").value,
+            username: $("account-username").value.trim(),
+            display_name: $("account-name").value.trim(),
+            email: $("account-email").value.trim(),
+            roles: roles,
+            password: $("account-password").value
+          })
+        }).then(function () {
+          $("account-modal").hidden = true;
+          loadUsers();
+        }).catch(showError);
+        return;
+      }
       var body = { roles: roles, password: $("account-password").value };
       if (unbind) body.email = "";
       else body.email = $("account-email").value.trim();
@@ -1490,6 +1541,11 @@
       $("account-eye").textContent = t("login.hidePassword");
     });
     $("account-close").addEventListener("click", function () { $("account-modal").hidden = true; });
+    $("users-add").addEventListener("click", openNewAccount);
+    $("account-kind").addEventListener("change", function () {
+      $("account-username-field").hidden = $("account-kind").value !== "console";
+      paintRoles($("account-kind").value, []);
+    });
     $("account-save").addEventListener("click", function () { saveAccount(false); });
     $("account-unbind").addEventListener("click", function () { saveAccount(true); });
     $("login-form").addEventListener("submit", function (event) {

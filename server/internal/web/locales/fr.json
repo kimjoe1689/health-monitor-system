@@ -340,5 +340,8 @@
   "users.generate": "Générer",
   "users.passwordHint": "Générez un mot de passe complexe, puis modifiez-le avant d’enregistrer. Laissez vide pour conserver l’actuel.",
   "users.unbind": "Délier l’adresse",
-  "users.save": "Enregistrer le compte"
+  "users.save": "Enregistrer le compte",
+  "users.add": "Ajouter un compte",
+  "users.username": "Nom d’utilisateur",
+  "users.displayName": "Nom affiché"
 }

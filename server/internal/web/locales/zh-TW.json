@@ -340,5 +340,8 @@
   "users.generate": "產生",
   "users.passwordHint": "可產生複雜密碼，再修改後儲存。留空則不改密碼。",
   "users.unbind": "解除綁定信箱",
-  "users.save": "儲存帳號"
+  "users.save": "儲存帳號",
+  "users.add": "新增帳號",
+  "users.username": "使用者名稱",
+  "users.displayName": "顯示名稱"
 }

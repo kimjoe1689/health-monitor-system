@@ -126,6 +126,7 @@ func New(st *store.Store, staleAfter time.Duration, opts ...Option) http.Handler
 			r.With(h.requireAdmin).Get("/api/v1/admin/users/by-email", h.adminUserByEmail)
 			r.With(h.requireAdmin).Get("/api/v1/admin/users", h.adminListUsers)
 			r.With(h.requireAdmin).Put("/api/v1/admin/accounts/{kind}/{id}", h.updateManagedAccount)
+			r.With(h.requireAdmin).Post("/api/v1/admin/accounts", h.createManagedAccount)
 			r.With(h.requireAdmin).Post("/api/v1/admin/users", h.createUser)
 			r.With(h.requireAdmin).Post("/api/v1/admin/devices", h.createDevice)
 			r.With(h.requireAdmin).Post("/api/v1/admin/devices/{device_id}/tokens", h.createToken)

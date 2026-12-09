@@ -340,5 +340,8 @@
   "users.generate": "बनाएँ",
   "users.passwordHint": "जटिल पासवर्ड बनाएँ और सहेजने से पहले बदलें। खाली छोड़ने पर पुराना पासवर्ड रहता है।",
   "users.unbind": "ईमेल हटाएँ",
-  "users.save": "खाता सहेजें"
+  "users.save": "खाता सहेजें",
+  "users.add": "खाता जोड़ें",
+  "users.username": "उपयोगकर्ता नाम",
+  "users.displayName": "दिखने वाला नाम"
 }

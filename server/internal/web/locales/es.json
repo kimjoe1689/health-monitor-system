@@ -340,5 +340,8 @@
   "users.generate": "Generar",
   "users.passwordHint": "Genere una contraseña compleja y edítela antes de guardar. Déjela en blanco para no cambiarla.",
   "users.unbind": "Desvincular correo",
-  "users.save": "Guardar cuenta"
+  "users.save": "Guardar cuenta",
+  "users.add": "Añadir cuenta",
+  "users.username": "Usuario",
+  "users.displayName": "Nombre visible"
 }

@@ -340,5 +340,8 @@
   "users.generate": "Gumawa",
   "users.passwordHint": "Gumawa ng masalimuot na password, tapos i-edit bago i-save. Iwanang blangko para manatili ang kasalukuyan.",
   "users.unbind": "I-unbind ang email",
-  "users.save": "I-save ang account"
+  "users.save": "I-save ang account",
+  "users.add": "Magdagdag ng account",
+  "users.username": "Username",
+  "users.displayName": "Pangalang ipinapakita"
 }

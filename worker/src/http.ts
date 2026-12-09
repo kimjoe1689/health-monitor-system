@@ -27,7 +27,7 @@ import {
   publicUser,
   registerAppUser,
 } from "./accounts";
-import { searchManaged, updateManaged } from "./account-admin";
+import { createManaged, searchManaged, updateManaged } from "./account-admin";
 import { localizedAdminPage, matchLocale } from "./i18n";
 import { csvLine, encode, jsonBody, Ordered, Raw } from "./json";
 import { summarizeRQ1, summarizeRQ2, summarizeRQ3, summarizeRQ4, type Rate, type RQ1, type RQ2, type RQ4, type SUSResult } from "./metrics";
@@ -916,6 +916,26 @@ app.get("/api/v1/admin/users", async (c) => {
   const offset = !Number.isInteger(offsetRaw) || offsetRaw < 0 ? 0 : offsetRaw;
   const users = await searchManaged(c.env.DB, email, roleRaw, kind, limit, offset);
   return json(200, { users, limit, offset });
+});
+
+app.post("/api/v1/admin/accounts", async (c) => {
+  const user = await requireAdmin(c);
+  if (user instanceof Response) return user;
+  const body = await readJSON(c.req.raw);
+  if (!body.ok) return json(400, { error: "invalid JSON" });
+  const roles = Array.isArray(body.value.roles) ? body.value.roles.map((role) => String(role)) : [];
+  const saved = await createManaged(
+    c.env.DB,
+    String(body.value.kind ?? ""),
+    String(body.value.username ?? ""),
+    String(body.value.email ?? ""),
+    String(body.value.display_name ?? ""),
+    roles,
+    String(body.value.password ?? ""),
+  );
+  if (saved.error === "email") return json(400, { error: "email must be a Gmail address" });
+  if (saved.error === "rejected" || saved.error === "missing") return json(409, { error: "account update was rejected" });
+  return json(201, { account: saved.account });
 });
 
 app.put("/api/v1/admin/accounts/:kind/:id", async (c) => {
