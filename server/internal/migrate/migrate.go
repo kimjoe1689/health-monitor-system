@@ -2,6 +2,7 @@
 package migrate
 
 import (
+	"context"
 	"database/sql"
 	"embed"
 	"fmt"
@@ -38,13 +39,29 @@ func Up(db *sql.DB) error {
 	}
 	sort.Strings(names)
 
+	// Table rebuilds in later migrations drop parents that child rows reference.
+	// foreign_keys cannot change inside a transaction, so the dedicated connection
+	// turns them off before BEGIN and back on before the connection returns to the pool.
+	ctx := context.Background()
+	conn, err := db.Conn(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	if _, err := conn.ExecContext(ctx, `PRAGMA foreign_keys = OFF`); err != nil {
+		return fmt.Errorf("disable foreign keys: %w", err)
+	}
+	defer func() {
+		_, _ = conn.ExecContext(ctx, `PRAGMA foreign_keys = ON`)
+	}()
+
 	for _, name := range names {
 		version, err := versionOf(name)
 		if err != nil {
 			return err
 		}
 		var exists int
-		if err := db.QueryRow(`SELECT COUNT(1) FROM schema_migrations WHERE version = ?`, version).Scan(&exists); err != nil {
+		if err := conn.QueryRowContext(ctx, `SELECT COUNT(1) FROM schema_migrations WHERE version = ?`, version).Scan(&exists); err != nil {
 			return err
 		}
 		if exists > 0 {
@@ -54,7 +71,7 @@ func Up(db *sql.DB) error {
 		if err != nil {
 			return err
 		}
-		tx, err := db.Begin()
+		tx, err := conn.BeginTx(ctx, nil)
 		if err != nil {
 			return err
 		}

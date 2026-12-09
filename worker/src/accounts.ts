@@ -128,6 +128,7 @@ export async function searchAppUsers(db: D1Database, email: string, role: string
     .prepare(
       `SELECT ${COLS} FROM app_users
        WHERE (?1 = '' OR instr(lower(email), lower(?1)) > 0)
+         AND id NOT IN (SELECT app_user_id FROM account_links)
          AND (?2 = '' OR role = ?2 OR id IN (SELECT account_id FROM account_roles WHERE account_kind = 'client' AND role = ?2))
        ORDER BY id LIMIT ?3 OFFSET ?4`,
     )

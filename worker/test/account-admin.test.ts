@@ -72,5 +72,39 @@ describe("account administration", () => {
     expect((await call("POST", `/api/v1/admin/accounts/client/${newID}/status`, { status: "disabled" }, token)).status).toBe(200);
     expect((await call("POST", "/api/v1/auth/login", { email: "new.multi@gmail.com", password: "Patient-pass-1" })).status).toBe(401);
     expect((await call("GET", "/api/v1/patient/prescriptions", undefined, client)).status).toBe(401);
+    const roles = ["admin", "doctor", "patient", "caregiver"];
+    const mixed = await call("POST", "/api/v1/admin/accounts", {
+      kind: "console", username: "mix-admin", email: "mix.admin@gmail.com", display_name: "Mix", roles, password: "Mix-pass-99",
+    }, token);
+    expect(mixed.status, mixed.text).toBe(201);
+    for (const role of roles) expect(mixed.text).toContain(role);
+    const listed = await call("GET", "/api/v1/admin/users?email=mix.admin@gmail.com", undefined, token);
+    const listedUsers = (listed.json as { users: { kind: string }[] }).users;
+    expect(listedUsers).toHaveLength(1);
+    expect(listedUsers[0]?.kind).toBe("console");
+    const mixLogin = await call("POST", "/api/v1/admin/login", { username: "mix-admin", password: "Mix-pass-99" });
+    expect(mixLogin.status, mixLogin.text).toBe(200);
+    const mixToken = (mixLogin.json as { token: string }).token;
+    expect((await call("GET", "/api/v1/patient/prescriptions", undefined, mixToken)).status).toBe(200);
+    expect((await call("GET", "/api/v1/doctor/profile", undefined, mixToken)).status).toBe(200);
+    expect((await call("POST", "/api/v1/auth/login", { email: "mix.admin@gmail.com", password: "Mix-pass-99" })).status).toBe(200);
+    const clientAll = await call("POST", "/api/v1/admin/accounts", {
+      kind: "client", email: "all.roles@gmail.com", display_name: "All", roles, password: "All-pass-99",
+    }, token);
+    expect(clientAll.status, clientAll.text).toBe(201);
+    const asConsole = await call("POST", "/api/v1/admin/login", { username: "all.roles@gmail.com", password: "All-pass-99" });
+    expect(asConsole.status, asConsole.text).toBe(200);
+    expect((asConsole.json as { audience: string }).audience).toBe("console");
+    const asToken = (asConsole.json as { token: string }).token;
+    expect((await call("GET", "/api/v1/admin/users", undefined, asToken)).status).toBe(200);
+    const appLogin = await call("POST", "/api/v1/auth/login", { email: "all.roles@gmail.com", password: "All-pass-99" });
+    expect(appLogin.status, appLogin.text).toBe(200);
+    const appToken = (appLogin.json as { token: string }).token;
+    expect((await call("GET", "/api/v1/patient/prescriptions", undefined, appToken)).status).toBe(200);
+    expect((await call("GET", "/api/v1/doctor/profile", undefined, appToken)).status).toBe(200);
+    const missingEmail = await call("POST", "/api/v1/admin/accounts", {
+      kind: "console", username: "doc-only", roles: ["doctor"], password: "Doctor-pass-1",
+    }, token);
+    expect(missingEmail.status, missingEmail.text).toBe(400);
   });
 });

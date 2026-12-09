@@ -15,6 +15,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/kimjoe1689/health-monitor-system/server/internal/account"
 	"github.com/kimjoe1689/health-monitor-system/server/internal/store"
 	"github.com/kimjoe1689/health-monitor-system/server/internal/web"
 	"github.com/kimjoe1689/health-monitor-system/server/metrics"
@@ -348,17 +349,33 @@ func (h *handler) adminLogin(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "client sign-in is separate")
 		return
 	}
-	token, user, err := h.store.Login(r.Context(), strings.TrimSpace(body.Username), body.Password, 12*time.Hour)
-	if errors.Is(err, store.ErrNotFound) {
-		writeError(w, http.StatusUnauthorized, "invalid credentials")
+	username := strings.TrimSpace(body.Username)
+	token, user, err := h.store.Login(r.Context(), username, body.Password, 12*time.Hour)
+	if err == nil {
+		if loaded, loadErr := h.store.UserByToken(r.Context(), token); loadErr == nil {
+			user = loaded
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"token": token, "role": user.Role, "roles": user.Roles, "username": user.Username, "audience": "console",
+		})
 		return
 	}
-	if err != nil {
+	if !errors.Is(err, store.ErrNotFound) {
 		h.storeError(w, r, err, "login failed")
 		return
 	}
+	email, emailErr := account.NormalizeGoogleEmail(username)
+	if emailErr != nil {
+		writeError(w, http.StatusUnauthorized, "invalid credentials")
+		return
+	}
+	token, appUser, err := h.store.LoginAppUser(r.Context(), email, body.Password, 12*time.Hour)
+	if err != nil || !appUser.HasRole("admin") {
+		writeError(w, http.StatusUnauthorized, "invalid credentials")
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"token": token, "role": user.Role, "username": user.Username, "audience": "console",
+		"token": token, "role": "admin", "roles": appUser.Roles, "username": email, "audience": "console",
 	})
 }
 
@@ -768,10 +785,17 @@ func (h *handler) userIfAny(r *http.Request) (principal, bool) {
 		return principal{}, false
 	}
 	user, err := h.store.UserByToken(r.Context(), token)
-	if err != nil {
+	if err == nil {
+		return principal{role: user.Role}, true
+	}
+	if !errors.Is(err, store.ErrNotFound) {
 		return principal{}, false
 	}
-	return principal{role: user.Role}, true
+	account, err := h.store.AppUserByToken(r.Context(), token)
+	if err != nil || !account.HasRole("admin") {
+		return principal{}, false
+	}
+	return principal{role: "admin"}, true
 }
 
 func bearer(r *http.Request) string {

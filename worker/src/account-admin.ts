@@ -15,11 +15,10 @@ export type ManagedAccount = {
   last_login_at: string | null;
 };
 
-const CONSOLE = new Set(["admin", "caregiver"]);
-const CLIENT = new Set(["patient", "doctor", "caregiver"]);
+const ALLOWED = new Set(["admin", "caregiver", "patient", "doctor"]);
 
 export function cleanRoles(kind: string, roles: string[]): string[] | null {
-  const allowed = kind === "console" ? CONSOLE : kind === "client" ? CLIENT : null;
+  const allowed = kind === "console" || kind === "client" ? ALLOWED : null;
   if (!allowed) return null;
   const out: string[] = [];
   for (const role of roles) {
@@ -32,8 +31,16 @@ export function cleanRoles(kind: string, roles: string[]): string[] | null {
 }
 
 function primary(kind: string, roles: string[]): string {
-  const prefer = kind === "console" ? ["admin", "caregiver"] : ["patient", "doctor", "caregiver"];
+  const prefer = kind === "console" ? ["admin", "caregiver", "doctor", "patient"] : ["patient", "doctor", "caregiver", "admin"];
   return prefer.find((role) => roles.includes(role)) ?? roles[0];
+}
+
+function mustLink(roles: string[]): boolean {
+  return roles.some((role) => role === "patient" || role === "doctor");
+}
+
+function wantsLink(roles: string[], email: string): boolean {
+  return mustLink(roles) || (email !== "" && roles.includes("caregiver"));
 }
 
 export async function searchManaged(db: D1Database, email: string, role: string, kind: string, limit: number, offset: number): Promise<ManagedAccount[]> {
@@ -108,6 +115,7 @@ export async function createManaged(
   }
   if (kind === "console") {
     if (!/^[A-Za-z0-9._-]{1,80}$/.test(username)) return { error: "rejected" };
+    if (mustLink(clean) && !bound) return { error: "email" };
     const createdAt = nowNano();
     const roleSQL = clean.map(() => "SELECT ? AS role").join(" UNION ALL ");
     try {
@@ -124,6 +132,8 @@ export async function createManaged(
       ]);
       const id = Number(inserted[0]?.meta?.last_row_id ?? 0);
       if (!id || Number(inserted[1]?.meta?.changes ?? 0) !== clean.length) return { error: "missing" };
+      const linkError = await ensureConsoleLink(db, id, bound, displayName || username, password, clean);
+      if (linkError) return { error: linkError };
       return {
         account: {
           kind: "console",
@@ -219,9 +229,16 @@ export async function updateManaged(
         .first<{ n: number }>();
       if ((Number(self?.n ?? 0) > 0 || row.role === "admin") && Number(others?.n ?? 0) === 0) return { error: "rejected" };
     }
+    const current = await db.prepare("SELECT username, COALESCE(email, '') AS email FROM users WHERE id = ?").bind(id).first<{ username: string; email: string }>();
+    if (!current) return { error: "missing" };
+    const effective = email !== undefined ? bound : current.email;
+    if (mustLink(clean) && !effective) return { error: "email" };
     if (bound) {
       const takenConsole = await db.prepare("SELECT id FROM users WHERE email = ? AND id <> ?").bind(bound, id).first();
-      const takenClient = await db.prepare("SELECT id FROM app_users WHERE email = ?").bind(bound).first();
+      const takenClient = await db
+        .prepare("SELECT id FROM app_users WHERE email = ? AND id NOT IN (SELECT app_user_id FROM account_links WHERE console_user_id = ?)")
+        .bind(bound, id)
+        .first();
       if (takenConsole || takenClient) return { error: "rejected" };
     }
     const next = primary(kind, clean);
@@ -234,6 +251,8 @@ export async function updateManaged(
       await db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").bind(await hashPassword(password), id).run();
     }
     await replaceRoles(db, kind, id, clean);
+    const linkError = await ensureConsoleLink(db, id, effective, current.username, password, clean);
+    if (linkError) return { error: linkError };
     const accounts = await searchManaged(db, "", "", "console", 100, 0);
     return { account: accounts.find((item) => item.id === id) };
   }
@@ -257,6 +276,65 @@ export async function updateManaged(
   await replaceRoles(db, kind, id, clean);
   const accounts = await searchManaged(db, "", "", "client", 100, 0);
   return { account: accounts.find((item) => item.id === id) };
+}
+
+async function ensureConsoleLink(
+  db: D1Database,
+  consoleID: number,
+  email: string,
+  displayName: string,
+  password: string,
+  roles: string[],
+): Promise<"email" | "rejected" | undefined> {
+  const link = await db.prepare("SELECT app_user_id AS id FROM account_links WHERE console_user_id = ?").bind(consoleID).first<{ id: number }>();
+  if (!wantsLink(roles, email) && !link) return undefined;
+  if (mustLink(roles) && !email) return "email";
+  const next = primary("client", roles);
+  if (!link) {
+    const existing = password
+      ? await hashPassword(password)
+      : (await db.prepare("SELECT password_hash AS hash FROM users WHERE id = ?").bind(consoleID).first<{ hash: string }>())?.hash;
+    if (!existing) return "rejected";
+    const name = (displayName.trim() || email.split("@")[0]).slice(0, 80);
+    const now = nowNano();
+    const roleSQL = roles.map(() => "SELECT ? AS role").join(" UNION ALL ");
+    try {
+      const inserted = await db.batch([
+        db
+          .prepare(`INSERT INTO app_users(email, auth_provider, display_name, role, password_hash, status, created_at, updated_at)
+            VALUES (?, 'google_email', ?, ?, ?, 'active', ?, ?)`)
+          .bind(email, name, next, existing, now, now),
+        db
+          .prepare(
+            `INSERT INTO account_roles(account_kind, account_id, role)
+             SELECT 'client', app_users.id, picked.role FROM app_users JOIN (${roleSQL}) picked WHERE app_users.email = ?`,
+          )
+          .bind(...roles, email),
+        db.prepare("INSERT INTO account_links(console_user_id, app_user_id) SELECT ?, id FROM app_users WHERE email = ?").bind(consoleID, email),
+      ]);
+      if (Number(inserted[1]?.meta?.changes ?? 0) !== roles.length || Number(inserted[2]?.meta?.changes ?? 0) !== 1) return "rejected";
+    } catch (err) {
+      if (String(err).toLowerCase().includes("unique")) return "rejected";
+      throw err;
+    }
+    return undefined;
+  }
+  const now = nowNano();
+  if (email) {
+    try {
+      await db.prepare("UPDATE app_users SET email = ?, role = ?, updated_at = ? WHERE id = ?").bind(email, next, now, link.id).run();
+    } catch (err) {
+      if (String(err).toLowerCase().includes("unique")) return "rejected";
+      throw err;
+    }
+  } else {
+    await db.prepare("UPDATE app_users SET role = ?, updated_at = ? WHERE id = ?").bind(next, now, link.id).run();
+  }
+  if (password) {
+    await db.prepare("UPDATE app_users SET password_hash = ? WHERE id = ?").bind(await hashPassword(password), link.id).run();
+  }
+  await replaceRoles(db, "client", link.id, roles);
+  return undefined;
 }
 
 async function replaceRoles(db: D1Database, kind: string, id: number, roles: string[]): Promise<void> {
@@ -310,6 +388,10 @@ export async function setStatus(
     .bind(status, id)
     .run();
   if (Number(updated.meta?.changes ?? 0) === 1) {
+    await db
+      .prepare("UPDATE app_users SET status = ?, updated_at = ? WHERE id IN (SELECT app_user_id FROM account_links WHERE console_user_id = ?)")
+      .bind(status, nowNano(), id)
+      .run();
     const accounts = await searchManaged(db, "", "", "console", 100, 0);
     return { account: accounts.find((item) => item.id === id) };
   }

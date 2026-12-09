@@ -101,9 +101,13 @@ func login(t *testing.T, h http.Handler, user, pass string) string {
 	if res.Code != http.StatusOK {
 		t.Fatalf("login %d %s", res.Code, res.Body.String())
 	}
-	var body map[string]string
+	var body map[string]any
 	decodeBody(t, res, &body)
-	return body["token"]
+	token, _ := body["token"].(string)
+	if token == "" {
+		t.Fatalf("login token missing: %s", res.Body.String())
+	}
+	return token
 }
 
 func createAndLogin(t *testing.T, h http.Handler, admin, user, pass, role string) string {

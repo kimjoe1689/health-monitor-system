@@ -134,6 +134,9 @@ func (s *Store) CreateManagedAccount(ctx context.Context, kind, username, email,
 		if !validUsername(username) {
 			return ManagedAccount{}, ErrConflict
 		}
+		if mustLink(clean) && bound == "" {
+			return ManagedAccount{}, account.ErrEmailRequired
+		}
 	} else if bound == "" {
 		return ManagedAccount{}, account.ErrEmailRequired
 	}
@@ -163,7 +166,10 @@ func (s *Store) CreateManagedAccount(ctx context.Context, kind, username, email,
 			if err != nil {
 				return err
 			}
-			return replaceRoles(ctx, tx, "console", id, clean)
+			if err := replaceRoles(ctx, tx, "console", id, clean); err != nil {
+				return err
+			}
+			return syncConsoleLink(ctx, tx, id, bound, displayName, password, clean)
 		}
 		if displayName == "" {
 			displayName = strings.Split(bound, "@")[0]
@@ -256,19 +262,58 @@ func (s *Store) SetManagedAccountStatus(ctx context.Context, kind string, id int
 		return ManagedAccount{}, ErrConflict
 	}
 	err := s.writeTx(ctx, func(tx *sql.Tx) error {
+		targetID := id
 		if kind == "client" {
-			res, err := tx.ExecContext(ctx, `UPDATE app_users SET status = ?, updated_at = ? WHERE id = ?`, status, time.Now().UTC().Format(time.RFC3339Nano), id)
-			if err != nil {
+			var consoleID int64
+			err := tx.QueryRowContext(ctx, `SELECT console_user_id FROM account_links WHERE app_user_id = ?`, id).Scan(&consoleID)
+			if err == nil {
+				targetID = consoleID
+			} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
 				return err
+			} else {
+				res, err := tx.ExecContext(ctx, `
+					UPDATE app_users SET status = ?, updated_at = ?
+					WHERE id = ?
+					  AND (
+					    ? = 'active'
+					    OR (
+					      role <> 'admin'
+					      AND NOT EXISTS (
+					        SELECT 1 FROM account_roles
+					        WHERE account_kind = 'client' AND account_id = app_users.id AND role = 'admin'
+					      )
+					    )
+					    OR EXISTS (
+					      SELECT 1 FROM users other
+					      WHERE COALESCE(other.status, 'active') = 'active'
+					        AND (
+					          other.role = 'admin'
+					          OR EXISTS (
+					            SELECT 1 FROM account_roles
+					            WHERE account_kind = 'console' AND account_id = other.id AND role = 'admin'
+					          )
+					        )
+					    )
+					  )`, status, time.Now().UTC().Format(time.RFC3339Nano), id, status)
+				if err != nil {
+					return err
+				}
+				n, err := res.RowsAffected()
+				if err != nil {
+					return err
+				}
+				if n == 1 {
+					return nil
+				}
+				var exists int
+				if err := tx.QueryRowContext(ctx, `SELECT COUNT(1) FROM app_users WHERE id = ?`, id).Scan(&exists); err != nil {
+					return err
+				}
+				if exists == 0 {
+					return ErrNotFound
+				}
+				return ErrConflict
 			}
-			n, err := res.RowsAffected()
-			if err != nil {
-				return err
-			}
-			if n == 0 {
-				return ErrNotFound
-			}
-			return nil
 		}
 		res, err := tx.ExecContext(ctx, `
 			UPDATE users SET status = ?
@@ -294,7 +339,19 @@ func (s *Store) SetManagedAccountStatus(ctx context.Context, kind string, id int
 			          )
 			        )
 			    )
-			  )`, status, id, status)
+			    OR EXISTS (
+			      SELECT 1 FROM app_users other
+			      WHERE other.id NOT IN (SELECT app_user_id FROM account_links)
+			        AND COALESCE(other.status, 'active') = 'active'
+			        AND (
+			          other.role = 'admin'
+			          OR EXISTS (
+			            SELECT 1 FROM account_roles
+			            WHERE account_kind = 'client' AND account_id = other.id AND role = 'admin'
+			          )
+			        )
+			    )
+			  )`, status, targetID, status)
 		if err != nil {
 			return err
 		}
@@ -303,10 +360,11 @@ func (s *Store) SetManagedAccountStatus(ctx context.Context, kind string, id int
 			return err
 		}
 		if n == 1 {
-			return nil
+			_, err = tx.ExecContext(ctx, `UPDATE app_users SET status = ?, updated_at = ? WHERE id IN (SELECT app_user_id FROM account_links WHERE console_user_id = ?)`, status, time.Now().UTC().Format(time.RFC3339Nano), targetID)
+			return err
 		}
 		var exists int
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(1) FROM users WHERE id = ?`, id).Scan(&exists); err != nil {
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(1) FROM users WHERE id = ?`, targetID).Scan(&exists); err != nil {
 			return err
 		}
 		if exists == 0 {
@@ -321,15 +379,22 @@ func (s *Store) SetManagedAccountStatus(ctx context.Context, kind string, id int
 }
 
 func (s *Store) updateConsole(ctx context.Context, tx *sql.Tx, id int64, email *string, bound string, roles []string, password string) error {
-	var current string
-	if err := tx.QueryRowContext(ctx, `SELECT role FROM users WHERE id = ?`, id).Scan(&current); err != nil {
+	var username, currentEmail string
+	if err := tx.QueryRowContext(ctx, `SELECT username, COALESCE(email, '') FROM users WHERE id = ?`, id).Scan(&username, &currentEmail); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
 		return err
 	}
-	if err := s.keepLastAdmin(ctx, tx, id, roles); err != nil {
+	if err := s.keepLastAdmin(ctx, tx, "console", id, roles); err != nil {
 		return err
+	}
+	effective := currentEmail
+	if email != nil {
+		effective = bound
+	}
+	if mustLink(roles) && effective == "" {
+		return account.ErrEmailRequired
 	}
 	if email != nil && bound != "" {
 		var owner int64
@@ -340,7 +405,7 @@ func (s *Store) updateConsole(ctx context.Context, tx *sql.Tx, id int64, email *
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
-		err = tx.QueryRowContext(ctx, `SELECT id FROM app_users WHERE email = ?`, bound).Scan(&owner)
+		err = tx.QueryRowContext(ctx, `SELECT id FROM app_users WHERE email = ? AND id NOT IN (SELECT app_user_id FROM account_links WHERE console_user_id = ?)`, bound, id).Scan(&owner)
 		if err == nil {
 			return ErrConflict
 		}
@@ -371,11 +436,17 @@ func (s *Store) updateConsole(ctx context.Context, tx *sql.Tx, id int64, email *
 			return err
 		}
 	}
-	return replaceRoles(ctx, tx, "console", id, roles)
+	if err := replaceRoles(ctx, tx, "console", id, roles); err != nil {
+		return err
+	}
+	return syncConsoleLink(ctx, tx, id, effective, username, password, roles)
 }
 
 func (s *Store) updateClient(ctx context.Context, tx *sql.Tx, id int64, email *string, bound string, roles []string, password string) error {
 	var current string
+	if err := s.keepLastAdmin(ctx, tx, "client", id, roles); err != nil {
+		return err
+	}
 	if err := tx.QueryRowContext(ctx, `SELECT email FROM app_users WHERE id = ?`, id).Scan(&current); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
@@ -405,41 +476,193 @@ func (s *Store) updateClient(ctx context.Context, tx *sql.Tx, id int64, email *s
 			return err
 		}
 	}
-	return replaceRoles(ctx, tx, "client", id, roles)
+	if err := replaceRoles(ctx, tx, "client", id, roles); err != nil {
+		return err
+	}
+	return syncLinkedConsole(ctx, tx, id, roles, password)
 }
 
-func (s *Store) keepLastAdmin(ctx context.Context, tx *sql.Tx, id int64, roles []string) error {
+func (s *Store) keepLastAdmin(ctx context.Context, tx *sql.Tx, kind string, id int64, roles []string) error {
 	for _, role := range roles {
 		if role == "admin" {
 			return nil
 		}
 	}
+	consoleExclude, clientExclude := int64(0), int64(0)
+	if kind == "console" {
+		consoleExclude = id
+		_ = tx.QueryRowContext(ctx, `SELECT app_user_id FROM account_links WHERE console_user_id = ?`, id).Scan(&clientExclude)
+	} else {
+		clientExclude = id
+		_ = tx.QueryRowContext(ctx, `SELECT console_user_id FROM account_links WHERE app_user_id = ?`, id).Scan(&consoleExclude)
+	}
 	var others int
 	err := tx.QueryRowContext(ctx, `
-		SELECT COUNT(1) FROM account_roles
-		WHERE account_kind = 'console' AND role = 'admin' AND account_id <> ?`, id).Scan(&others)
+		SELECT COUNT(1) FROM (
+			SELECT account_id FROM account_roles
+			WHERE account_kind = 'console' AND role = 'admin' AND account_id <> ?
+			UNION
+			SELECT account_id FROM account_roles
+			WHERE account_kind = 'client' AND role = 'admin'
+			  AND account_id NOT IN (SELECT app_user_id FROM account_links)
+			  AND account_id <> ?
+		)`, consoleExclude, clientExclude).Scan(&others)
 	if err != nil {
 		return err
 	}
+	if others > 0 {
+		return nil
+	}
 	var self int
+	selfKind := kind
 	if err := tx.QueryRowContext(ctx, `
 		SELECT COUNT(1) FROM account_roles
-		WHERE account_kind = 'console' AND role = 'admin' AND account_id = ?`, id).Scan(&self); err != nil {
+		WHERE account_kind = ? AND role = 'admin' AND account_id = ?`, selfKind, id).Scan(&self); err != nil {
 		return err
 	}
-	if self > 0 && others == 0 {
+	if self > 0 {
 		return ErrConflict
 	}
-	if self == 0 {
-		var column string
-		if err := tx.QueryRowContext(ctx, `SELECT role FROM users WHERE id = ?`, id).Scan(&column); err != nil {
-			return err
-		}
-		if column == "admin" && others == 0 {
-			return ErrConflict
-		}
+	table, column := "users", "role"
+	if kind == "client" {
+		table = "app_users"
+	}
+	var stored string
+	if err := tx.QueryRowContext(ctx, `SELECT `+column+` FROM `+table+` WHERE id = ?`, id).Scan(&stored); err != nil {
+		return err
+	}
+	if stored == "admin" {
+		return ErrConflict
 	}
 	return nil
+}
+
+func mustLink(roles []string) bool {
+	for _, role := range roles {
+		if role == "patient" || role == "doctor" {
+			return true
+		}
+	}
+	return false
+}
+
+func wantsLink(roles []string, email string) bool {
+	if mustLink(roles) {
+		return true
+	}
+	return email != "" && hasRole(roles, "caregiver")
+}
+
+func hasRole(roles []string, want string) bool {
+	for _, role := range roles {
+		if role == want {
+			return true
+		}
+	}
+	return false
+}
+
+func syncConsoleLink(ctx context.Context, tx *sql.Tx, consoleID int64, email, displayName, password string, roles []string) error {
+	var appID int64
+	err := tx.QueryRowContext(ctx, `SELECT app_user_id FROM account_links WHERE console_user_id = ?`, consoleID).Scan(&appID)
+	linked := err == nil
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if !wantsLink(roles, email) && !linked {
+		return nil
+	}
+	if mustLink(roles) && strings.TrimSpace(email) == "" {
+		return account.ErrEmailRequired
+	}
+	primary := primaryRole("client", roles)
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	if !linked {
+		hash := ""
+		if password != "" {
+			hash, err = account.HashPassword(password)
+			if err != nil {
+				return err
+			}
+		} else if err = tx.QueryRowContext(ctx, `SELECT password_hash FROM users WHERE id = ?`, consoleID).Scan(&hash); err != nil {
+			return err
+		}
+		name := strings.TrimSpace(displayName)
+		if name == "" {
+			name = strings.Split(email, "@")[0]
+		}
+		if len(name) > 80 {
+			name = name[:80]
+		}
+		res, err := tx.ExecContext(ctx, `
+			INSERT INTO app_users(email, auth_provider, display_name, role, password_hash, status, created_at, updated_at)
+			VALUES (?, 'google_email', ?, ?, ?, 'active', ?, ?)`, email, name, primary, hash, now, now)
+		if err != nil {
+			if isUnique(err) {
+				return ErrConflict
+			}
+			return err
+		}
+		appID, err = res.LastInsertId()
+		if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO account_links(console_user_id, app_user_id) VALUES (?, ?)`, consoleID, appID); err != nil {
+			return err
+		}
+	} else if email != "" {
+		if _, err := tx.ExecContext(ctx, `UPDATE app_users SET email = ?, role = ?, updated_at = ? WHERE id = ?`, email, primary, now, appID); err != nil {
+			if isUnique(err) {
+				return ErrConflict
+			}
+			return err
+		}
+	} else if _, err := tx.ExecContext(ctx, `UPDATE app_users SET role = ?, updated_at = ? WHERE id = ?`, primary, now, appID); err != nil {
+		return err
+	}
+	if linked && password != "" {
+		hash, err := account.HashPassword(password)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE app_users SET password_hash = ? WHERE id = ?`, hash, appID); err != nil {
+			return err
+		}
+	}
+	if linked && strings.TrimSpace(displayName) != "" {
+		name := strings.TrimSpace(displayName)
+		if len(name) > 80 {
+			name = name[:80]
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE app_users SET display_name = ? WHERE id = ?`, name, appID); err != nil {
+			return err
+		}
+	}
+	return replaceRoles(ctx, tx, "client", appID, roles)
+}
+
+func syncLinkedConsole(ctx context.Context, tx *sql.Tx, appID int64, roles []string, password string) error {
+	var consoleID int64
+	err := tx.QueryRowContext(ctx, `SELECT console_user_id FROM account_links WHERE app_user_id = ?`, appID).Scan(&consoleID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE users SET role = ? WHERE id = ?`, primaryRole("console", roles), consoleID); err != nil {
+		return err
+	}
+	if password != "" {
+		hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE users SET password_hash = ? WHERE id = ?`, string(hash), consoleID); err != nil {
+			return err
+		}
+	}
+	return replaceRoles(ctx, tx, "console", consoleID, roles)
 }
 
 func replaceRoles(ctx context.Context, tx *sql.Tx, kind string, id int64, roles []string) error {
@@ -492,10 +715,10 @@ func (s *Store) rolesOf(ctx context.Context, kind string, id int64) ([]string, e
 }
 
 func normalizeRoles(kind string, roles []string) ([]string, error) {
-	allowed := map[string]bool{"patient": true, "doctor": true, "caregiver": true}
-	if kind == "console" {
-		allowed = map[string]bool{"admin": true, "caregiver": true}
+	if kind != "console" && kind != "client" {
+		return nil, ErrNotFound
 	}
+	allowed := map[string]bool{"admin": true, "caregiver": true, "patient": true, "doctor": true}
 	seen := map[string]bool{}
 	out := []string{}
 	for _, role := range roles {
@@ -516,9 +739,9 @@ func normalizeRoles(kind string, roles []string) ([]string, error) {
 }
 
 func primaryRole(kind string, roles []string) string {
-	prefer := []string{"patient", "doctor", "caregiver"}
+	prefer := []string{"patient", "doctor", "caregiver", "admin"}
 	if kind == "console" {
-		prefer = []string{"admin", "caregiver"}
+		prefer = []string{"admin", "caregiver", "doctor", "patient"}
 	}
 	for _, want := range prefer {
 		for _, role := range roles {

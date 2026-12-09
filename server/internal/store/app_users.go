@@ -130,6 +130,19 @@ func (s *Store) AppUserByToken(ctx context.Context, token string) (AppUser, erro
 	return user, nil
 }
 
+// LinkedAppUser loads the client record kept in sync with a console account.
+func (s *Store) LinkedAppUser(ctx context.Context, consoleID int64) (AppUser, error) {
+	var appID int64
+	err := s.read.QueryRowContext(ctx, `SELECT app_user_id FROM account_links WHERE console_user_id = ?`, consoleID).Scan(&appID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return AppUser{}, ErrNotFound
+	}
+	if err != nil {
+		return AppUser{}, err
+	}
+	return s.AppUserByID(ctx, appID)
+}
+
 // AppUserByID loads one account. DeviceCount stays 0 until a device is linked.
 func (s *Store) AppUserByID(ctx context.Context, id int64) (AppUser, error) {
 	var user AppUser
@@ -169,6 +182,7 @@ func (s *Store) SearchAppUsers(ctx context.Context, email, role string, limit, o
 	rows, err := s.read.QueryContext(ctx, `
 		SELECT `+appUserCols+` FROM app_users
 		WHERE (? = '' OR instr(lower(email), lower(?)) > 0)
+		  AND id NOT IN (SELECT app_user_id FROM account_links)
 		  AND (? = '' OR role = ? OR id IN (SELECT account_id FROM account_roles WHERE account_kind = 'client' AND role = ?))
 		ORDER BY id
 		LIMIT ? OFFSET ?`, strings.ToLower(strings.TrimSpace(email)), strings.ToLower(strings.TrimSpace(email)), role, role, role, limit, offset)

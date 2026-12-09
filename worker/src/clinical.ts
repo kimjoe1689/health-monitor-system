@@ -1,4 +1,5 @@
-import { appUserByToken } from "./accounts";
+import { appUserByToken, withRoles, type AppUser } from "./accounts";
+import { userByToken } from "./store";
 import { nowNano } from "./time";
 
 const MAX_LICENSE = 2 * 1024 * 1024;
@@ -63,10 +64,25 @@ function mapProfile(row: Record<string, unknown> | null, license = ""): Profile 
 export async function requireRole(db: D1Database, token: string, role: string): Promise<{ id: number; role: string } | "401" | "403"> {
   if (!token) return "401";
   const user = await appUserByToken(db, token);
-  if (!user) return "401";
-  const roles = user.roles?.length ? user.roles : [user.role];
-  if (!roles.includes(role)) return "403";
-  return { id: user.id, role: user.role };
+  if (user) {
+    const roles = user.roles?.length ? user.roles : [user.role];
+    if (!roles.includes(role)) return "403";
+    return { id: user.id, role: user.role };
+  }
+  const staff = await userByToken(db, token);
+  if (!staff) return "401";
+  const names = await db.prepare("SELECT role FROM account_roles WHERE account_kind = 'console' AND account_id = ?").bind(staff.id).all<{ role: string }>();
+  if (!names.results.some((item) => item.role === role)) return "401";
+  const link = await db.prepare("SELECT app_user_id FROM account_links WHERE console_user_id = ?").bind(staff.id).first<{ app_user_id: number }>();
+  if (!link) return "401";
+  const row = await db
+    .prepare("SELECT id, email, auth_provider, display_name, role, status, created_at, updated_at, last_login_at FROM app_users WHERE id = ?")
+    .bind(link.app_user_id)
+    .first<Omit<AppUser, "device_count" | "roles">>();
+  const linked = await withRoles(db, row ? { ...row, device_count: 0 } : null);
+  const linkedRoles = linked?.roles?.length ? linked.roles : linked ? [linked.role] : [];
+  if (!linked || linked.status !== "active" || !linkedRoles.includes(role)) return "401";
+  return { id: linked.id, role: linked.role };
 }
 
 export async function saveProfile(db: D1Database, userID: number, specialty: string, hospital: string, bio: string, years: number): Promise<Profile> {

@@ -146,10 +146,11 @@ func newServer(t *testing.T) (*httptest.Server, string) {
 	handler := httpapi.New(st, time.Minute)
 	ts := httptest.NewServer(handler)
 	loginRes := postJSON(t, ts.URL+"/api/v1/admin/login", "", map[string]string{"username": "admin", "password": "admin-pass-1"})
-	var login map[string]string
+	var login map[string]any
 	decode(t, loginRes, &login)
-	_ = postJSON(t, ts.URL+"/api/v1/admin/devices", login["token"], map[string]string{"device_id": "phone-1", "name": "sim"})
-	tokenRes := postJSON(t, ts.URL+"/api/v1/admin/devices/phone-1/tokens", login["token"], map[string]string{})
+	token, _ := login["token"].(string)
+	_ = postJSON(t, ts.URL+"/api/v1/admin/devices", token, map[string]string{"device_id": "phone-1", "name": "sim"})
+	tokenRes := postJSON(t, ts.URL+"/api/v1/admin/devices/phone-1/tokens", token, map[string]string{})
 	var issued map[string]string
 	decode(t, tokenRes, &issued)
 	return ts, issued["token"]

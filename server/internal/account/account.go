@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strings"
 
+	"golang.org/x/crypto/bcrypt"
 	"golang.org/x/crypto/pbkdf2"
 )
 
@@ -88,6 +89,9 @@ func HashPassword(password string) (string, error) {
 
 // VerifyPassword checks a stored PBKDF2 hash. A wrong password is false, nil.
 func VerifyPassword(password, stored string) (bool, error) {
+	if strings.HasPrefix(stored, "$2") {
+		return bcrypt.CompareHashAndPassword([]byte(stored), []byte(password)) == nil, nil
+	}
 	parts := strings.Split(stored, "$")
 	if len(parts) != 4 || parts[0] != "pbkdf2-sha256" {
 		return false, nil
