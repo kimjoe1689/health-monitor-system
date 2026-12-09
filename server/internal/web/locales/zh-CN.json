@@ -340,5 +340,8 @@
   "users.generate": "生成",
   "users.passwordHint": "可生成复杂密码，再修改后保存。留空则不改密码。",
   "users.unbind": "解绑邮箱",
-  "users.save": "保存账号"
+  "users.save": "保存账号",
+  "users.add": "新增账号",
+  "users.username": "用户名",
+  "users.displayName": "显示名称"
 }

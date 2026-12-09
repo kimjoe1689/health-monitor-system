@@ -340,5 +340,8 @@
   "users.generate": "Erzeugen",
   "users.passwordHint": "Erzeugen Sie ein komplexes Passwort und bearbeiten Sie es vor dem Speichern. Leer lassen behält das aktuelle Passwort.",
   "users.unbind": "E-Mail lösen",
-  "users.save": "Konto speichern"
+  "users.save": "Konto speichern",
+  "users.add": "Konto hinzufügen",
+  "users.username": "Benutzername",
+  "users.displayName": "Anzeigename"
 }

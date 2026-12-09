@@ -340,5 +340,8 @@
   "users.generate": "生成",
   "users.passwordHint": "複雑なパスワードを生成し、保存前に編集できます。空欄ならパスワードは変えません。",
   "users.unbind": "メールを外す",
-  "users.save": "アカウントを保存"
+  "users.save": "アカウントを保存",
+  "users.add": "アカウントを追加",
+  "users.username": "ユーザー名",
+  "users.displayName": "表示名"
 }

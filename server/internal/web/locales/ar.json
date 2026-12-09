@@ -340,5 +340,8 @@
   "users.generate": "توليد",
   "users.passwordHint": "يمكن توليد كلمة مرور معقدة ثم تعديلها قبل الحفظ. اترك الحقل فارغاً للإبقاء على الحالية.",
   "users.unbind": "فك ربط البريد",
-  "users.save": "حفظ الحساب"
+  "users.save": "حفظ الحساب",
+  "users.add": "إضافة حساب",
+  "users.username": "اسم المستخدم",
+  "users.displayName": "الاسم المعروض"
 }

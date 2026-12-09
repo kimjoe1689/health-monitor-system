@@ -142,6 +142,38 @@ func (h *handler) adminListUsers(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"users": accounts, "limit": boundLimit(limit), "offset": boundOffset(offset)})
 }
 
+func (h *handler) createManagedAccount(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Kind        string   `json:"kind"`
+		Username    string   `json:"username"`
+		Email       string   `json:"email"`
+		DisplayName string   `json:"display_name"`
+		Roles       []string `json:"roles"`
+		Password    string   `json:"password"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	item, err := h.store.CreateManagedAccount(r.Context(), body.Kind, body.Username, body.Email, body.DisplayName, body.Password, body.Roles)
+	if errors.Is(err, store.ErrNotFound) {
+		writeError(w, http.StatusBadRequest, "account kind is invalid")
+		return
+	}
+	if errors.Is(err, store.ErrConflict) {
+		writeError(w, http.StatusConflict, "account update was rejected")
+		return
+	}
+	if errors.Is(err, account.ErrEmailInvalid) || errors.Is(err, account.ErrEmailRequired) || errors.Is(err, account.ErrPassword) {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err != nil {
+		h.storeError(w, r, err, "account create failed")
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{"account": item})
+}
+
 func (h *handler) updateManagedAccount(w http.ResponseWriter, r *http.Request) {
 	kind := chi.URLParam(r, "kind")
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)

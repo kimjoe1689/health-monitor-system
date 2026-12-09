@@ -43,5 +43,20 @@ describe("account administration", () => {
     expect(bound.text).toContain("console.bind@gmail.com");
     const again = await call("POST", "/api/v1/admin/login", { username: "admin", password: "Admin-pass-99" });
     expect(again.status, again.text).toBe(200);
+    const token = (again.json as { token: string }).token;
+    const createdConsole = await call("POST", "/api/v1/admin/accounts", {
+      kind: "console", username: "desk-admin", roles: ["admin", "caregiver"], password: "Desk-pass-99",
+    }, token);
+    expect(createdConsole.status, createdConsole.text).toBe(201);
+    expect(createdConsole.text).toContain("caregiver");
+    const createdClient = await call("POST", "/api/v1/admin/accounts", {
+      kind: "client", email: "new.multi@gmail.com", display_name: "New", roles: ["patient", "doctor"], password: "Patient-pass-1",
+    }, token);
+    expect(createdClient.status, createdClient.text).toBe(201);
+    const clientLogin = await call("POST", "/api/v1/auth/login", { email: "new.multi@gmail.com", password: "Patient-pass-1" });
+    expect(clientLogin.status, clientLogin.text).toBe(200);
+    const client = (clientLogin.json as { token: string }).token;
+    expect((await call("GET", "/api/v1/patient/prescriptions", undefined, client)).status).toBe(200);
+    expect((await call("GET", "/api/v1/doctor/profile", undefined, client)).status).toBe(200);
   });
 });

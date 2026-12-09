@@ -340,5 +340,8 @@
   "users.generate": "Generate",
   "users.passwordHint": "Generate a complex password, then edit it before saving. Leave it blank to keep the current password.",
   "users.unbind": "Unbind email",
-  "users.save": "Save account"
+  "users.save": "Save account",
+  "users.add": "Add account",
+  "users.username": "Username",
+  "users.displayName": "Display name"
 }

@@ -340,5 +340,8 @@
   "users.generate": "생성",
   "users.passwordHint": "복잡한 비밀번호를 만든 뒤 저장 전에 고칠 수 있습니다. 비우면 비밀번호는 그대로입니다.",
   "users.unbind": "메일 해제",
-  "users.save": "계정 저장"
+  "users.save": "계정 저장",
+  "users.add": "계정 추가",
+  "users.username": "사용자 이름",
+  "users.displayName": "표시 이름"
 }

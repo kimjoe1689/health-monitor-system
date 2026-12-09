@@ -340,5 +340,8 @@
   "users.generate": "Gerar",
   "users.passwordHint": "Gere uma palavra-passe complexa e edite-a antes de guardar. Deixe em branco para manter a atual.",
   "users.unbind": "Desligar e-mail",
-  "users.save": "Guardar conta"
+  "users.save": "Guardar conta",
+  "users.add": "Adicionar conta",
+  "users.username": "Nome de utilizador",
+  "users.displayName": "Nome apresentado"
 }

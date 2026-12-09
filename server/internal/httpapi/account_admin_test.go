@@ -80,7 +80,29 @@ func TestAdminCanManageConsoleAndClientAccounts(t *testing.T) {
 		t.Fatalf("last admin %d %s", last.Code, last.Body.String())
 	}
 	pageHTML := do(t, srv, http.MethodGet, "/", nil, "")
-	if !strings.Contains(pageHTML.Body.String(), "login.showPassword") || !strings.Contains(pageHTML.Body.String(), "users.generate") {
+	if !strings.Contains(pageHTML.Body.String(), "login.showPassword") || !strings.Contains(pageHTML.Body.String(), "users.generate") || !strings.Contains(pageHTML.Body.String(), "users.add") {
 		t.Fatal("admin page missing password controls")
+	}
+	createdConsole := do(t, srv, http.MethodPost, "/api/v1/admin/accounts", map[string]any{
+		"kind": "console", "username": "desk-admin", "roles": []string{"admin", "caregiver"}, "password": "Desk-pass-99",
+	}, admin)
+	if createdConsole.Code != http.StatusCreated || !strings.Contains(createdConsole.Body.String(), "desk-admin") || !strings.Contains(createdConsole.Body.String(), "caregiver") {
+		t.Fatalf("create console %d %s", createdConsole.Code, createdConsole.Body.String())
+	}
+	if do(t, srv, http.MethodPost, "/api/v1/admin/login", map[string]string{"username": "desk-admin", "password": "Desk-pass-99"}, "").Code != http.StatusOK {
+		t.Fatal("created console cannot sign in")
+	}
+	createdClient := do(t, srv, http.MethodPost, "/api/v1/admin/accounts", map[string]any{
+		"kind": "client", "email": "new.multi@gmail.com", "display_name": "New", "roles": []string{"patient", "doctor"}, "password": "Patient-pass-1",
+	}, admin)
+	if createdClient.Code != http.StatusCreated || !strings.Contains(createdClient.Body.String(), "patient") || !strings.Contains(createdClient.Body.String(), "doctor") {
+		t.Fatalf("create client %d %s", createdClient.Code, createdClient.Body.String())
+	}
+	newToken := accountToken(t, srv, "new.multi@gmail.com", "Patient-pass-1")
+	if do(t, srv, http.MethodGet, "/api/v1/patient/prescriptions", nil, newToken).Code != http.StatusOK {
+		t.Fatal("new account is not a patient")
+	}
+	if do(t, srv, http.MethodGet, "/api/v1/doctor/profile", nil, newToken).Code != http.StatusOK {
+		t.Fatal("new account is not a doctor")
 	}
 }

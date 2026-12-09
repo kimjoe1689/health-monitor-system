@@ -87,6 +87,102 @@ function clientAccount(user: AppUser): ManagedAccount {
   };
 }
 
+export async function createManaged(
+  db: D1Database,
+  kind: string,
+  username: string,
+  email: string,
+  displayName: string,
+  roles: string[],
+  password: string,
+): Promise<{ error?: "missing" | "rejected" | "email"; account?: ManagedAccount }> {
+  const clean = cleanRoles(kind, roles);
+  if (!clean) return { error: "rejected" };
+  if (password.length < 8) return { error: "rejected" };
+  username = username.trim();
+  let bound = email.trim();
+  if (bound) {
+    const normalized = normalizeGoogleEmail(bound);
+    if (!normalized.email) return { error: "email" };
+    bound = normalized.email;
+  }
+  if (kind === "console") {
+    if (!/^[A-Za-z0-9._-]{1,80}$/.test(username)) return { error: "rejected" };
+    const createdAt = nowNano();
+    const roleSQL = clean.map(() => "SELECT ? AS role").join(" UNION ALL ");
+    try {
+      const inserted = await db.batch([
+        db
+          .prepare("INSERT INTO users(username, password_hash, role, created_at, email) VALUES (?, ?, ?, ?, ?)")
+          .bind(username, await hashPassword(password), primary(kind, clean), createdAt, bound || null),
+        db
+          .prepare(
+            `INSERT INTO account_roles(account_kind, account_id, role)
+             SELECT 'console', users.id, picked.role FROM users JOIN (${roleSQL}) picked WHERE users.username = ?`,
+          )
+          .bind(...clean, username),
+      ]);
+      const id = Number(inserted[0]?.meta?.last_row_id ?? 0);
+      if (!id || Number(inserted[1]?.meta?.changes ?? 0) !== clean.length) return { error: "missing" };
+      return {
+        account: {
+          kind: "console",
+          id,
+          username,
+          email: bound,
+          display_name: username,
+          role: primary(kind, clean),
+          roles: [...clean].sort(),
+          status: "active",
+          created_at: createdAt,
+          last_login_at: null,
+        },
+      };
+    } catch (err) {
+      if (String(err).toLowerCase().includes("unique")) return { error: "rejected" };
+      throw err;
+    }
+  }
+  if (kind !== "client") return { error: "missing" };
+  if (!bound) return { error: "email" };
+  const name = (displayName.trim() || bound.split("@")[0]).slice(0, 80);
+  const createdAt = nowNano();
+  const roleSQL = clean.map(() => "SELECT ? AS role").join(" UNION ALL ");
+  try {
+    const inserted = await db.batch([
+      db
+        .prepare(`INSERT INTO app_users(email, auth_provider, display_name, role, password_hash, status, created_at, updated_at)
+          VALUES (?, 'google_email', ?, ?, ?, 'active', ?, ?)`)
+        .bind(bound, name, primary(kind, clean), await hashPassword(password), createdAt, createdAt),
+      db
+        .prepare(
+          `INSERT INTO account_roles(account_kind, account_id, role)
+           SELECT 'client', app_users.id, picked.role FROM app_users JOIN (${roleSQL}) picked WHERE app_users.email = ?`,
+        )
+        .bind(...clean, bound),
+    ]);
+    const id = Number(inserted[0]?.meta?.last_row_id ?? 0);
+    if (!id || Number(inserted[1]?.meta?.changes ?? 0) !== clean.length) return { error: "missing" };
+    return {
+      account: {
+        kind: "client",
+        id,
+        username: "",
+        email: bound,
+        display_name: name,
+        role: primary(kind, clean),
+        roles: [...clean].sort(),
+        status: "active",
+        created_at: createdAt,
+        last_login_at: null,
+      },
+    };
+  } catch (err) {
+    if (String(err).toLowerCase().includes("unique")) return { error: "rejected" };
+    throw err;
+  }
+}
+
 export async function updateManaged(
   db: D1Database,
   kind: string,

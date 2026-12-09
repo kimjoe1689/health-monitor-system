@@ -107,6 +107,108 @@ func clientManaged(user AppUser) ManagedAccount {
 	}
 }
 
+// CreateManagedAccount inserts a console or client account with one or more roles.
+func (s *Store) CreateManagedAccount(ctx context.Context, kind, username, email, displayName, password string, roles []string) (ManagedAccount, error) {
+	if kind != "console" && kind != "client" {
+		return ManagedAccount{}, ErrNotFound
+	}
+	clean, err := normalizeRoles(kind, roles)
+	if err != nil {
+		return ManagedAccount{}, err
+	}
+	if len(password) < 8 {
+		return ManagedAccount{}, ErrConflict
+	}
+	username = strings.TrimSpace(username)
+	displayName = strings.TrimSpace(displayName)
+	bound := strings.TrimSpace(email)
+	if bound != "" {
+		bound, err = account.NormalizeGoogleEmail(bound)
+		if err != nil {
+			return ManagedAccount{}, err
+		}
+	}
+	if kind == "console" {
+		if !validUsername(username) {
+			return ManagedAccount{}, ErrConflict
+		}
+	} else if bound == "" {
+		return ManagedAccount{}, account.ErrEmailRequired
+	}
+	var id int64
+	err = s.writeTx(ctx, func(tx *sql.Tx) error {
+		primary := primaryRole(kind, clean)
+		if kind == "console" {
+			var stored any
+			if bound == "" {
+				stored = nil
+			} else {
+				stored = bound
+			}
+			hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+			if err != nil {
+				return err
+			}
+			res, err := tx.ExecContext(ctx, `INSERT INTO users(username, password_hash, role, created_at, email) VALUES (?, ?, ?, ?, ?)`,
+				username, string(hash), primary, time.Now().UTC().Format(time.RFC3339Nano), stored)
+			if err != nil {
+				if isUnique(err) {
+					return ErrConflict
+				}
+				return err
+			}
+			id, err = res.LastInsertId()
+			if err != nil {
+				return err
+			}
+			return replaceRoles(ctx, tx, "console", id, clean)
+		}
+		if displayName == "" {
+			displayName = strings.Split(bound, "@")[0]
+		}
+		if len(displayName) > 80 {
+			displayName = displayName[:80]
+		}
+		hash, err := account.HashPassword(password)
+		if err != nil {
+			return err
+		}
+		now := time.Now().UTC().Format(time.RFC3339Nano)
+		res, err := tx.ExecContext(ctx, `
+			INSERT INTO app_users(email, auth_provider, display_name, role, password_hash, status, created_at, updated_at)
+			VALUES (?, 'google_email', ?, ?, ?, 'active', ?, ?)`, bound, displayName, primary, hash, now, now)
+		if err != nil {
+			if isUnique(err) {
+				return ErrConflict
+			}
+			return err
+		}
+		id, err = res.LastInsertId()
+		if err != nil {
+			return err
+		}
+		return replaceRoles(ctx, tx, "client", id, clean)
+	})
+	if err != nil {
+		return ManagedAccount{}, err
+	}
+	return s.managedByID(ctx, kind, id)
+}
+
+func validUsername(value string) bool {
+	if len(value) < 1 || len(value) > 80 {
+		return false
+	}
+	for _, r := range value {
+		switch {
+		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '.' || r == '_' || r == '-':
+		default:
+			return false
+		}
+	}
+	return true
+}
+
 // UpdateManagedAccount replaces roles, optionally binds or clears email, and optionally sets a password.
 func (s *Store) UpdateManagedAccount(ctx context.Context, kind string, id int64, email *string, roles []string, password string) (ManagedAccount, error) {
 	if kind != "console" && kind != "client" {
