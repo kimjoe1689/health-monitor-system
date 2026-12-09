@@ -505,7 +505,7 @@
     };
     var PREFER = ["heart_rate", "blood_pressure", "spo2", "temperature", "steps", "stress", "hrv"];
     var locale = "en";
-    var state = { token: "", role: "", roles: [], username: "", view: "overview", devices: [], events: [], conflicts: [], series: [], seriesType: "heart_rate", seriesTouched: false, range: "7d", page: 1, pageSize: 8, loading: false, updatedAt: null, rq: null, recon: null, pair: null, error: null };
+    var state = { token: "", role: "", roles: [], username: "", view: "overview", devices: [], events: [], conflicts: [], series: [], seriesType: "heart_rate", seriesTouched: false, range: "7d", page: 1, pageSize: 8, loading: false, updatedAt: null, rq: null, recon: null, pair: null, error: null, autoBusy: false, refreshGen: 0 };
     function $(id) { return document.getElementById(id); }
     function fmtInt(value) {
       var n = Number(value);
@@ -856,15 +856,18 @@
       if (status === "rejected") return t("doctors.rejected");
       return t("doctors.unverified");
     }
-    function loadDoctors() {
+    var doctorsGen = 0;
+    function loadDoctors(quiet) {
       var host = $("doctors-table");
-      if (!host) return;
-      host.replaceChildren(empty(t("doctors.loading"), t("common.wait")));
+      if (!host) return Promise.resolve();
+      var gen = ++doctorsGen;
+      if (!quiet || !host.childElementCount) host.replaceChildren(empty(t("doctors.loading"), t("common.wait")));
       var params = new URLSearchParams();
       params.set("status", $("doctors-status").value || "pending");
       var email = $("doctors-email").value.trim();
       if (email) params.set("email", email);
-      api("/api/v1/admin/doctors?" + params.toString()).then(function (data) {
+      return api("/api/v1/admin/doctors?" + params.toString()).then(function (data) {
+        if (gen !== doctorsGen) return;
         var rows = data.doctors || [];
         host.replaceChildren();
         if (!rows.length) { host.append(empty(t("doctors.emptyTitle"), t("doctors.emptyText"))); return; }
@@ -880,7 +883,7 @@
           var when = doctor.updated_at ? shanghai(new Date(doctor.updated_at)) : t("time.unknown");
           return { cells: [mail, doctor.display_name || "", doctor.specialty || "", doctor.hospital || "", doctor.license_number || "", badge({ cls: doctor.verification_status === "approved" ? "ok" : doctor.verification_status === "rejected" ? "bad" : "wait", text: doctorStatusText(doctor.verification_status) }), when, open] };
         })));
-      }).catch(function (err) { adminLoadError(err, host, "doctors"); });
+      }).catch(function (err) { if (gen === doctorsGen && !quiet) adminLoadError(err, host, "doctors"); });
     }
     function openDoctor(id) {
       doctorReviewID = id;
@@ -1037,16 +1040,19 @@
         body: JSON.stringify({ status: next })
       }).then(function () { loadUsers(); }).catch(showError);
     }
-    function loadUsers() {
+    var usersGen = 0;
+    function loadUsers(quiet) {
       var host = $("users-table");
-      if (!host) return;
-      host.replaceChildren(empty(t("users.loading"), t("common.wait")));
+      if (!host) return Promise.resolve();
+      var gen = ++usersGen;
+      if (!quiet || !host.childElementCount) host.replaceChildren(empty(t("users.loading"), t("common.wait")));
       var params = new URLSearchParams();
       var email = $("users-email").value.trim();
       var role = $("users-role").value;
       if (email) params.set("email", email);
       if (role) params.set("role", role);
-      api("/api/v1/admin/users?" + params.toString()).then(function (data) {
+      return api("/api/v1/admin/users?" + params.toString()).then(function (data) {
+        if (gen !== usersGen) return;
         var rows = data.users || [];
         host.replaceChildren();
         if (!rows.length) { host.append(empty(t("users.emptyTitle"), t("users.emptyText"))); return; }
@@ -1072,7 +1078,7 @@
           actions.append(edit, toggle);
           return { cells: [user.kind === "console" ? t("users.kindConsole") : t("users.kindClient"), mail, user.display_name || user.username || "", roleText, status, actions] };
         })));
-      }).catch(function (err) { adminLoadError(err, host, "users"); });
+      }).catch(function (err) { if (gen === usersGen && !quiet) adminLoadError(err, host, "users"); });
     }
     function renderAll() {
       renderKpi();
@@ -1309,13 +1315,16 @@
         host.append(card);
       });
     }
-    function ensureRQ() {
-      if (state.rq) { renderRQ(); return; }
-      $("rq").replaceChildren(empty(t("common.loading"), t("common.wait")));
-      Promise.all(["rq1", "rq2", "rq3", "rq4"].map(function (name) { return api("/api/v1/exports/" + name + ".json"); })).then(function (rows) {
+    var rqGen = 0;
+    function ensureRQ(force) {
+      if (state.rq && !force) { renderRQ(); return Promise.resolve(); }
+      var gen = ++rqGen;
+      if (!force || !$("rq").childElementCount) $("rq").replaceChildren(empty(t("common.loading"), t("common.wait")));
+      return Promise.all(["rq1", "rq2", "rq3", "rq4"].map(function (name) { return api("/api/v1/exports/" + name + ".json"); })).then(function (rows) {
+        if (gen !== rqGen) return;
         state.rq = { rq1: rows[0], rq2: rows[1], rq3: rows[2], rq4: rows[3] };
-        renderRQ();
-      }).catch(showError);
+        if (state.view === "research") renderRQ();
+      }).catch(function (err) { if (gen === rqGen && !force) showError(err); });
     }
     function renderConflicts() {
       var host = $("conflicts");
@@ -1337,9 +1346,15 @@
         return { cells: [relative(row.at), mono(row.device_id), mono(row.event_id), mono(row.stored_hash), mono(row.presented_hash)] };
       })));
     }
-    function ensureRecon() {
-      if (state.recon) { renderConflicts(); return; }
-      api("/api/v1/exports/reconciliation.json").then(function (data) { state.recon = data; renderConflicts(); }).catch(showError);
+    var reconGen = 0;
+    function ensureRecon(force) {
+      if (state.recon && !force) { renderConflicts(); return Promise.resolve(); }
+      var gen = ++reconGen;
+      return api("/api/v1/exports/reconciliation.json").then(function (data) {
+        if (gen !== reconGen) return;
+        state.recon = data;
+        if (state.view === "reconcile") renderConflicts();
+      }).catch(function (err) { if (gen === reconGen && !force) showError(err); });
     }
     function renderExports() {
       var items = [
@@ -1375,14 +1390,15 @@
         setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
       }).catch(showError);
     }
-    function refresh() {
-      clearError();
-      setLoading(true);
-      Promise.all([
+    function refresh(quiet) {
+      var gen = ++state.refreshGen;
+      if (!quiet) { clearError(); setLoading(true); }
+      return Promise.all([
         api("/api/v1/dashboard/devices"),
         api("/api/v1/dashboard/events"),
         api("/api/v1/dashboard/conflicts")
       ]).then(function (rows) {
+        if (gen !== state.refreshGen) return;
         state.devices = Array.isArray(rows[0]) ? rows[0] : [];
         state.events = rows[1] && Array.isArray(rows[1].events) ? rows[1].events : [];
         state.conflicts = Array.isArray(rows[2]) ? rows[2] : [];
@@ -1392,15 +1408,41 @@
         }
         return api("/api/v1/dashboard/series?type=" + encodeURIComponent(state.seriesType));
       }).then(function (series) {
-        state.series = Array.isArray(series) ? series : [];
+        if (gen !== state.refreshGen || !Array.isArray(series)) return;
+        state.series = series;
         state.updatedAt = new Date();
-        state.rq = null;
-        state.recon = null;
+        if (!quiet) { state.rq = null; state.recon = null; }
         state.loading = false;
         renderAll();
-        if (state.view === "research") ensureRQ();
-        if (state.view === "reconcile") ensureRecon();
-      }).catch(showError).then(function () { setLoading(false); });
+        if (!quiet && state.view === "research") ensureRQ();
+        if (!quiet && state.view === "reconcile") ensureRecon();
+      }).catch(function (err) { if (gen === state.refreshGen && !quiet) showError(err); }).then(function () { if (!quiet) setLoading(false); });
+    }
+    function modalOpen() {
+      return ["account-modal", "doctor-modal", "pair-modal"].some(function (id) {
+        var node = $(id);
+        return node && !node.hidden;
+      });
+    }
+    function editing() {
+      var active = document.activeElement;
+      if (!active || !active.tagName) return false;
+      var tag = active.tagName;
+      return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+    }
+    function refreshCurrent() {
+      if (!window.BylwCollector || !BylwCollector.shouldAutoRefresh({
+        loggedIn: !$("app").hidden && !!state.token,
+        hidden: document.hidden,
+        modal: modalOpen(),
+        editing: editing(),
+        busy: state.autoBusy
+      })) return;
+      var view = BylwCollector.autoRefreshView(state.view);
+      if (!view) return;
+      state.autoBusy = true;
+      var job = view === "users" ? loadUsers(true) : view === "doctors" ? loadDoctors(true) : view === "research" ? ensureRQ(true) : view === "reconcile" ? ensureRecon(true) : refresh(true);
+      Promise.resolve(job).then(function () { state.autoBusy = false; }, function () { state.autoBusy = false; });
     }
     function logout() {
       sessionStorage.removeItem("bylw_token");
@@ -1759,6 +1801,7 @@
     });
     var initial = storedLocale();
     setLocale(supported(initial) ? initial : "", false);
+    setInterval(refreshCurrent, window.BylwCollector ? BylwCollector.autoRefreshMs : 5000);
     if (token()) {
       state.token = token();
       state.role = sessionStorage.getItem("bylw_role") || "";

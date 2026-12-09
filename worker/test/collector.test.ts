@@ -46,6 +46,16 @@ describe("web bluetooth collector", () => {
     expect(collector.matchLocale(["tl-PH"])).toBe("fil");
     expect(collector.matchLocale(["fr-FR"])).toBe("fr");
     expect(collector.matchLocale([])).toBe("");
+    expect(collector.autoRefreshMs).toBe(5000);
+    expect(collector.shouldAutoRefresh({ loggedIn: true })).toBe(true);
+    expect(collector.shouldAutoRefresh({ loggedIn: true, busy: true })).toBe(false);
+    expect(collector.shouldAutoRefresh({ loggedIn: true, hidden: true })).toBe(false);
+    expect(collector.shouldAutoRefresh({ loggedIn: true, modal: true })).toBe(false);
+    expect(collector.shouldAutoRefresh({ loggedIn: true, editing: true })).toBe(false);
+    expect(collector.shouldAutoRefresh({ loggedIn: false })).toBe(false);
+    expect(collector.autoRefreshView("users")).toBe("users");
+    expect(collector.autoRefreshView("settings")).toBe("");
+    expect(collector.autoRefreshView("collect")).toBe("");
     const activity = collector.ringCommand([0x43, 0x26, 0x11, 0x27, 36, 0x00, 0x01, 0x64, 0x00, 0xe8, 0x03, 0x2c, 0x01]);
     expect(activity[15]).toBe(0x42);
     const steps = collector.parseRingPacket(activity, new Date(2026, 10, 27, 12));

@@ -11,6 +11,18 @@
   var RING_SERVICE_V2 = "de5bf728-d711-4e47-af26-65e3012a5dc7";
   var RING_NAME_PREFIXES = ["R02", "R03", "R05", "R06", "R07", "R09", "R10", "R12", "Smart Ring", "SMART RING", "smart ring", "SmartRing", "COLMI", "Colmi", "QRing", "Q Ring"];
 
+  var AUTO_REFRESH_MS = 5000;
+
+  function shouldAutoRefresh(opts) {
+    opts = opts || {};
+    return !!(opts.loggedIn && !opts.hidden && !opts.modal && !opts.editing && !opts.busy);
+  }
+
+  function autoRefreshView(view) {
+    if (view === "settings" || view === "exports" || view === "collect") return "";
+    return view || "overview";
+  }
+
   function matchLocale(tags) {
     var supported = ["zh-CN", "zh-TW", "en", "es", "fr", "de", "ja", "ko", "pt", "ru", "ar", "hi", "fil"];
     var list = Array.isArray(tags) ? tags : [tags];
@@ -542,6 +554,9 @@
     buildEvent: buildEvent,
     canonicalJSON: canonicalJSON,
     payloadHash: payloadHash,
+    autoRefreshMs: AUTO_REFRESH_MS,
+    shouldAutoRefresh: shouldAutoRefresh,
+    autoRefreshView: autoRefreshView,
     matchLocale: matchLocale,
     isSmartRingName: isSmartRingName,
     bluetoothRequest: bluetoothRequest,
