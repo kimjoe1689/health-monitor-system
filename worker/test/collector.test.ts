@@ -41,6 +41,20 @@ describe("web bluetooth collector", () => {
     expect(collector.isSmartRingName("R02_AB12")).toBe(true);
     expect(collector.isSmartRingName("YE680B")).toBe(false);
     expect(collector.isSmartRingName("smartphone")).toBe(false);
+    const activity = collector.ringCommand([0x43, 0x26, 0x11, 0x27, 36, 0x00, 0x01, 0x64, 0x00, 0xe8, 0x03, 0x2c, 0x01]);
+    expect(activity[15]).toBe(0x42);
+    const steps = collector.parseRingPacket(activity, new Date(2026, 10, 27, 12));
+    expect(steps[0].values.steps).toBe(1000);
+    expect(steps[0].values.calories).toBe(100);
+    expect(steps[0].measurementType).toBe("steps");
+    const live = collector.ringCommand([0x1e, 72]);
+    expect(collector.parseRingPacket(live, new Date())[0].values.bpm).toBe(72);
+    const history = collector.ringCommand([0x15, 0x01, 0, 0, 0, 0, 70, 0, 71]);
+    const morning = new Date(2026, 10, 27, 0, 5);
+    expect(collector.parseRingPacket(history, morning).map((item: { values: { bpm: number } }) => item.values.bpm)).toEqual([70]);
+    const prepared = collector.prepareSample(steps[0], new Date(2026, 10, 27, 12));
+    expect(prepared.sensorKind).toBe("ring");
+    expect(prepared.unit).toBe("steps");
   });
 
   it("parses standard heart-rate and blood-pressure packets", () => {

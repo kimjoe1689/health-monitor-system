@@ -1431,11 +1431,11 @@
       var live = $("ble-live");
       if (!live) return;
       live.replaceChildren();
-      ["blood_pressure", "heart_rate"].forEach(function (kind) {
+      Object.keys(bleState.live).forEach(function (kind) {
         var item = bleState.live[kind];
         if (!item) return;
         var card = el("p", "sub");
-        card.append(el("strong", "", t("type." + kind)), document.createTextNode(" " + item.summary));
+        card.append(el("strong", "", t("type." + kind) || kind), document.createTextNode(" " + item.summary));
         live.append(card);
       });
       var snap = bleState.queue ? bleState.queue.snapshot() : { queued: 0, stored: 0, duplicate: 0, conflict: 0, failed: 0, overflow: 0 };
@@ -1488,6 +1488,17 @@
       for (var i = 0; i < view.byteLength; i++) bytes.push(view.getUint8(i));
       var prepared;
       try { prepared = BylwCollector.prepareMeasurement(kind, bytes, new Date()); } catch (err) { return; }
+      uploadPrepared(device, prepared).catch(function () { bleStatus("ble.syncFailed"); });
+    }
+    function bleSummary(kind, values) {
+      if (!values) return "";
+      if (kind === "heart_rate") return String(values.bpm);
+      if (kind === "blood_pressure") return String(values.systolic) + "/" + String(values.diastolic);
+      if (kind === "steps") return String(values.steps);
+      if (kind === "spo2") return String(values.spo2);
+      return "";
+    }
+    function uploadPrepared(device, prepared, sensorKind) {
       bleState.seq += 1;
       var mono = Math.round((performance.now() - bleState.started) * 1000);
       if (mono < 0) mono = bleState.seq;
@@ -1496,7 +1507,7 @@
         deviceId: bleState.deviceId,
         sessionId: bleState.sessionId,
         sensorAddress: BylwCollector.sanitizeToken(device.id, "web-sensor"),
-        sensorKind: prepared.sensorKind,
+        sensorKind: sensorKind || prepared.sensorKind,
         sensorModel: device.name || "Web Bluetooth",
         measurementType: prepared.measurementType,
         unit: prepared.unit,
@@ -1504,14 +1515,55 @@
         wallTime: prepared.wallTime,
         values: prepared.values
       });
-      BylwCollector.payloadHash(event).then(function (hashed) {
+      return BylwCollector.payloadHash(event).then(function (hashed) {
         ensureBleQueue().enqueue({ event_id: event.event_id, event: event, hash: hashed.hash });
-        var summary = kind === "heart_rate" ? String(prepared.values.bpm) : String(prepared.values.systolic) + "/" + String(prepared.values.diastolic);
-        bleState.live[kind] = { summary: summary };
-        bleState.log.unshift(summary + " " + event.event_id);
+        bleState.live[prepared.measurementType] = { summary: bleSummary(prepared.measurementType, prepared.values) };
+        bleState.log.unshift(bleSummary(prepared.measurementType, prepared.values) + " " + event.event_id);
         bleState.log = bleState.log.slice(0, 12);
         renderBle();
-      }).catch(function () { bleStatus("ble.syncFailed"); });
+      });
+    }
+    function writeRing(char, bytes) {
+      var data = new Uint8Array(bytes);
+      var without = char.writeValueWithoutResponse ? char.writeValueWithoutResponse(data) : Promise.reject();
+      return Promise.resolve(without).catch(function () { return char.writeValue(data); });
+    }
+    function onRingPacket(device, view) {
+      var bytes = [];
+      for (var i = 0; i < view.byteLength; i++) bytes.push(view.getUint8(i));
+      var samples;
+      try { samples = BylwCollector.parseRingPacket(bytes, new Date()); } catch (err) { return; }
+      samples.forEach(function (sample) {
+        uploadPrepared(device, BylwCollector.prepareSample(sample, new Date()), "ring").catch(function () { bleStatus("ble.syncFailed"); });
+      });
+    }
+    function startRing(server, device) {
+      return server.getPrimaryService("6e40fff0-b5a3-f393-e0a9-e50e24dcca9e").then(function (svc) {
+        return Promise.all([
+          svc.getCharacteristic("6e400002-b5a3-f393-e0a9-e50e24dcca9e"),
+          svc.getCharacteristic("6e400003-b5a3-f393-e0a9-e50e24dcca9e")
+        ]);
+      }).then(function (chars) {
+        var write = chars[0];
+        var notify = chars[1];
+        bleState.ringWrite = write;
+        return notify.startNotifications().then(function () {
+          notify.addEventListener("characteristicvaluechanged", function (event) { onRingPacket(device, event.target.value); });
+          var now = new Date();
+          return writeRing(write, BylwCollector.ringSetTime(now)).then(function () {
+            return writeRing(write, BylwCollector.ringSyncActivity(0));
+          }).then(function () {
+            return writeRing(write, BylwCollector.ringSyncHeartRate(now));
+          }).then(function () {
+            return writeRing(write, BylwCollector.ringStartHeartRate());
+          }).then(function () {
+            if (bleState.ringTimer) clearInterval(bleState.ringTimer);
+            bleState.ringTimer = setInterval(function () {
+              if (bleState.ringWrite) writeRing(bleState.ringWrite, BylwCollector.ringContinueHeartRate());
+            }, 20000);
+          });
+        });
+      }).catch(function () { return null; });
     }
     function listenBle(server, device, service, characteristic, kind) {
       return server.getPrimaryService(service).then(function (svc) {
@@ -1539,12 +1591,16 @@
           bleStatus("ble.connected");
           return Promise.all([
             listenBle(server, device, "heart_rate", "heart_rate_measurement", "heart_rate"),
-            listenBle(server, device, "blood_pressure", "blood_pressure_measurement", "blood_pressure")
+            listenBle(server, device, "blood_pressure", "blood_pressure_measurement", "blood_pressure"),
+            startRing(server, device)
           ]);
         });
       }).catch(function () { bleStatus("ble.syncFailed"); });
     }
     function disconnectBle() {
+      if (bleState.ringTimer) clearInterval(bleState.ringTimer);
+      bleState.ringTimer = null;
+      bleState.ringWrite = null;
       var device = bleState.peripheral;
       if (device && device.gatt && device.gatt.connected) device.gatt.disconnect();
       bleState.peripheral = null;

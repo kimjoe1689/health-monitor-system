@@ -312,7 +312,7 @@
   "settings.googleSave": "Google-Anmeldung speichern",
   "settings.googleSaved": "Google-Anmeldung gespeichert",
   "nav.collect": "Bluetooth-Erfassung",
-  "ble.sub": "Das Bluetooth dieses Computers liest einen Standard-Puls- oder Blutdrucksensor und lädt ihn mit demselben Ereignisvertrag wie das Telefon hoch.",
+  "ble.sub": "Das Bluetooth dieses Computers liest ein Blutdruckmessgerät, einen Herzfrequenzgurt oder einen Smart Ring und lädt ihn mit demselben Ereignisvertrag wie das Telefon hoch.",
   "ble.connect": "Sensor verbinden",
   "ble.disconnect": "Trennen",
   "ble.waiting": "Kein Sensor verbunden.",

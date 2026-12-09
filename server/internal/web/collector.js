@@ -23,13 +23,114 @@
       { services: ["heart_rate"] },
       { services: ["blood_pressure"] },
       { services: [RING_SERVICE_V1] },
-      { services: [RING_SERVICE_V2] }
+      { services: [RING_SERVICE_V2] },
+      { namePrefix: "YE680" },
+      { namePrefix: "Yuwell" },
+      { namePrefix: "Magene" },
+      { namePrefix: "H303" }
     ];
     for (var i = 0; i < RING_NAME_PREFIXES.length; i++) filters.push({ namePrefix: RING_NAME_PREFIXES[i] });
     return {
       filters: filters,
       optionalServices: ["heart_rate", "blood_pressure", "device_information", RING_SERVICE_V1, RING_SERVICE_V2]
     };
+  }
+
+  function ringCommand(contents) {
+    var packet = [];
+    var sum = 0;
+    for (var i = 0; i < 16; i++) {
+      var byte = i < contents.length ? (contents[i] & 0xff) : 0;
+      packet.push(byte);
+      if (i < 15) sum = (sum + byte) & 0xff;
+    }
+    packet[15] = sum;
+    return packet;
+  }
+
+  function ringChecksum(packet) {
+    if (!packet || packet.length !== 16) return false;
+    var sum = 0;
+    for (var i = 0; i < 15; i++) sum = (sum + (packet[i] & 0xff)) & 0xff;
+    return sum === (packet[15] & 0xff);
+  }
+
+  function decimalByte(value) {
+    var n = value % 100;
+    return ((Math.floor(n / 10) << 4) | (n % 10)) & 0xff;
+  }
+
+  function bcdByte(byte) {
+    var hi = (byte >> 4) & 0x0f;
+    var lo = byte & 0x0f;
+    if (hi > 9 || lo > 9) return null;
+    return hi * 10 + lo;
+  }
+
+  function ringSetTime(date) {
+    var wall = date || new Date();
+    return ringCommand([0x01, decimalByte(wall.getFullYear()), decimalByte(wall.getMonth() + 1), decimalByte(wall.getDate()), decimalByte(wall.getHours()), decimalByte(wall.getMinutes()), decimalByte(wall.getSeconds())]);
+  }
+
+  function ringStartHeartRate() { return ringCommand([0x69, 0x01, 0x01]); }
+  function ringContinueHeartRate() { return ringCommand([0x1e, 0x03]); }
+  function ringSyncActivity(daysAgo) { return ringCommand([0x43, daysAgo & 0xff, 0x0f, 0x00, 0x5f, 0x01]); }
+  function ringSyncHeartRate(date) {
+    var seconds = Math.floor((date || new Date()).getTime() / 1000);
+    return ringCommand([0x15, seconds & 0xff, (seconds >> 8) & 0xff, (seconds >> 16) & 0xff, (seconds >>> 24) & 0xff]);
+  }
+
+  function ringSample(type, unit, values, at) {
+    return { measurementType: type, unit: unit, values: values, timestamp: at || null };
+  }
+
+  function parseRingPacket(packet, now) {
+    var receive = now || new Date();
+    if (!packet || !packet.length) return [];
+    var command = packet[0] & 0xff;
+    if (command === 0x69 && packet.length >= 4 && packet.length !== 16) {
+      if ((packet[1] & 0xff) !== 0x01) return [];
+      var manual = packet[3] & 0xff;
+      return manual ? [ringSample("heart_rate", "bpm", { bpm: manual, source: "manual" }, receive)] : [];
+    }
+    if (command === 0xbc || !ringChecksum(packet)) return [];
+    if (command === 0x1e) {
+      var live = packet[1] & 0xff;
+      return live ? [ringSample("heart_rate", "bpm", { bpm: live, source: "realtime" }, receive)] : [];
+    }
+    if (command === 0x73 && (packet[1] & 0xff) === 0x12 && packet.length >= 11) {
+      function u24(a, b, c) { return (a & 0xff) | ((b & 0xff) << 8) | ((c & 0xff) << 16); }
+      return [ringSample("steps", "steps", { steps: u24(packet[2], packet[3], packet[4]), calories: Math.floor(u24(packet[5], packet[6], packet[7]) / 10), distance_m: u24(packet[8], packet[9], packet[10]), cumulative: true }, receive)];
+    }
+    if (command === 0x43) {
+      var marker = packet[1] & 0xff;
+      if (marker === 0xff || marker === 0xf0) return [];
+      var year = bcdByte(packet[1]);
+      var month = bcdByte(packet[2]);
+      var day = bcdByte(packet[3]);
+      if (year == null || month == null || day == null) return [];
+      var hour = Math.floor((packet[4] & 0xff) / 4);
+      var recorded = new Date(2000 + year, month - 1, day, hour);
+      return [ringSample("steps", "steps", { steps: u16(packet, 9), calories: u16(packet, 7), distance_m: u16(packet, 11) }, recorded)];
+    }
+    if (command === 0x15) {
+      var number = packet[1] & 0xff;
+      if (number === 0 || number === 0xff) return [];
+      var start = number === 1 ? 6 : 2;
+      var previous = number > 1 ? 9 * 5 + (number - 2) * 13 * 5 : 0;
+      var today = new Date(receive.getFullYear(), receive.getMonth(), receive.getDate());
+      var samples = [];
+      for (var i = start; i < packet.length - 1; i++) {
+        var bpm = packet[i] & 0xff;
+        if (!bpm) continue;
+        var minute = previous + (i - start) * 5;
+        var at = new Date(today.getFullYear(), today.getMonth(), today.getDate(), Math.floor(minute / 60), minute % 60);
+        if (at.getTime() > receive.getTime()) continue;
+        samples.push(ringSample("heart_rate", "bpm", { bpm: bpm }, at));
+      }
+      return samples;
+    }
+    return [];
   }
 
   function parseHeartRate(bytes) {
@@ -128,6 +229,16 @@
       return { sensorKind: "blood_pressure", measurementType: "blood_pressure", unit: bp.unit, values: bpValues, deviceTime: bp.deviceTime, timestamp: bp.timestamp };
     }
     throw new Error("unsupported measurement");
+  }
+
+  function prepareSample(sample, now) {
+    var receive = now || new Date();
+    var wall = chooseWall(sample.timestamp, receive);
+    var values = {};
+    var source = sample.values || {};
+    for (var key in source) values[key] = source[key];
+    values.timestamp_from_device = !!(sample.timestamp && wall === rfc3339(sample.timestamp));
+    return { sensorKind: "ring", measurementType: sample.measurementType, unit: sample.unit, values: values, wallTime: wall };
   }
 
   function prepareMeasurement(kind, bytes, now) {
@@ -401,12 +512,20 @@
     parseBloodPressure: parseBloodPressure,
     measurementValues: measurementValues,
     prepareMeasurement: prepareMeasurement,
+    prepareSample: prepareSample,
     chooseWall: chooseWall,
     buildEvent: buildEvent,
     canonicalJSON: canonicalJSON,
     payloadHash: payloadHash,
     isSmartRingName: isSmartRingName,
     bluetoothRequest: bluetoothRequest,
+    ringCommand: ringCommand,
+    ringSetTime: ringSetTime,
+    ringStartHeartRate: ringStartHeartRate,
+    ringContinueHeartRate: ringContinueHeartRate,
+    ringSyncActivity: ringSyncActivity,
+    ringSyncHeartRate: ringSyncHeartRate,
+    parseRingPacket: parseRingPacket,
     sanitizeToken: sanitizeToken,
     createSyncQueue: createSyncQueue,
     rfc3339: rfc3339,

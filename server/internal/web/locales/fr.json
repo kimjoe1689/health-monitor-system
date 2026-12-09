@@ -312,7 +312,7 @@
   "settings.googleSave": "Enregistrer la connexion Google",
   "settings.googleSaved": "Connexion Google enregistrée",
   "nav.collect": "Collecte Bluetooth",
-  "ble.sub": "Le Bluetooth de cet ordinateur lit un capteur standard de fréquence cardiaque ou de tension, puis envoie le même contrat d’événement que le téléphone.",
+  "ble.sub": "Le Bluetooth de cet ordinateur lit un tensiomètre, une ceinture cardiaque ou une Smart Ring, puis envoie le même contrat d’événement que le téléphone.",
   "ble.connect": "Connecter le capteur",
   "ble.disconnect": "Déconnecter",
   "ble.waiting": "Aucun capteur connecté.",

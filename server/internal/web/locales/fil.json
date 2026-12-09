@@ -312,7 +312,7 @@
   "settings.googleSave": "I-save ang Google sign-in",
   "settings.googleSaved": "Na-save ang Google sign-in",
   "nav.collect": "Koleksyon sa Bluetooth",
-  "ble.sub": "Ginagamit ng Bluetooth ng computer na ito ang karaniwang sensor ng tibok o presyon at ina-upload ito sa parehong event contract ng telepono.",
+  "ble.sub": "Ginagamit ng Bluetooth ng computer na ito ang blood pressure monitor, heart-rate strap, o Smart Ring at ina-upload ito sa parehong event contract ng telepono.",
   "ble.connect": "Ikonekta ang sensor",
   "ble.disconnect": "Idiskonekta",
   "ble.waiting": "Walang nakakonektang sensor.",

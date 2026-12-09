@@ -312,7 +312,7 @@
   "settings.googleSave": "Guardar início Google",
   "settings.googleSaved": "Início Google guardado",
   "nav.collect": "Recolha Bluetooth",
-  "ble.sub": "O Bluetooth deste computador lê um sensor padrão de pulso ou tensão e envia-o com o mesmo contrato de eventos do telemóvel.",
+  "ble.sub": "O Bluetooth deste computador lê um medidor de tensão, uma cinta de pulso ou um Smart Ring e envia-o com o mesmo contrato de eventos do telemóvel.",
   "ble.connect": "Ligar sensor",
   "ble.disconnect": "Desligar",
   "ble.waiting": "Nenhum sensor ligado.",

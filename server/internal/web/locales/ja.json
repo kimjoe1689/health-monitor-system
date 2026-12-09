@@ -312,7 +312,7 @@
   "settings.googleSave": "Google ログインを保存",
   "settings.googleSaved": "Google ログインを保存しました",
   "nav.collect": "Bluetooth 収集",
-  "ble.sub": "このパソコンの Bluetooth で標準の心拍または血圧センサーを読み、携帯電話と同じイベント契約で送信します。",
+  "ble.sub": "このパソコンの Bluetooth で血圧計、心拍ベルト、Smart Ring を読み、携帯電話と同じイベント契約で送信します。",
   "ble.connect": "センサーを接続",
   "ble.disconnect": "切断",
   "ble.waiting": "センサーは未接続です。",

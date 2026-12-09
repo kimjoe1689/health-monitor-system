@@ -35,7 +35,10 @@ class HeartRateDriver implements HealthDeviceDriver {
     required List<String> serviceUuids,
   }) {
     final name = advertisedName.toUpperCase();
-    if (name.contains('H303') || name.contains('MAGENE')) {
+    if (name.contains('H303') ||
+        name.contains('MAGENE') ||
+        name.contains('HRM') ||
+        advertisedName.contains('心率')) {
       return true;
     }
     return serviceUuids.map(normalizeUuid).contains(hrServiceUuid);

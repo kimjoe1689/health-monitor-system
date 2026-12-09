@@ -34,7 +34,10 @@ class BloodPressureDriver implements HealthDeviceDriver {
     required String advertisedName,
     required List<String> serviceUuids,
   }) {
-    if (advertisedName.toUpperCase().contains('YE680B')) {
+    final upper = advertisedName.toUpperCase();
+    if (upper.contains('YE680') ||
+        upper.contains('YUWELL') ||
+        advertisedName.contains('血压')) {
       return true;
     }
     return serviceUuids.map(normalizeUuid).contains(bpServiceUuid);

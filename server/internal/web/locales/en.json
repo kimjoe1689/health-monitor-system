@@ -312,7 +312,7 @@
   "settings.googleSave": "Save Google sign-in",
   "settings.googleSaved": "Google sign-in saved",
   "nav.collect": "Bluetooth collect",
-  "ble.sub": "Use this computer's Bluetooth to read a standard heart-rate or blood-pressure sensor and upload it with the same event contract as the phone.",
+  "ble.sub": "Use this computer's Bluetooth to read a blood-pressure monitor, heart-rate strap, or Smart Ring, and upload it with the same event contract as the phone.",
   "ble.connect": "Connect sensor",
   "ble.disconnect": "Disconnect",
   "ble.waiting": "No sensor connected.",

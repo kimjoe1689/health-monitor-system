@@ -28,10 +28,10 @@ HealthDeviceDriver? matchDriver({
   required List<String> serviceUuids,
 }) {
   final name = advertisedName.toUpperCase();
-  if (name.contains('YE680B')) {
+  if (name.contains('YE680') || name.contains('YUWELL') || advertisedName.contains('血压')) {
     return bloodPressureDriver;
   }
-  if (name.contains('H303') || name.contains('MAGENE')) {
+  if (name.contains('H303') || name.contains('MAGENE') || name.contains('HRM') || advertisedName.contains('心率')) {
     return heartRateDriver;
   }
   if (ringNameMatches(advertisedName)) {

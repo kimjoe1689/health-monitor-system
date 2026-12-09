@@ -312,7 +312,7 @@
   "settings.googleSave": "儲存 Google 登入",
   "settings.googleSaved": "Google 登入已儲存",
   "nav.collect": "藍牙採集",
-  "ble.sub": "用這台電腦的藍牙讀取標準心率或血壓感測器，並依與手機相同的事件契約上傳。",
+  "ble.sub": "用這台電腦的藍牙讀取血壓計、心率帶或 Smart Ring，並依與手機相同的事件契約上傳。",
   "ble.connect": "連接感測器",
   "ble.disconnect": "中斷",
   "ble.waiting": "尚未連接感測器。",

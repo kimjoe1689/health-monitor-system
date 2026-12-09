@@ -312,7 +312,7 @@
   "settings.googleSave": "Guardar inicio de Google",
   "settings.googleSaved": "Inicio de Google guardado",
   "nav.collect": "Recogida Bluetooth",
-  "ble.sub": "Use el Bluetooth de este ordenador para leer un sensor estándar de pulso o tensión y subirlo con el mismo contrato de eventos que el teléfono.",
+  "ble.sub": "Use el Bluetooth de este ordenador para leer un tensiómetro, una banda de pulso o un Smart Ring, y súbalo con el mismo contrato de eventos que el teléfono.",
   "ble.connect": "Conectar sensor",
   "ble.disconnect": "Desconectar",
   "ble.waiting": "Ningún sensor conectado.",
