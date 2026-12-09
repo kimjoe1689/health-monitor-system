@@ -47,7 +47,7 @@ function sample(overrides: Partial<MeasureEvent> = {}): MeasureEvent {
 }
 
 async function login(username: string, password: string): Promise<string> {
-  const res = await call("POST", "/api/v1/auth/login", { username, password });
+  const res = await call("POST", "/api/v1/admin/login", { username, password });
   expect(res.status, res.text).toBe(200);
   return (res.json as { token: string }).token;
 }
@@ -298,7 +298,7 @@ describe("Go API contract", () => {
 
   it("rejects a short password and a bad login", async () => {
     const admin = await login("admin", "admin-pass-1");
-    const bad = await call("POST", "/api/v1/auth/login", { username: "admin", password: "wrong-pass" });
+    const bad = await call("POST", "/api/v1/admin/login", { username: "admin", password: "wrong-pass" });
     expect(bad.status).toBe(401);
     const short = await call("POST", "/api/v1/admin/users", { username: "a", password: "short", role: "caregiver" }, admin);
     expect(short.status).toBe(400);

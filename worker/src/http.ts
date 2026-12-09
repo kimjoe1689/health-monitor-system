@@ -188,47 +188,52 @@ app.post("/api/v1/auth/register", async (c) => {
   }
 });
 
-app.post("/api/v1/auth/login", async (c) => {
+app.post("/api/v1/admin/login", async (c) => {
   const body = await readJSON(c.req.raw);
-  if (!body.ok) {
-    return json(400, { error: "invalid JSON" });
-  }
+  if (!body.ok) return json(400, { error: "invalid JSON" });
+  const emailRaw = typeof body.value.email === "string" ? body.value.email.trim() : "";
+  if (emailRaw !== "") return json(400, { error: "client sign-in is separate" });
   const username = typeof body.value.username === "string" ? body.value.username.trim() : "";
-  const emailRaw = typeof body.value.email === "string" ? body.value.email : "";
   const password = typeof body.value.password === "string" ? body.value.password : "";
-  if (emailRaw.trim() !== "" && username === "") {
-    const normalized = normalizeGoogleEmail(emailRaw);
-    if (!normalized.email) return json(400, { error: normalized.error });
-    const session = await loginAppUser(c.env.DB, normalized.email, password, SESSION_TTL_MS);
-    if (!session) return json(401, { error: "invalid credentials" });
-    return json(200, {
-      token: session.token,
-      email: session.user.email,
-      display_name: session.user.display_name,
-      role: session.user.role,
-      user: publicUser(session.user),
-    });
-  }
   try {
     await ensureAdmin(c.env);
   } catch (err) {
     console.log(JSON.stringify({ level: "error", msg: "bootstrap failed", err: String(err) }));
   }
   const session = await login(c.env.DB, username, password, SESSION_TTL_MS);
-  if (!session) {
-    return json(401, { error: "invalid credentials" });
-  }
-  return json(200, { token: session.token, role: session.user.role, username: session.user.username });
+  if (!session) return json(401, { error: "invalid credentials" });
+  return json(200, { token: session.token, role: session.user.role, username: session.user.username, audience: "console" });
+});
+
+app.post("/api/v1/auth/login", async (c) => {
+  const body = await readJSON(c.req.raw);
+  if (!body.ok) return json(400, { error: "invalid JSON" });
+  const username = typeof body.value.username === "string" ? body.value.username.trim() : "";
+  if (username !== "") return json(400, { error: "console sign-in is separate" });
+  const emailRaw = typeof body.value.email === "string" ? body.value.email : "";
+  const normalized = normalizeGoogleEmail(emailRaw);
+  if (!normalized.email) return json(400, { error: normalized.error ?? "email is required" });
+  const password = typeof body.value.password === "string" ? body.value.password : "";
+  const session = await loginAppUser(c.env.DB, normalized.email, password, SESSION_TTL_MS);
+  if (!session) return json(401, { error: "invalid credentials" });
+  return json(200, {
+    token: session.token,
+    email: session.user.email,
+    display_name: session.user.display_name,
+    role: session.user.role,
+    audience: "client",
+    user: publicUser(session.user),
+  });
 });
 
 app.get("/api/v1/auth/me", async (c) => {
   const token = bearer(c.req.raw);
   if (!token) return json(401, { error: "login required" });
   const account = await appUserByToken(c.env.DB, token);
-  if (account) return json(200, publicUser(account));
+  if (account) return json(200, { ...publicUser(account), audience: "client" });
   const staff = await userByToken(c.env.DB, token);
   if (!staff) return json(401, { error: "login required" });
-  return json(200, { id: staff.id, username: staff.username, display_name: staff.username, role: staff.role });
+  return json(200, { id: staff.id, username: staff.username, display_name: staff.username, role: staff.role, audience: "console" });
 });
 
 app.put("/api/v1/doctor/profile", async (c) => {

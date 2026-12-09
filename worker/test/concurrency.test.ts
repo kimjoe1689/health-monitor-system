@@ -67,7 +67,7 @@ beforeEach(async () => {
     env.DB.prepare("DELETE FROM devices"),
     env.DB.prepare("DELETE FROM users"),
   ]);
-  const login = await call("POST", "/api/v1/auth/login", { username: "admin", password: "admin-pass-1" });
+  const login = await call("POST", "/api/v1/admin/login", { username: "admin", password: "admin-pass-1" });
   admin = login.json?.token as string;
   await call("POST", "/api/v1/admin/devices", { device_id: "phone-1", name: "phone" }, admin);
   const issued = await call("POST", "/api/v1/admin/devices/phone-1/tokens", {}, admin);

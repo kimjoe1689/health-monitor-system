@@ -326,5 +326,6 @@
   "ble.duplicate": "Doppelt",
   "ble.conflict": "Konflikt",
   "ble.failed": "Fehlgeschlagen",
-  "ble.overflow": "Verworfen"
+  "ble.overflow": "Verworfen",
+  "login.clientHint": "Patienten, Ärztinnen und Pflegepersonen melden sich in der App mit Gmail an. Diese Seite ist nur die Datenkonsole."
 }

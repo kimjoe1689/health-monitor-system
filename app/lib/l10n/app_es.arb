@@ -365,5 +365,6 @@
   "intakeDone": "Tomada",
   "intakePending": "Sin marcar",
   "googleSignInOn": "El inicio con Google está disponible",
-  "googleSignInOff": "El inicio con Google está desactivado"
+  "googleSignInOff": "El inicio con Google está desactivado",
+  "accountNotConsole": "Esta es la aplicación. La consola de datos usa un acceso de administrador distinto."
 }

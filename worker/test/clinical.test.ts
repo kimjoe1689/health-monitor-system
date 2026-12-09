@@ -45,7 +45,7 @@ describe("doctor review and prescriptions", () => {
       specialty: "cardiology", hospital: "City Hospital", years_experience: 12, bio: "Heart",
     }, doctor.token);
 
-    const adminLogin = await call("POST", "/api/v1/auth/login", { username: "admin", password: "admin-pass-1" });
+    const adminLogin = await call("POST", "/api/v1/admin/login", { username: "admin", password: "admin-pass-1" });
     const admin = (adminLogin.json as { token: string }).token;
     expect((await call("GET", "/api/v1/admin/doctors?status=pending", undefined, "")).status).toBe(401);
     const early = await call("POST", "/api/v1/patient/select-doctor", { doctor_user_id: doctor.id }, patient.token);

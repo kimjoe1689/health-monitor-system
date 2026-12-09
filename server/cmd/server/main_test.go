@@ -51,7 +51,7 @@ func TestRunServesAndShutsDownCleanly(t *testing.T) {
 			t.Fatalf("%s = %d", path, res.StatusCode)
 		}
 	}
-	login, err := http.Post("http://"+addr+"/api/v1/auth/login", "application/json",
+	login, err := http.Post("http://"+addr+"/api/v1/admin/login", "application/json",
 		strings.NewReader(`{"username":"admin","password":"admin-pass-1"}`))
 	if err != nil {
 		t.Fatal(err)

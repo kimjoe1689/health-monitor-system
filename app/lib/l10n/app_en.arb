@@ -773,5 +773,6 @@
   "intakeDone": "Taken",
   "intakePending": "Not marked yet",
   "googleSignInOn": "Google sign-in is available",
-  "googleSignInOff": "Google sign-in is off"
+  "googleSignInOff": "Google sign-in is off",
+  "accountNotConsole": "This is the app. The data console uses a separate administrator sign-in."
 }

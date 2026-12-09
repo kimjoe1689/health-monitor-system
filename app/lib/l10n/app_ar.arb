@@ -365,5 +365,6 @@
   "intakeDone": "تم التناول",
   "intakePending": "لم يُسجل بعد",
   "googleSignInOn": "تسجيل غوغل متاح",
-  "googleSignInOff": "تسجيل غوغل متوقف"
+  "googleSignInOff": "تسجيل غوغل متوقف",
+  "accountNotConsole": "هذا هو التطبيق. لوحة البيانات تستخدم دخول مسؤول منفصلاً."
 }

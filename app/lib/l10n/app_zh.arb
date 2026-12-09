@@ -365,5 +365,6 @@
   "intakeDone": "已打卡",
   "intakePending": "尚未打卡",
   "googleSignInOn": "谷歌登录可用",
-  "googleSignInOff": "谷歌登录已关闭"
+  "googleSignInOff": "谷歌登录已关闭",
+  "accountNotConsole": "这里是客户端。数据采集后台使用单独的管理员登录。"
 }

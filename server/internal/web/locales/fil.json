@@ -326,5 +326,6 @@
   "ble.duplicate": "Doble",
   "ble.conflict": "Salungat",
   "ble.failed": "Nabigo",
-  "ble.overflow": "Binitawan"
+  "ble.overflow": "Binitawan",
+  "login.clientHint": "Ang mga pasyente, doktor at tagapag-alaga ay nagsa-sign in gamit ang Gmail sa app. Ang pahinang ito ay console ng datos lamang."
 }

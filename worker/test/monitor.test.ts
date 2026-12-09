@@ -31,7 +31,7 @@ async function register(email: string, role: string, name: string, ip: string) {
 describe("monitor, google settings, and dose check-in", () => {
   it("lists registered users and masks the google client secret", async () => {
     await register("ada.worker@gmail.com", "patient", "Ada", "203.0.113.121");
-    const adminLogin = await call("POST", "/api/v1/auth/login", { username: "admin", password: "admin-pass-1" });
+    const adminLogin = await call("POST", "/api/v1/admin/login", { username: "admin", password: "admin-pass-1" });
     expect(adminLogin.status, adminLogin.text).toBe(200);
     const admin = (adminLogin.json as { token: string }).token;
     const list = await call("GET", "/api/v1/admin/users?email=ada.worker&role=patient", undefined, admin);
@@ -74,7 +74,7 @@ describe("monitor, google settings, and dose check-in", () => {
       license_number: "LIC-W", license_file_name: "lic.png", license_mime_type: "image/png", license_data_base64: png,
     }, doctor.token)).status).toBe(200);
     expect((await call("GET", `/api/v1/doctor/patients/${patient.id}/metrics`, undefined, doctor.token)).status).toBe(403);
-    const adminLogin = await call("POST", "/api/v1/auth/login", { username: "admin", password: "admin-pass-1" });
+    const adminLogin = await call("POST", "/api/v1/admin/login", { username: "admin", password: "admin-pass-1" });
     const admin = (adminLogin.json as { token: string }).token;
     expect((await call("POST", `/api/v1/admin/doctors/${doctor.id}/review`, { decision: "approved" }, admin)).status).toBe(200);
     expect((await call("GET", `/api/v1/doctor/patients/${patient.id}/metrics`, undefined, doctor.token)).status).toBe(403);

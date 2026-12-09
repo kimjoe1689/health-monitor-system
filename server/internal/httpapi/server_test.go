@@ -97,7 +97,7 @@ func testServer(t *testing.T) (http.Handler, *store.Store) {
 
 func login(t *testing.T, h http.Handler, user, pass string) string {
 	t.Helper()
-	res := do(t, h, http.MethodPost, "/api/v1/auth/login", map[string]string{"username": user, "password": pass}, "")
+	res := do(t, h, http.MethodPost, "/api/v1/admin/login", map[string]string{"username": user, "password": pass}, "")
 	if res.Code != http.StatusOK {
 		t.Fatalf("login %d %s", res.Code, res.Body.String())
 	}

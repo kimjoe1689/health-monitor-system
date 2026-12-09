@@ -365,5 +365,6 @@
   "intakeDone": "ले ली गई",
   "intakePending": "अभी चिह्नित नहीं",
   "googleSignInOn": "गूगल साइन-इन उपलब्ध है",
-  "googleSignInOff": "गूगल साइन-इन बंद है"
+  "googleSignInOff": "गूगल साइन-इन बंद है",
+  "accountNotConsole": "यह ऐप है। डेटा कंसोल का व्यवस्थापक साइन-इन अलग है।"
 }
