@@ -42,7 +42,7 @@
   "doctors.approve": "Aprobar",
   "doctors.download": "Abrir archivo",
   "title.users": "Usuarios registrados",
-  "users.sub": "Busque personas registradas con Gmail.",
+  "users.sub": "Busque cuentas de Gmail y administradores de la consola.",
   "users.search": "Correo de Gmail",
   "users.searchHint": "Dirección completa o parcial",
   "users.role": "Rol",
@@ -328,5 +328,17 @@
   "ble.conflict": "Conflictos",
   "ble.failed": "Fallidas",
   "ble.overflow": "Descartadas",
-  "login.clientHint": "Pacientes, médicos y cuidadores entran con Gmail en la aplicación. Esta página es solo la consola de datos."
+  "login.clientHint": "Pacientes, médicos y cuidadores entran con Gmail en la aplicación. Esta página es solo la consola de datos.",
+  "login.showPassword": "Mostrar",
+  "login.hidePassword": "Ocultar",
+  "users.colKind": "Cuenta",
+  "users.kindConsole": "Consola",
+  "users.kindClient": "Aplicación",
+  "users.manage": "Gestionar",
+  "users.emailBind": "Gmail vinculado",
+  "users.password": "Nueva contraseña",
+  "users.generate": "Generar",
+  "users.passwordHint": "Genere una contraseña compleja y edítela antes de guardar. Déjela en blanco para no cambiarla.",
+  "users.unbind": "Desvincular correo",
+  "users.save": "Guardar cuenta"
 }

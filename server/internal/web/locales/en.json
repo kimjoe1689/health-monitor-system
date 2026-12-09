@@ -42,7 +42,7 @@
   "doctors.approve": "Approve",
   "doctors.download": "Open file",
   "title.users": "Registered users",
-  "users.sub": "Search people who registered with a Gmail address.",
+  "users.sub": "Search Gmail accounts and console administrators.",
   "users.search": "Gmail address",
   "users.searchHint": "Full or partial address",
   "users.role": "Role",
@@ -328,5 +328,17 @@
   "ble.conflict": "Conflict",
   "ble.failed": "Failed",
   "ble.overflow": "Dropped",
-  "login.clientHint": "Patients, doctors, and caregivers sign in with Gmail in the app. This page is only the data console."
+  "login.clientHint": "Patients, doctors, and caregivers sign in with Gmail in the app. This page is only the data console.",
+  "login.showPassword": "Show",
+  "login.hidePassword": "Hide",
+  "users.colKind": "Account",
+  "users.kindConsole": "Console",
+  "users.kindClient": "App",
+  "users.manage": "Manage",
+  "users.emailBind": "Bound Gmail",
+  "users.password": "New password",
+  "users.generate": "Generate",
+  "users.passwordHint": "Generate a complex password, then edit it before saving. Leave it blank to keep the current password.",
+  "users.unbind": "Unbind email",
+  "users.save": "Save account"
 }

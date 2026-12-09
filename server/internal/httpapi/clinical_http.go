@@ -31,7 +31,7 @@ func (h *handler) requireAppRole(w http.ResponseWriter, r *http.Request, role st
 		h.storeError(w, r, err, "session lookup failed")
 		return store.AppUser{}, false
 	}
-	if user.Role != role {
+	if !user.HasRole(role) {
 		writeError(w, http.StatusForbidden, "role required")
 		return store.AppUser{}, false
 	}

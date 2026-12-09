@@ -55,6 +55,11 @@
     .login-brand strong { display: block; font-size: 18px; letter-spacing: -0.02em; }
     .login-brand span { color: var(--muted); font-size: 13px; }
     .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-size: 13px; color: var(--muted); }
+    .secret { position: relative; }
+    .secret input { padding-inline-end: 7.5rem; }
+    .eye, .gen { position: absolute; top: 1.7rem; border: 0; background: transparent; color: var(--brand-dark); cursor: pointer; font: inherit; }
+    .eye { inset-inline-end: 0.4rem; }
+    .gen { inset-inline-end: 3.2rem; }
     .field input, .field select, .toolbar select, .toolbar input, .lang { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 10px 12px; outline: none; }
     .lang { padding: 6px 10px; font-size: 13px; }
     .field input:focus, .field select:focus, .toolbar select:focus, .lang:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(14, 124, 115, 0.15); }
@@ -180,7 +185,7 @@
         </div>
       </div>
       <label class="field"><span data-i18n="login.username"></span><input name="username" required autocomplete="username"></label>
-      <label class="field"><span data-i18n="login.password"></span><input name="password" type="password" required autocomplete="current-password"></label>
+      <label class="field secret"><span data-i18n="login.password"></span><input id="login-password" name="password" type="password" required autocomplete="current-password"><button id="login-eye" class="eye" type="button" data-i18n="login.showPassword"></button></label>
       <button class="primary" type="submit" data-i18n="login.submit"></button>
       <div id="login-error" class="login-error" role="alert"></div>
       <p class="login-foot" data-i18n="login.clientHint"></p>
@@ -361,6 +366,7 @@
               <label class="field"><span data-i18n="users.role"></span>
                 <select id="users-role">
                   <option value="" data-i18n="users.roleAll"></option>
+                  <option value="admin" data-i18n="role.admin"></option>
                   <option value="patient" data-i18n="role.patient"></option>
                   <option value="doctor" data-i18n="role.doctor"></option>
                   <option value="caregiver" data-i18n="role.caregiver"></option>
@@ -371,6 +377,26 @@
             <div id="users-table"></div>
           </section>
         </section>
+        <div id="account-modal" class="modal" role="dialog" aria-modal="true" hidden>
+          <div class="modal-card">
+            <h2 data-i18n="users.manage"></h2>
+            <p id="account-modal-who" class="sub" dir="ltr"></p>
+            <label class="field"><span data-i18n="users.emailBind"></span><input id="account-email" dir="ltr" autocomplete="off"></label>
+            <div id="account-roles"></div>
+            <label class="field secret">
+              <span data-i18n="users.password"></span>
+              <input id="account-password" type="password" autocomplete="new-password">
+              <button id="account-generate" class="gen" type="button" data-i18n="users.generate"></button>
+              <button id="account-eye" class="eye" type="button" data-i18n="login.showPassword"></button>
+            </label>
+            <p class="sub" data-i18n="users.passwordHint"></p>
+            <div class="modal-actions">
+              <button id="account-unbind" class="ghost" type="button" data-i18n="users.unbind"></button>
+              <button id="account-save" class="primary" type="button" style="width:auto" data-i18n="users.save"></button>
+              <button id="account-close" class="ghost" type="button" data-i18n="common.close"></button>
+            </div>
+          </div>
+        </div>
         <section id="view-settings" hidden>
           <div class="forms">
             <section class="panel" id="admin-forms">
@@ -860,6 +886,75 @@
         loadDoctors();
       }).catch(showError);
     }
+    function roleLabel(role) {
+      if (role === "admin") return t("role.admin");
+      if (role === "patient") return t("role.patient");
+      if (role === "doctor") return t("role.doctor");
+      if (role === "caregiver") return t("role.caregiver");
+      return role || "";
+    }
+    function toggleSecret(button, input) {
+      var show = input.type === "password";
+      input.type = show ? "text" : "password";
+      button.textContent = t(show ? "login.hidePassword" : "login.showPassword");
+    }
+    function generatePassword() {
+      var upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+      var lower = "abcdefghijkmnopqrstuvwxyz";
+      var digits = "23456789";
+      var symbols = "!@#$%*-_";
+      var all = upper + lower + digits + symbols;
+      var bytes = new Uint8Array(20);
+      crypto.getRandomValues(bytes);
+      var chars = [upper[bytes[0] % upper.length], lower[bytes[1] % lower.length], digits[bytes[2] % digits.length], symbols[bytes[3] % symbols.length]];
+      for (var i = 4; i < bytes.length; i++) chars.push(all[bytes[i] % all.length]);
+      for (var j = chars.length - 1; j > 0; j--) {
+        var swap = bytes[j] % (j + 1);
+        var hold = chars[j];
+        chars[j] = chars[swap];
+        chars[swap] = hold;
+      }
+      return chars.join("");
+    }
+    var accountEditing = null;
+    function openAccount(user) {
+      accountEditing = user;
+      $("account-modal-who").textContent = (user.username || user.email || "") + " · " + (user.kind || "");
+      $("account-email").value = user.email || "";
+      $("account-password").value = "";
+      $("account-password").type = "password";
+      $("account-eye").textContent = t("login.showPassword");
+      var box = $("account-roles");
+      box.replaceChildren();
+      var choices = user.kind === "console" ? ["admin", "caregiver"] : ["patient", "doctor", "caregiver"];
+      var selected = user.roles && user.roles.length ? user.roles : [user.role];
+      choices.forEach(function (role) {
+        var label = document.createElement("label");
+        var input = document.createElement("input");
+        input.type = "checkbox";
+        input.value = role;
+        input.checked = selected.indexOf(role) >= 0;
+        label.append(input, document.createTextNode(" " + roleLabel(role)));
+        box.append(label);
+      });
+      $("account-unbind").hidden = user.kind !== "console";
+      $("account-modal").hidden = false;
+    }
+    function saveAccount(unbind) {
+      if (!accountEditing) return;
+      var roles = Array.prototype.map.call($("account-roles").querySelectorAll("input:checked"), function (input) { return input.value; });
+      var body = { roles: roles, password: $("account-password").value };
+      if (unbind) body.email = "";
+      else body.email = $("account-email").value.trim();
+      api("/api/v1/admin/accounts/" + encodeURIComponent(accountEditing.kind) + "/" + encodeURIComponent(accountEditing.id), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      }).then(function () {
+        $("account-modal").hidden = true;
+        loadUsers();
+      }).catch(showError);
+    }
     function loadUsers() {
       var host = $("users-table");
       if (!host) return;
@@ -873,15 +968,19 @@
         var rows = data.users || [];
         host.replaceChildren();
         if (!rows.length) { host.append(empty(t("users.emptyTitle"), t("users.emptyText"))); return; }
-        host.append(table([t("users.colEmail"), t("users.colName"), t("users.colRole"), t("users.colCreated"), t("users.colStatus"), t("users.colLastLogin")], rows.map(function (user) {
+        host.append(table([t("users.colKind"), t("users.colEmail"), t("users.colName"), t("users.colRole"), t("users.colStatus"), t("users.manage")], rows.map(function (user) {
           var mail = document.createElement("bdi");
           mail.dir = "ltr";
-          mail.textContent = user.email || "";
-          var roleText = user.role === "patient" ? t("role.patient") : user.role === "doctor" ? t("role.doctor") : user.role === "caregiver" ? t("role.caregiver") : (user.role || "");
-          var created = user.created_at ? shanghai(new Date(user.created_at)) : t("time.unknown");
-          var seen = user.last_login_at ? shanghai(new Date(user.last_login_at)) : t("users.neverLogin");
+          mail.textContent = user.email || user.username || "";
+          var roles = user.roles && user.roles.length ? user.roles : [user.role];
+          var roleText = roles.map(roleLabel).join(", ");
           var status = user.status === "disabled" ? t("users.statusDisabled") : t("users.statusActive");
-          return { cells: [mail, user.display_name || "", badge({ cls: user.status === "disabled" ? "bad" : "ok", text: roleText }), created, status, seen] };
+          var manage = document.createElement("button");
+          manage.className = "ghost";
+          manage.type = "button";
+          manage.textContent = t("users.manage");
+          manage.addEventListener("click", function () { openAccount(user); });
+          return { cells: [user.kind === "console" ? t("users.kindConsole") : t("users.kindClient"), mail, user.display_name || user.username || "", roleText, status, manage] };
         })));
       }).catch(function (err) { adminLoadError(err, host, "users"); });
     }
@@ -1383,6 +1482,16 @@
     }
     $("ble-connect").addEventListener("click", connectBle);
     $("ble-disconnect").addEventListener("click", disconnectBle);
+    $("login-eye").addEventListener("click", function () { toggleSecret($("login-eye"), $("login-password")); });
+    $("account-eye").addEventListener("click", function () { toggleSecret($("account-eye"), $("account-password")); });
+    $("account-generate").addEventListener("click", function () {
+      $("account-password").value = generatePassword();
+      $("account-password").type = "text";
+      $("account-eye").textContent = t("login.hidePassword");
+    });
+    $("account-close").addEventListener("click", function () { $("account-modal").hidden = true; });
+    $("account-save").addEventListener("click", function () { saveAccount(false); });
+    $("account-unbind").addEventListener("click", function () { saveAccount(true); });
     $("login-form").addEventListener("submit", function (event) {
       event.preventDefault();
       var form = new FormData(event.target);

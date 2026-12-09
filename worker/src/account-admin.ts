@@ -1,0 +1,176 @@
+import { hashPassword } from "./crypto";
+import { normalizeGoogleEmail, searchAppUsers, type AppUser } from "./accounts";
+import { nowNano } from "./time";
+
+export type ManagedAccount = {
+  kind: "console" | "client";
+  id: number;
+  username: string;
+  email: string;
+  display_name: string;
+  role: string;
+  roles: string[];
+  status: string;
+  created_at: string;
+  last_login_at: string | null;
+};
+
+const CONSOLE = new Set(["admin", "caregiver"]);
+const CLIENT = new Set(["patient", "doctor", "caregiver"]);
+
+export function cleanRoles(kind: string, roles: string[]): string[] | null {
+  const allowed = kind === "console" ? CONSOLE : kind === "client" ? CLIENT : null;
+  if (!allowed) return null;
+  const out: string[] = [];
+  for (const role of roles) {
+    const value = role.trim();
+    if (!value || out.includes(value)) continue;
+    if (!allowed.has(value)) return null;
+    out.push(value);
+  }
+  return out.length ? out : null;
+}
+
+function primary(kind: string, roles: string[]): string {
+  const prefer = kind === "console" ? ["admin", "caregiver"] : ["patient", "doctor", "caregiver"];
+  return prefer.find((role) => roles.includes(role)) ?? roles[0];
+}
+
+export async function searchManaged(db: D1Database, email: string, role: string, kind: string, limit: number, offset: number): Promise<ManagedAccount[]> {
+  const needle = email.trim().toLowerCase();
+  const out: ManagedAccount[] = [];
+  if (kind === "" || kind === "console") {
+    const rows = await db
+      .prepare(
+        `SELECT id, username, COALESCE(email, '') AS email, role, created_at FROM users
+         WHERE (? = '' OR instr(lower(COALESCE(email, '')), ?) > 0 OR instr(lower(username), ?) > 0)
+           AND (? = '' OR role = ? OR id IN (SELECT account_id FROM account_roles WHERE account_kind = 'console' AND role = ?))
+         ORDER BY id`,
+      )
+      .bind(needle, needle, needle, role, role, role)
+      .all<{ id: number; username: string; email: string; role: string; created_at: string }>();
+    for (const row of rows.results) {
+      const roles = await roleNames(db, "console", row.id);
+      out.push({
+        kind: "console",
+        id: row.id,
+        username: row.username,
+        email: row.email,
+        display_name: row.username,
+        role: row.role,
+        roles: roles.length ? roles : [row.role],
+        status: "active",
+        created_at: row.created_at,
+        last_login_at: null,
+      });
+    }
+  }
+  if (kind === "" || kind === "client") {
+    const users = await searchAppUsers(db, needle, role, 100, 0);
+    for (const user of users) out.push(clientAccount(user));
+  }
+  return out.slice(offset, offset + limit);
+}
+
+function clientAccount(user: AppUser): ManagedAccount {
+  return {
+    kind: "client",
+    id: user.id,
+    username: "",
+    email: user.email,
+    display_name: user.display_name,
+    role: user.role,
+    roles: user.roles?.length ? user.roles : [user.role],
+    status: user.status,
+    created_at: user.created_at,
+    last_login_at: user.last_login_at,
+  };
+}
+
+export async function updateManaged(
+  db: D1Database,
+  kind: string,
+  id: number,
+  email: string | undefined,
+  roles: string[],
+  password: string,
+): Promise<{ error?: "missing" | "rejected" | "email"; account?: ManagedAccount }> {
+  const clean = cleanRoles(kind, roles);
+  if (!clean) return { error: "rejected" };
+  if (password && password.length < 8) return { error: "rejected" };
+  let bound = "";
+  if (email !== undefined) {
+    bound = email.trim();
+    if (bound) {
+      const normalized = normalizeGoogleEmail(bound);
+      if (!normalized.email) return { error: "email" };
+      bound = normalized.email;
+    } else if (kind === "client") {
+      return { error: "rejected" };
+    }
+  }
+  if (kind === "console") {
+    const row = await db.prepare("SELECT id, role FROM users WHERE id = ?").bind(id).first<{ id: number; role: string }>();
+    if (!row) return { error: "missing" };
+    if (!clean.includes("admin")) {
+      const others = await db
+        .prepare("SELECT COUNT(1) AS n FROM account_roles WHERE account_kind = 'console' AND role = 'admin' AND account_id <> ?")
+        .bind(id)
+        .first<{ n: number }>();
+      const self = await db
+        .prepare("SELECT COUNT(1) AS n FROM account_roles WHERE account_kind = 'console' AND role = 'admin' AND account_id = ?")
+        .bind(id)
+        .first<{ n: number }>();
+      if ((Number(self?.n ?? 0) > 0 || row.role === "admin") && Number(others?.n ?? 0) === 0) return { error: "rejected" };
+    }
+    if (bound) {
+      const takenConsole = await db.prepare("SELECT id FROM users WHERE email = ? AND id <> ?").bind(bound, id).first();
+      const takenClient = await db.prepare("SELECT id FROM app_users WHERE email = ?").bind(bound).first();
+      if (takenConsole || takenClient) return { error: "rejected" };
+    }
+    const next = primary(kind, clean);
+    if (email !== undefined) {
+      await db.prepare("UPDATE users SET email = ?, role = ? WHERE id = ?").bind(bound || null, next, id).run();
+    } else {
+      await db.prepare("UPDATE users SET role = ? WHERE id = ?").bind(next, id).run();
+    }
+    if (password) {
+      await db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").bind(await hashPassword(password), id).run();
+    }
+    await replaceRoles(db, kind, id, clean);
+    const accounts = await searchManaged(db, "", "", "console", 100, 0);
+    return { account: accounts.find((item) => item.id === id) };
+  }
+  const client = await db.prepare("SELECT id FROM app_users WHERE id = ?").bind(id).first();
+  if (!client) return { error: "missing" };
+  const next = primary(kind, clean);
+  const now = nowNano();
+  if (email !== undefined) {
+    try {
+      await db.prepare("UPDATE app_users SET email = ?, role = ?, updated_at = ? WHERE id = ?").bind(bound, next, now, id).run();
+    } catch (err) {
+      if (String(err).toLowerCase().includes("unique")) return { error: "rejected" };
+      throw err;
+    }
+  } else {
+    await db.prepare("UPDATE app_users SET role = ?, updated_at = ? WHERE id = ?").bind(next, now, id).run();
+  }
+  if (password) {
+    await db.prepare("UPDATE app_users SET password_hash = ? WHERE id = ?").bind(await hashPassword(password), id).run();
+  }
+  await replaceRoles(db, kind, id, clean);
+  const accounts = await searchManaged(db, "", "", "client", 100, 0);
+  return { account: accounts.find((item) => item.id === id) };
+}
+
+async function replaceRoles(db: D1Database, kind: string, id: number, roles: string[]): Promise<void> {
+  await db.prepare("DELETE FROM account_roles WHERE account_kind = ? AND account_id = ?").bind(kind, id).run();
+  for (const role of roles) {
+    await db.prepare("INSERT INTO account_roles(account_kind, account_id, role) VALUES (?, ?, ?)").bind(kind, id, role).run();
+  }
+}
+
+async function roleNames(db: D1Database, kind: string, id: number): Promise<string[]> {
+  const rows = await db.prepare("SELECT role FROM account_roles WHERE account_kind = ? AND account_id = ? ORDER BY role").bind(kind, id).all<{ role: string }>();
+  return rows.results.map((row) => row.role);
+}

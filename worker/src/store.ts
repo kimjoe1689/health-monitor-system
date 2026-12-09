@@ -104,6 +104,10 @@ export async function createUser(db: D1Database, username: string, password: str
     .prepare("INSERT INTO users(username, password_hash, role, created_at) VALUES (?, ?, ?, ?)")
     .bind(username, passwordHash, role, nowNano())
     .run();
+  const created = await db.prepare("SELECT id FROM users WHERE username = ?").bind(username).first<{ id: number }>();
+  if (created) {
+    await db.prepare("INSERT OR IGNORE INTO account_roles(account_kind, account_id, role) VALUES ('console', ?, ?)").bind(created.id, role).run();
+  }
 }
 
 export async function login(
@@ -145,7 +149,10 @@ export async function userByToken(db: D1Database, token: string): Promise<UserRo
   if (!exp || Date.now() > exp.getTime()) {
     return null;
   }
-  return { id: row.id, username: row.username, role: row.role };
+  const roles = await db.prepare("SELECT role FROM account_roles WHERE account_kind = 'console' AND account_id = ?").bind(row.id).all<{ role: string }>();
+  const names = roles.results.map((item) => item.role);
+  const role = names.includes("admin") ? "admin" : names.includes("caregiver") ? "caregiver" : row.role;
+  return { id: row.id, username: row.username, role };
 }
 
 export async function upsertDevice(db: D1Database, id: string, name: string): Promise<void> {
@@ -548,10 +555,10 @@ export async function ready(db: D1Database): Promise<boolean> {
   const row = await db
     .prepare(
       `SELECT COUNT(1) AS n FROM sqlite_master
-       WHERE type = 'table' AND name IN ('events', 'ingest_log', 'device_tokens', 'pairing_codes', 'app_users', 'doctor_profiles', 'patient_doctor_links', 'prescriptions', 'system_settings', 'patient_caregiver_links', 'prescription_intakes', 'device_owners')`,
+       WHERE type = 'table' AND name IN ('events', 'ingest_log', 'device_tokens', 'pairing_codes', 'app_users', 'doctor_profiles', 'patient_doctor_links', 'prescriptions', 'system_settings', 'patient_caregiver_links', 'prescription_intakes', 'device_owners', 'account_roles')`,
     )
     .first<{ n: number }>();
-  return num(row?.n) === 12;
+  return num(row?.n) === 13;
 }
 
 export async function listGroundTruth(db: D1Database): Promise<GroundTruth[]> {

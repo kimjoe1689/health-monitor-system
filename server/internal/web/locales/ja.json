@@ -42,7 +42,7 @@
   "doctors.approve": "承認",
   "doctors.download": "ファイルを開く",
   "title.users": "登録ユーザー",
-  "users.sub": "Gmail で登録した人を検索します。",
+  "users.sub": "Gmail アカウントと管理コンソールの管理者を検索します。",
   "users.search": "Gmail アドレス",
   "users.searchHint": "全部または一部",
   "users.role": "役割",
@@ -328,5 +328,17 @@
   "ble.conflict": "競合",
   "ble.failed": "失敗",
   "ble.overflow": "破棄",
-  "login.clientHint": "患者・医師・介護者はアプリで Gmail からサインインします。このページはデータ収集コンソールだけです。"
+  "login.clientHint": "患者・医師・介護者はアプリで Gmail からサインインします。このページはデータ収集コンソールだけです。",
+  "login.showPassword": "表示",
+  "login.hidePassword": "隠す",
+  "users.colKind": "アカウント",
+  "users.kindConsole": "管理",
+  "users.kindClient": "アプリ",
+  "users.manage": "管理",
+  "users.emailBind": "紐づける Gmail",
+  "users.password": "新しいパスワード",
+  "users.generate": "生成",
+  "users.passwordHint": "複雑なパスワードを生成し、保存前に編集できます。空欄ならパスワードは変えません。",
+  "users.unbind": "メールを外す",
+  "users.save": "アカウントを保存"
 }

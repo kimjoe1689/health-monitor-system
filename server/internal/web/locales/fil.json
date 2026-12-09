@@ -42,7 +42,7 @@
   "doctors.approve": "Aprubahan",
   "doctors.download": "Buksan ang file",
   "title.users": "Mga rehistradong user",
-  "users.sub": "Hanapin ang mga nagrehistro gamit ang Gmail.",
+  "users.sub": "Hanapin ang mga Gmail account at administrator ng console.",
   "users.search": "Gmail address",
   "users.searchHint": "Buong address o bahagi nito",
   "users.role": "Tungkulin",
@@ -328,5 +328,17 @@
   "ble.conflict": "Salungat",
   "ble.failed": "Nabigo",
   "ble.overflow": "Binitawan",
-  "login.clientHint": "Ang mga pasyente, doktor at tagapag-alaga ay nagsa-sign in gamit ang Gmail sa app. Ang pahinang ito ay console ng datos lamang."
+  "login.clientHint": "Ang mga pasyente, doktor at tagapag-alaga ay nagsa-sign in gamit ang Gmail sa app. Ang pahinang ito ay console ng datos lamang.",
+  "login.showPassword": "Ipakita",
+  "login.hidePassword": "Itago",
+  "users.colKind": "Account",
+  "users.kindConsole": "Console",
+  "users.kindClient": "App",
+  "users.manage": "Pamahalaan",
+  "users.emailBind": "Naka-bind na Gmail",
+  "users.password": "Bagong password",
+  "users.generate": "Gumawa",
+  "users.passwordHint": "Gumawa ng masalimuot na password, tapos i-edit bago i-save. Iwanang blangko para manatili ang kasalukuyan.",
+  "users.unbind": "I-unbind ang email",
+  "users.save": "I-save ang account"
 }

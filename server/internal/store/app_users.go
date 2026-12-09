@@ -19,6 +19,7 @@ type AppUser struct {
 	AuthProvider string     `json:"auth_provider"`
 	DisplayName  string     `json:"display_name"`
 	Role         string     `json:"role"`
+	Roles        []string   `json:"roles"`
 	Status       string     `json:"status"`
 	CreatedAt    time.Time  `json:"created_at"`
 	UpdatedAt    time.Time  `json:"updated_at"`
@@ -50,6 +51,9 @@ func (s *Store) RegisterAppUser(ctx context.Context, email, displayName, role, p
 		}
 		id, err := res.LastInsertId()
 		if err != nil {
+			return err
+		}
+		if _, err = tx.ExecContext(ctx, `INSERT OR IGNORE INTO account_roles(account_kind, account_id, role) VALUES ('client', ?, ?)`, id, role); err != nil {
 			return err
 		}
 		user, err = appUserByID(ctx, tx, id)
@@ -137,7 +141,14 @@ func (s *Store) AppUserByEmail(ctx context.Context, email string) (AppUser, erro
 	if errors.Is(err, sql.ErrNoRows) {
 		return AppUser{}, ErrNotFound
 	}
-	return user, err
+	if err != nil {
+		return AppUser{}, err
+	}
+	loaded := []AppUser{user}
+	if err := s.attachClientRolesMany(ctx, loaded); err != nil {
+		return AppUser{}, err
+	}
+	return loaded[0], nil
 }
 
 // SearchAppUsers filters by a case-insensitive substring and an optional role.
@@ -151,9 +162,9 @@ func (s *Store) SearchAppUsers(ctx context.Context, email, role string, limit, o
 	rows, err := s.read.QueryContext(ctx, `
 		SELECT `+appUserCols+` FROM app_users
 		WHERE (? = '' OR instr(lower(email), lower(?)) > 0)
-		  AND (? = '' OR role = ?)
+		  AND (? = '' OR role = ? OR id IN (SELECT account_id FROM account_roles WHERE account_kind = 'client' AND role = ?))
 		ORDER BY id
-		LIMIT ? OFFSET ?`, strings.ToLower(strings.TrimSpace(email)), strings.ToLower(strings.TrimSpace(email)), role, role, limit, offset)
+		LIMIT ? OFFSET ?`, strings.ToLower(strings.TrimSpace(email)), strings.ToLower(strings.TrimSpace(email)), role, role, role, limit, offset)
 	if err != nil {
 		return nil, err
 	}
@@ -166,10 +177,13 @@ func (s *Store) SearchAppUsers(ctx context.Context, email, role string, limit, o
 		}
 		out = append(out, user)
 	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	if out == nil {
 		out = []AppUser{}
 	}
-	return out, rows.Err()
+	return out, s.attachClientRolesMany(ctx, out)
 }
 
 func appUserByID(ctx context.Context, tx *sql.Tx, id int64) (AppUser, error) {
@@ -178,7 +192,81 @@ func appUserByID(ctx context.Context, tx *sql.Tx, id int64) (AppUser, error) {
 	if errors.Is(err, sql.ErrNoRows) {
 		return AppUser{}, ErrNotFound
 	}
-	return user, err
+	if err != nil {
+		return AppUser{}, err
+	}
+	roles, err := rolesFor(ctx, tx, "client", id)
+	if err != nil {
+		return AppUser{}, err
+	}
+	user.Roles = roles
+	return user, nil
+}
+
+func (u AppUser) HasRole(role string) bool {
+	if len(u.Roles) == 0 {
+		return u.Role == role
+	}
+	for _, item := range u.Roles {
+		if item == role {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *Store) attachClientRolesMany(ctx context.Context, users []AppUser) error {
+	if len(users) == 0 {
+		return nil
+	}
+	args := make([]any, 0, len(users)+1)
+	holders := make([]string, 0, len(users))
+	for _, user := range users {
+		holders = append(holders, "?")
+		args = append(args, user.ID)
+	}
+	rows, err := s.read.QueryContext(ctx, `SELECT account_id, role FROM account_roles WHERE account_kind = 'client' AND account_id IN (`+strings.Join(holders, ",")+`) ORDER BY role`, args...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	grouped := map[int64][]string{}
+	for rows.Next() {
+		var id int64
+		var role string
+		if err := rows.Scan(&id, &role); err != nil {
+			return err
+		}
+		grouped[id] = append(grouped[id], role)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for i := range users {
+		if roles := grouped[users[i].ID]; len(roles) > 0 {
+			users[i].Roles = roles
+		}
+	}
+	return nil
+}
+
+func rolesFor(ctx context.Context, q interface {
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}, kind string, id int64) ([]string, error) {
+	rows, err := q.QueryContext(ctx, `SELECT role FROM account_roles WHERE account_kind = ? AND account_id = ? ORDER BY role`, kind, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	roles := []string{}
+	for rows.Next() {
+		var role string
+		if err := rows.Scan(&role); err != nil {
+			return nil, err
+		}
+		roles = append(roles, role)
+	}
+	return roles, rows.Err()
 }
 
 type rowScanner interface {

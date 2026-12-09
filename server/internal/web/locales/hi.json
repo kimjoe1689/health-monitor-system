@@ -42,7 +42,7 @@
   "doctors.approve": "स्वीकार",
   "doctors.download": "फ़ाइल खोलें",
   "title.users": "पंजीकृत उपयोगकर्ता",
-  "users.sub": "Gmail से पंजीकृत लोगों को खोजें।",
+  "users.sub": "Gmail खाते और कंसोल व्यवस्थापक खोजें।",
   "users.search": "Gmail पता",
   "users.searchHint": "पूरा या आंशिक पता",
   "users.role": "भूमिका",
@@ -328,5 +328,17 @@
   "ble.conflict": "टकराव",
   "ble.failed": "असफल",
   "ble.overflow": "छोड़ा",
-  "login.clientHint": "रोगी, चिकित्सक और देखभालकर्ता ऐप में Gmail से साइन इन करते हैं। यह पृष्ठ केवल डेटा कंसोल है।"
+  "login.clientHint": "रोगी, चिकित्सक और देखभालकर्ता ऐप में Gmail से साइन इन करते हैं। यह पृष्ठ केवल डेटा कंसोल है।",
+  "login.showPassword": "दिखाएँ",
+  "login.hidePassword": "छिपाएँ",
+  "users.colKind": "खाता",
+  "users.kindConsole": "कंसोल",
+  "users.kindClient": "ऐप",
+  "users.manage": "प्रबंध",
+  "users.emailBind": "जुड़ा Gmail",
+  "users.password": "नया पासवर्ड",
+  "users.generate": "बनाएँ",
+  "users.passwordHint": "जटिल पासवर्ड बनाएँ और सहेजने से पहले बदलें। खाली छोड़ने पर पुराना पासवर्ड रहता है।",
+  "users.unbind": "ईमेल हटाएँ",
+  "users.save": "खाता सहेजें"
 }

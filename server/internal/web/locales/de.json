@@ -42,7 +42,7 @@
   "doctors.approve": "Freigeben",
   "doctors.download": "Datei öffnen",
   "title.users": "Registrierte Nutzer",
-  "users.sub": "Personen mit Gmail-Adresse suchen.",
+  "users.sub": "Gmail-Konten und Konsolenadministratoren suchen.",
   "users.search": "Gmail-Adresse",
   "users.searchHint": "Vollständige oder teilweise Adresse",
   "users.role": "Rolle",
@@ -328,5 +328,17 @@
   "ble.conflict": "Konflikt",
   "ble.failed": "Fehlgeschlagen",
   "ble.overflow": "Verworfen",
-  "login.clientHint": "Patienten, Ärztinnen und Pflegepersonen melden sich in der App mit Gmail an. Diese Seite ist nur die Datenkonsole."
+  "login.clientHint": "Patienten, Ärztinnen und Pflegepersonen melden sich in der App mit Gmail an. Diese Seite ist nur die Datenkonsole.",
+  "login.showPassword": "Zeigen",
+  "login.hidePassword": "Verbergen",
+  "users.colKind": "Konto",
+  "users.kindConsole": "Konsole",
+  "users.kindClient": "App",
+  "users.manage": "Verwalten",
+  "users.emailBind": "Gebundene Gmail",
+  "users.password": "Neues Passwort",
+  "users.generate": "Erzeugen",
+  "users.passwordHint": "Erzeugen Sie ein komplexes Passwort und bearbeiten Sie es vor dem Speichern. Leer lassen behält das aktuelle Passwort.",
+  "users.unbind": "E-Mail lösen",
+  "users.save": "Konto speichern"
 }
