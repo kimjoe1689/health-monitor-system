@@ -41,9 +41,10 @@ type Store struct {
 }
 
 type User struct {
-	ID       int64  `json:"id"`
-	Username string `json:"username"`
-	Role     string `json:"role"`
+	ID       int64    `json:"id"`
+	Username string   `json:"username"`
+	Role     string   `json:"role"`
+	Roles    []string `json:"roles,omitempty"`
 }
 
 type Device struct {
@@ -165,11 +166,11 @@ func (s *Store) Ready(ctx context.Context) error {
 	var n int
 	err := s.read.QueryRowContext(ctx, `
 		SELECT COUNT(1) FROM sqlite_master
-		WHERE type = 'table' AND name IN ('events', 'ingest_log', 'device_tokens', 'pairing_codes', 'app_users', 'doctor_profiles', 'patient_doctor_links', 'prescriptions', 'system_settings', 'patient_caregiver_links', 'prescription_intakes', 'device_owners')`).Scan(&n)
+		WHERE type = 'table' AND name IN ('events', 'ingest_log', 'device_tokens', 'pairing_codes', 'app_users', 'doctor_profiles', 'patient_doctor_links', 'prescriptions', 'system_settings', 'patient_caregiver_links', 'prescription_intakes', 'device_owners', 'account_roles')`).Scan(&n)
 	if err != nil {
 		return err
 	}
-	if n != 12 {
+	if n != 13 {
 		return errors.New("schema not migrated")
 	}
 	return nil
@@ -258,8 +259,16 @@ func (s *Store) CreateUser(ctx context.Context, username, password, role string,
 		return err
 	}
 	return s.writeTx(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, `INSERT INTO users(username, password_hash, role, created_at) VALUES (?, ?, ?, ?)`,
+		res, err := tx.ExecContext(ctx, `INSERT INTO users(username, password_hash, role, created_at) VALUES (?, ?, ?, ?)`,
 			username, string(hash), role, now())
+		if err != nil {
+			return err
+		}
+		id, err := res.LastInsertId()
+		if err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, `INSERT OR IGNORE INTO account_roles(account_kind, account_id, role) VALUES ('console', ?, ?)`, id, role)
 		return err
 	})
 }
@@ -310,6 +319,12 @@ func (s *Store) UserByToken(ctx context.Context, token string) (User, error) {
 	if err != nil || time.Now().After(exp) {
 		return User{}, ErrNotFound
 	}
+	roles, err := s.rolesOf(ctx, "console", user.ID)
+	if err != nil {
+		return User{}, err
+	}
+	user.Roles = rolesOr(roles, user.Role)
+	user.Role = primaryRole("console", user.Roles)
 	return user, nil
 }
 

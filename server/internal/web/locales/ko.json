@@ -42,7 +42,7 @@
   "doctors.approve": "승인",
   "doctors.download": "파일 열기",
   "title.users": "등록 사용자",
-  "users.sub": "Gmail로 등록한 사람을 찾습니다.",
+  "users.sub": "Gmail 계정과 콘솔 관리자를 검색합니다.",
   "users.search": "Gmail 주소",
   "users.searchHint": "전체 또는 일부 주소",
   "users.role": "역할",
@@ -328,5 +328,17 @@
   "ble.conflict": "충돌",
   "ble.failed": "실패",
   "ble.overflow": "버림",
-  "login.clientHint": "환자, 의사, 돌봄 제공자는 앱에서 Gmail로 로그인합니다. 이 페이지는 데이터 콘솔뿐입니다."
+  "login.clientHint": "환자, 의사, 돌봄 제공자는 앱에서 Gmail로 로그인합니다. 이 페이지는 데이터 콘솔뿐입니다.",
+  "login.showPassword": "표시",
+  "login.hidePassword": "숨기기",
+  "users.colKind": "계정",
+  "users.kindConsole": "콘솔",
+  "users.kindClient": "앱",
+  "users.manage": "관리",
+  "users.emailBind": "연결한 Gmail",
+  "users.password": "새 비밀번호",
+  "users.generate": "생성",
+  "users.passwordHint": "복잡한 비밀번호를 만든 뒤 저장 전에 고칠 수 있습니다. 비우면 비밀번호는 그대로입니다.",
+  "users.unbind": "메일 해제",
+  "users.save": "계정 저장"
 }

@@ -42,7 +42,7 @@
   "doctors.approve": "Одобрить",
   "doctors.download": "Открыть файл",
   "title.users": "Зарегистрированные",
-  "users.sub": "Поиск людей, зарегистрированных через Gmail.",
+  "users.sub": "Ищите аккаунты Gmail и администраторов консоли.",
   "users.search": "Адрес Gmail",
   "users.searchHint": "Полный или частичный адрес",
   "users.role": "Роль",
@@ -328,5 +328,17 @@
   "ble.conflict": "Конфликт",
   "ble.failed": "Ошибка",
   "ble.overflow": "Отброшено",
-  "login.clientHint": "Пациенты, врачи и помощники входят через Gmail в приложении. Эта страница только консоль данных."
+  "login.clientHint": "Пациенты, врачи и помощники входят через Gmail в приложении. Эта страница только консоль данных.",
+  "login.showPassword": "Показать",
+  "login.hidePassword": "Скрыть",
+  "users.colKind": "Аккаунт",
+  "users.kindConsole": "Консоль",
+  "users.kindClient": "Приложение",
+  "users.manage": "Править",
+  "users.emailBind": "Привязанный Gmail",
+  "users.password": "Новый пароль",
+  "users.generate": "Создать",
+  "users.passwordHint": "Создайте сложный пароль и отредактируйте его перед сохранением. Пустое поле оставляет текущий пароль.",
+  "users.unbind": "Отвязать почту",
+  "users.save": "Сохранить аккаунт"
 }

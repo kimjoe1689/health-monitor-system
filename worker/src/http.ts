@@ -26,8 +26,8 @@ import {
   normalizeGoogleEmail,
   publicUser,
   registerAppUser,
-  searchAppUsers,
 } from "./accounts";
+import { searchManaged, updateManaged } from "./account-admin";
 import { localizedAdminPage, matchLocale } from "./i18n";
 import { csvLine, encode, jsonBody, Ordered, Raw } from "./json";
 import { summarizeRQ1, summarizeRQ2, summarizeRQ3, summarizeRQ4, type Rate, type RQ1, type RQ2, type RQ4, type SUSResult } from "./metrics";
@@ -908,13 +908,29 @@ app.get("/api/v1/admin/users", async (c) => {
   if (user instanceof Response) return user;
   const email = (c.req.query("email") ?? "").trim();
   const roleRaw = (c.req.query("role") ?? "").trim();
-  if (roleRaw !== "" && !appRole(roleRaw)) return json(400, { error: "role is not allowed" });
+  if (roleRaw !== "" && roleRaw !== "admin" && !appRole(roleRaw)) return json(400, { error: "role is not allowed" });
+  const kind = (c.req.query("kind") ?? "").trim();
   const limitRaw = Number(c.req.query("limit") ?? "50");
   const offsetRaw = Number(c.req.query("offset") ?? "0");
   const limit = !Number.isInteger(limitRaw) || limitRaw <= 0 || limitRaw > 100 ? 50 : limitRaw;
   const offset = !Number.isInteger(offsetRaw) || offsetRaw < 0 ? 0 : offsetRaw;
-  const users = await searchAppUsers(c.env.DB, email, roleRaw, limit, offset);
-  return json(200, { users: users.map(publicUser), limit, offset });
+  const users = await searchManaged(c.env.DB, email, roleRaw, kind, limit, offset);
+  return json(200, { users, limit, offset });
+});
+
+app.put("/api/v1/admin/accounts/:kind/:id", async (c) => {
+  const user = await requireAdmin(c);
+  if (user instanceof Response) return user;
+  const body = await readJSON(c.req.raw);
+  if (!body.ok) return json(400, { error: "invalid JSON" });
+  const roles = Array.isArray(body.value.roles) ? body.value.roles.map((role) => String(role)) : [];
+  const email = Object.prototype.hasOwnProperty.call(body.value, "email") ? String(body.value.email ?? "") : undefined;
+  const password = typeof body.value.password === "string" ? body.value.password : "";
+  const saved = await updateManaged(c.env.DB, c.req.param("kind"), Number(c.req.param("id")), email, roles, password);
+  if (saved.error === "missing") return json(404, { error: "account not found" });
+  if (saved.error === "email") return json(400, { error: "email must be a Gmail address" });
+  if (saved.error === "rejected") return json(409, { error: "account update was rejected" });
+  return json(200, { account: saved.account });
 });
 
 app.post("/api/v1/admin/users", async (c) => {

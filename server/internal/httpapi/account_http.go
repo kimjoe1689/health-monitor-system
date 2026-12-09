@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/kimjoe1689/health-monitor-system/server/internal/account"
 	"github.com/kimjoe1689/health-monitor-system/server/internal/store"
 )
@@ -124,7 +125,7 @@ func (h *handler) accountMe(w http.ResponseWriter, r *http.Request) {
 func (h *handler) adminListUsers(w http.ResponseWriter, r *http.Request) {
 	email := strings.TrimSpace(r.URL.Query().Get("email"))
 	role := strings.TrimSpace(r.URL.Query().Get("role"))
-	if role != "" {
+	if role != "" && role != "admin" {
 		if _, err := account.AppRole(role); err != nil {
 			writeError(w, http.StatusBadRequest, err.Error())
 			return
@@ -132,16 +133,48 @@ func (h *handler) adminListUsers(w http.ResponseWriter, r *http.Request) {
 	}
 	limit, _ := strconv.Atoi(r.URL.Query().Get("limit"))
 	offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
-	users, err := h.store.SearchAppUsers(r.Context(), email, role, limit, offset)
+	kind := strings.TrimSpace(r.URL.Query().Get("kind"))
+	accounts, err := h.store.SearchManagedAccounts(r.Context(), email, role, kind, limit, offset)
 	if err != nil {
 		h.storeError(w, r, err, "user search failed")
 		return
 	}
-	out := make([]map[string]any, 0, len(users))
-	for _, user := range users {
-		out = append(out, publicAppUser(user))
+	writeJSON(w, http.StatusOK, map[string]any{"users": accounts, "limit": boundLimit(limit), "offset": boundOffset(offset)})
+}
+
+func (h *handler) updateManagedAccount(w http.ResponseWriter, r *http.Request) {
+	kind := chi.URLParam(r, "kind")
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "account id is invalid")
+		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"users": out, "limit": boundLimit(limit), "offset": boundOffset(offset)})
+	var body struct {
+		Email    *string  `json:"email"`
+		Roles    []string `json:"roles"`
+		Password string   `json:"password"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	item, err := h.store.UpdateManagedAccount(r.Context(), kind, id, body.Email, body.Roles, body.Password)
+	if errors.Is(err, store.ErrNotFound) {
+		writeError(w, http.StatusNotFound, "account not found")
+		return
+	}
+	if errors.Is(err, store.ErrConflict) {
+		writeError(w, http.StatusConflict, "account update was rejected")
+		return
+	}
+	if errors.Is(err, account.ErrEmailInvalid) || errors.Is(err, account.ErrEmailRequired) || errors.Is(err, account.ErrPassword) {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err != nil {
+		h.storeError(w, r, err, "account update failed")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"account": item})
 }
 
 func (h *handler) adminUserByEmail(w http.ResponseWriter, r *http.Request) {
@@ -172,6 +205,7 @@ func publicAppUser(user store.AppUser) map[string]any {
 		"email":         user.Email,
 		"display_name":  user.DisplayName,
 		"role":          user.Role,
+		"roles":         rolesOrPublic(user),
 		"auth_provider": user.AuthProvider,
 		"status":        user.Status,
 		"created_at":    user.CreatedAt.UTC().Format(time.RFC3339Nano),
@@ -179,6 +213,16 @@ func publicAppUser(user store.AppUser) map[string]any {
 		"last_login_at": last,
 		"device_count":  user.DeviceCount,
 	}
+}
+
+func rolesOrPublic(user store.AppUser) []string {
+	if len(user.Roles) > 0 {
+		return user.Roles
+	}
+	if user.Role == "" {
+		return []string{}
+	}
+	return []string{user.Role}
 }
 
 func boundLimit(limit int) int {

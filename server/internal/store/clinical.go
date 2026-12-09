@@ -162,7 +162,7 @@ func (s *Store) SearchDoctors(ctx context.Context, status, email, specialty, q s
 	rows, err := s.read.QueryContext(ctx, `
 		SELECT `+profileCols(false)+`
 		FROM doctor_profiles p JOIN app_users u ON u.id = p.user_id
-		WHERE u.role = 'doctor'
+		WHERE (u.role = 'doctor' OR u.id IN (SELECT account_id FROM account_roles WHERE account_kind = 'client' AND role = 'doctor'))
 		  AND (? = '' OR p.verification_status = ?)
 		  AND (? = '' OR u.email LIKE ? ESCAPE '\')
 		  AND (? = '' OR p.specialty LIKE ? ESCAPE '\')
@@ -200,7 +200,9 @@ func (s *Store) SelectDoctor(ctx context.Context, patientID, doctorID int64) err
 	return s.writeTx(ctx, func(tx *sql.Tx) error {
 		var role, status string
 		err := tx.QueryRowContext(ctx, `
-			SELECT u.role, COALESCE(p.verification_status, '')
+			SELECT CASE WHEN u.role = 'doctor' OR EXISTS (
+				SELECT 1 FROM account_roles r WHERE r.account_kind = 'client' AND r.account_id = u.id AND r.role = 'doctor'
+			) THEN 'doctor' ELSE u.role END, COALESCE(p.verification_status, '')
 			FROM app_users u LEFT JOIN doctor_profiles p ON p.user_id = u.id
 			WHERE u.id = ?`, doctorID).Scan(&role, &status)
 		if errors.Is(err, sql.ErrNoRows) || role != "doctor" || status != "approved" {

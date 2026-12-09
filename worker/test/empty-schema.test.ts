@@ -19,6 +19,8 @@ describe("empty D1 schema guard", () => {
     const text = await list.text();
     expect(list.status, text).toBe(200);
     expect(text).not.toContain("no such table");
-    expect(JSON.parse(text)).toMatchObject({ users: [] });
+    const users = (JSON.parse(text) as { users: { kind: string; username: string }[] }).users;
+    expect(users.map((user) => user.username)).toContain("admin");
+    expect(users.some((user) => user.kind === "console")).toBe(true);
   });
 });

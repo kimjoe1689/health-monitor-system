@@ -42,7 +42,7 @@
   "doctors.approve": "قبول",
   "doctors.download": "فتح الملف",
   "title.users": "المستخدمون المسجّلون",
-  "users.sub": "ابحث عن الأشخاص المسجّلين ببريد Gmail.",
+  "users.sub": "ابحث عن حسابات Gmail ومسؤولي لوحة الإدارة.",
   "users.search": "بريد Gmail",
   "users.searchHint": "العنوان كاملاً أو جزء منه",
   "users.role": "الدور",
@@ -328,5 +328,17 @@
   "ble.conflict": "تعارض",
   "ble.failed": "فشل",
   "ble.overflow": "أُسقط",
-  "login.clientHint": "يدخل المرضى والأطباء ومقدمو الرعاية بحساب Gmail في التطبيق. هذه الصفحة لوحة البيانات فقط."
+  "login.clientHint": "يدخل المرضى والأطباء ومقدمو الرعاية بحساب Gmail في التطبيق. هذه الصفحة لوحة البيانات فقط.",
+  "login.showPassword": "إظهار",
+  "login.hidePassword": "إخفاء",
+  "users.colKind": "الحساب",
+  "users.kindConsole": "اللوحة",
+  "users.kindClient": "التطبيق",
+  "users.manage": "إدارة",
+  "users.emailBind": "Gmail المرتبط",
+  "users.password": "كلمة مرور جديدة",
+  "users.generate": "توليد",
+  "users.passwordHint": "يمكن توليد كلمة مرور معقدة ثم تعديلها قبل الحفظ. اترك الحقل فارغاً للإبقاء على الحالية.",
+  "users.unbind": "فك ربط البريد",
+  "users.save": "حفظ الحساب"
 }

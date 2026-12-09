@@ -7,6 +7,7 @@ export type AppUser = {
   auth_provider: string;
   display_name: string;
   role: string;
+  roles?: string[];
   status: string;
   created_at: string;
   updated_at: string;
@@ -68,6 +69,10 @@ export async function registerAppUser(
     )
     .bind(email, provider, name, role, passwordHash, now, now)
     .run();
+  const created = await db.prepare("SELECT id FROM app_users WHERE email = ?").bind(email).first<{ id: number }>();
+  if (created) {
+    await db.prepare("INSERT OR IGNORE INTO account_roles(account_kind, account_id, role) VALUES ('client', ?, ?)").bind(created.id, role).run();
+  }
   const user = await appUserByEmail(db, email);
   if (!user) throw new Error("register failed");
   return user;
@@ -110,12 +115,12 @@ export async function appUserByToken(db: D1Database, token: string): Promise<App
   const expires = parseGoTime(row.expires_at);
   if (!expires || expires.getTime() <= Date.now()) return null;
   const { expires_at: _drop, ...user } = row;
-  return mapUser(user);
+  return withRoles(db, mapUser(user));
 }
 
 export async function appUserByEmail(db: D1Database, email: string): Promise<AppUser | null> {
   const row = await db.prepare(`SELECT ${COLS} FROM app_users WHERE email = ?`).bind(email).first<Omit<AppUser, "device_count">>();
-  return mapUser(row);
+  return withRoles(db, mapUser(row));
 }
 
 export async function searchAppUsers(db: D1Database, email: string, role: string, limit: number, offset: number): Promise<AppUser[]> {
@@ -123,12 +128,20 @@ export async function searchAppUsers(db: D1Database, email: string, role: string
     .prepare(
       `SELECT ${COLS} FROM app_users
        WHERE (?1 = '' OR instr(lower(email), lower(?1)) > 0)
-         AND (?2 = '' OR role = ?2)
+         AND (?2 = '' OR role = ?2 OR id IN (SELECT account_id FROM account_roles WHERE account_kind = 'client' AND role = ?2))
        ORDER BY id LIMIT ?3 OFFSET ?4`,
     )
     .bind(email.trim().toLowerCase(), role, limit, offset)
     .all<Omit<AppUser, "device_count">>();
-  return rows.results.map((row) => mapUser(row)!);
+  const users = rows.results.map((row) => mapUser(row)!);
+  return Promise.all(users.map((user) => withRoles(db, user))) as Promise<AppUser[]>;
+}
+
+export async function withRoles(db: D1Database, user: AppUser | null): Promise<AppUser | null> {
+  if (!user) return null;
+  const rows = await db.prepare("SELECT role FROM account_roles WHERE account_kind = 'client' AND account_id = ? ORDER BY role").bind(user.id).all<{ role: string }>();
+  const roles = rows.results.map((row) => row.role);
+  return { ...user, roles: roles.length ? roles : [user.role] };
 }
 
 export function isUniqueError(err: unknown): boolean {

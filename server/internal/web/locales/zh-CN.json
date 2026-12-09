@@ -42,7 +42,7 @@
   "doctors.approve": "通过",
   "doctors.download": "打开文件",
   "title.users": "注册用户",
-  "users.sub": "按谷歌邮箱查找已注册的人。",
+  "users.sub": "搜索 Gmail 账号和后台管理员。",
   "users.search": "谷歌邮箱",
   "users.searchHint": "完整或部分邮箱",
   "users.role": "角色",
@@ -328,5 +328,17 @@
   "ble.conflict": "冲突",
   "ble.failed": "失败",
   "ble.overflow": "丢弃",
-  "login.clientHint": "病人、医生和护理者在应用里用 Gmail 登录。这个页面只是数据采集后台。"
+  "login.clientHint": "病人、医生和护理者在应用里用 Gmail 登录。这个页面只是数据采集后台。",
+  "login.showPassword": "显示",
+  "login.hidePassword": "隐藏",
+  "users.colKind": "账号",
+  "users.kindConsole": "后台",
+  "users.kindClient": "客户端",
+  "users.manage": "管理",
+  "users.emailBind": "绑定的 Gmail",
+  "users.password": "新密码",
+  "users.generate": "生成",
+  "users.passwordHint": "可生成复杂密码，再修改后保存。留空则不改密码。",
+  "users.unbind": "解绑邮箱",
+  "users.save": "保存账号"
 }

@@ -160,7 +160,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Text(l.accountOpen),
             ),
           ),
-          if (_account != null && _account!.role == 'patient') ...[
+          if (_account != null && _account!.hasRole('patient')) ...[
             TextButton(
               onPressed: () =>
                   _openClinical(DoctorDirectoryScreen(client: _clinical())),
@@ -178,14 +178,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Text(l.caregiversTitle),
             ),
           ],
-          if (_account != null && _account!.role == 'caregiver') ...[
+          if (_account != null && _account!.hasRole('caregiver')) ...[
             TextButton(
               onPressed: () =>
                   _openClinical(CaregiverCareScreen(client: _clinical())),
               child: Text(l.careTitle),
             ),
           ],
-          if (_account != null && _account!.role == 'doctor') ...[
+          if (_account != null && _account!.hasRole('doctor')) ...[
             TextButton(
               onPressed: () =>
                   _openClinical(DoctorCredentialScreen(client: _clinical())),

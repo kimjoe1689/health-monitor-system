@@ -1,0 +1,362 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"strings"
+	"time"
+
+	"github.com/kimjoe1689/health-monitor-system/server/internal/account"
+	"golang.org/x/crypto/bcrypt"
+)
+
+// ManagedAccount is one console administrator or one client account.
+type ManagedAccount struct {
+	Kind        string     `json:"kind"`
+	ID          int64      `json:"id"`
+	Username    string     `json:"username"`
+	Email       string     `json:"email"`
+	DisplayName string     `json:"display_name"`
+	Role        string     `json:"role"`
+	Roles       []string   `json:"roles"`
+	Status      string     `json:"status"`
+	CreatedAt   time.Time  `json:"created_at"`
+	LastLoginAt *time.Time `json:"last_login_at"`
+}
+
+// SearchManagedAccounts lists console and client accounts. role matches any bound role.
+func (s *Store) SearchManagedAccounts(ctx context.Context, email, role, kind string, limit, offset int) ([]ManagedAccount, error) {
+	if limit <= 0 || limit > 100 {
+		limit = 50
+	}
+	if offset < 0 {
+		offset = 0
+	}
+	email = strings.ToLower(strings.TrimSpace(email))
+	role = strings.TrimSpace(role)
+	kind = strings.TrimSpace(kind)
+	out := []ManagedAccount{}
+	if kind == "" || kind == "console" {
+		rows, err := s.consoleAccounts(ctx, email, role)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, rows...)
+	}
+	if kind == "" || kind == "client" {
+		users, err := s.SearchAppUsers(ctx, email, role, 100, 0)
+		if err != nil {
+			return nil, err
+		}
+		for _, user := range users {
+			out = append(out, clientManaged(user))
+		}
+	}
+	if offset >= len(out) {
+		return []ManagedAccount{}, nil
+	}
+	end := offset + limit
+	if end > len(out) {
+		end = len(out)
+	}
+	return out[offset:end], nil
+}
+
+func (s *Store) consoleAccounts(ctx context.Context, email, role string) ([]ManagedAccount, error) {
+	rows, err := s.read.QueryContext(ctx, `
+		SELECT id, username, COALESCE(email, ''), role, created_at
+		FROM users
+		WHERE (? = '' OR instr(lower(COALESCE(email, '')), ?) > 0 OR instr(lower(username), ?) > 0)
+		  AND (? = '' OR role = ? OR id IN (SELECT account_id FROM account_roles WHERE account_kind = 'console' AND role = ?))
+		ORDER BY id`, email, email, email, role, role, role)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []ManagedAccount{}
+	for rows.Next() {
+		var item ManagedAccount
+		var created string
+		if err := rows.Scan(&item.ID, &item.Username, &item.Email, &item.Role, &created); err != nil {
+			return nil, err
+		}
+		at, err := time.Parse(time.RFC3339Nano, created)
+		if err != nil {
+			return nil, err
+		}
+		item.Kind = "console"
+		item.DisplayName = item.Username
+		item.Status = "active"
+		item.CreatedAt = at
+		roles, err := s.rolesOf(ctx, "console", item.ID)
+		if err != nil {
+			return nil, err
+		}
+		item.Roles = rolesOr(roles, item.Role)
+		out = append(out, item)
+	}
+	return out, rows.Err()
+}
+
+func clientManaged(user AppUser) ManagedAccount {
+	return ManagedAccount{
+		Kind: "client", ID: user.ID, Email: user.Email, DisplayName: user.DisplayName,
+		Role: user.Role, Roles: rolesOr(user.Roles, user.Role), Status: user.Status,
+		CreatedAt: user.CreatedAt, LastLoginAt: user.LastLoginAt,
+	}
+}
+
+// UpdateManagedAccount replaces roles, optionally binds or clears email, and optionally sets a password.
+func (s *Store) UpdateManagedAccount(ctx context.Context, kind string, id int64, email *string, roles []string, password string) (ManagedAccount, error) {
+	if kind != "console" && kind != "client" {
+		return ManagedAccount{}, ErrNotFound
+	}
+	clean, err := normalizeRoles(kind, roles)
+	if err != nil {
+		return ManagedAccount{}, err
+	}
+	if password != "" && len(password) < 8 {
+		return ManagedAccount{}, ErrConflict
+	}
+	var bound string
+	if email != nil {
+		bound = strings.TrimSpace(*email)
+		if bound != "" {
+			bound, err = account.NormalizeGoogleEmail(bound)
+			if err != nil {
+				return ManagedAccount{}, err
+			}
+		}
+	}
+	err = s.writeTx(ctx, func(tx *sql.Tx) error {
+		if kind == "console" {
+			return s.updateConsole(ctx, tx, id, email, bound, clean, password)
+		}
+		return s.updateClient(ctx, tx, id, email, bound, clean, password)
+	})
+	if err != nil {
+		return ManagedAccount{}, err
+	}
+	return s.managedByID(ctx, kind, id)
+}
+
+func (s *Store) updateConsole(ctx context.Context, tx *sql.Tx, id int64, email *string, bound string, roles []string, password string) error {
+	var current string
+	if err := tx.QueryRowContext(ctx, `SELECT role FROM users WHERE id = ?`, id).Scan(&current); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
+		return err
+	}
+	if err := s.keepLastAdmin(ctx, tx, id, roles); err != nil {
+		return err
+	}
+	if email != nil && bound != "" {
+		var owner int64
+		err := tx.QueryRowContext(ctx, `SELECT id FROM users WHERE email = ? AND id <> ?`, bound, id).Scan(&owner)
+		if err == nil {
+			return ErrConflict
+		}
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		err = tx.QueryRowContext(ctx, `SELECT id FROM app_users WHERE email = ?`, bound).Scan(&owner)
+		if err == nil {
+			return ErrConflict
+		}
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+	}
+	primary := primaryRole("console", roles)
+	if email != nil {
+		var stored any
+		if bound == "" {
+			stored = nil
+		} else {
+			stored = bound
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE users SET email = ?, role = ? WHERE id = ?`, stored, primary, id); err != nil {
+			return err
+		}
+	} else if _, err := tx.ExecContext(ctx, `UPDATE users SET role = ? WHERE id = ?`, primary, id); err != nil {
+		return err
+	}
+	if password != "" {
+		hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE users SET password_hash = ? WHERE id = ?`, string(hash), id); err != nil {
+			return err
+		}
+	}
+	return replaceRoles(ctx, tx, "console", id, roles)
+}
+
+func (s *Store) updateClient(ctx context.Context, tx *sql.Tx, id int64, email *string, bound string, roles []string, password string) error {
+	var current string
+	if err := tx.QueryRowContext(ctx, `SELECT email FROM app_users WHERE id = ?`, id).Scan(&current); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		}
+		return err
+	}
+	primary := primaryRole("client", roles)
+	if email != nil {
+		if bound == "" {
+			return ErrConflict
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE app_users SET email = ?, role = ?, updated_at = ? WHERE id = ?`, bound, primary, time.Now().UTC().Format(time.RFC3339Nano), id); err != nil {
+			if isUnique(err) {
+				return ErrConflict
+			}
+			return err
+		}
+	} else if _, err := tx.ExecContext(ctx, `UPDATE app_users SET role = ?, updated_at = ? WHERE id = ?`, primary, time.Now().UTC().Format(time.RFC3339Nano), id); err != nil {
+		return err
+	}
+	if password != "" {
+		hash, err := account.HashPassword(password)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE app_users SET password_hash = ? WHERE id = ?`, hash, id); err != nil {
+			return err
+		}
+	}
+	return replaceRoles(ctx, tx, "client", id, roles)
+}
+
+func (s *Store) keepLastAdmin(ctx context.Context, tx *sql.Tx, id int64, roles []string) error {
+	for _, role := range roles {
+		if role == "admin" {
+			return nil
+		}
+	}
+	var others int
+	err := tx.QueryRowContext(ctx, `
+		SELECT COUNT(1) FROM account_roles
+		WHERE account_kind = 'console' AND role = 'admin' AND account_id <> ?`, id).Scan(&others)
+	if err != nil {
+		return err
+	}
+	var self int
+	if err := tx.QueryRowContext(ctx, `
+		SELECT COUNT(1) FROM account_roles
+		WHERE account_kind = 'console' AND role = 'admin' AND account_id = ?`, id).Scan(&self); err != nil {
+		return err
+	}
+	if self > 0 && others == 0 {
+		return ErrConflict
+	}
+	if self == 0 {
+		var column string
+		if err := tx.QueryRowContext(ctx, `SELECT role FROM users WHERE id = ?`, id).Scan(&column); err != nil {
+			return err
+		}
+		if column == "admin" && others == 0 {
+			return ErrConflict
+		}
+	}
+	return nil
+}
+
+func replaceRoles(ctx context.Context, tx *sql.Tx, kind string, id int64, roles []string) error {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM account_roles WHERE account_kind = ? AND account_id = ?`, kind, id); err != nil {
+		return err
+	}
+	for _, role := range roles {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO account_roles(account_kind, account_id, role) VALUES (?, ?, ?)`, kind, id, role); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *Store) managedByID(ctx context.Context, kind string, id int64) (ManagedAccount, error) {
+	if kind == "console" {
+		rows, err := s.consoleAccounts(ctx, "", "")
+		if err != nil {
+			return ManagedAccount{}, err
+		}
+		for _, row := range rows {
+			if row.ID == id {
+				return row, nil
+			}
+		}
+		return ManagedAccount{}, ErrNotFound
+	}
+	user, err := s.AppUserByID(ctx, id)
+	if err != nil {
+		return ManagedAccount{}, err
+	}
+	return clientManaged(user), nil
+}
+
+func (s *Store) rolesOf(ctx context.Context, kind string, id int64) ([]string, error) {
+	rows, err := s.read.QueryContext(ctx, `SELECT role FROM account_roles WHERE account_kind = ? AND account_id = ? ORDER BY role`, kind, id)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	roles := []string{}
+	for rows.Next() {
+		var role string
+		if err := rows.Scan(&role); err != nil {
+			return nil, err
+		}
+		roles = append(roles, role)
+	}
+	return roles, rows.Err()
+}
+
+func normalizeRoles(kind string, roles []string) ([]string, error) {
+	allowed := map[string]bool{"patient": true, "doctor": true, "caregiver": true}
+	if kind == "console" {
+		allowed = map[string]bool{"admin": true, "caregiver": true}
+	}
+	seen := map[string]bool{}
+	out := []string{}
+	for _, role := range roles {
+		role = strings.TrimSpace(role)
+		if role == "" || seen[role] {
+			continue
+		}
+		if !allowed[role] {
+			return nil, ErrConflict
+		}
+		seen[role] = true
+		out = append(out, role)
+	}
+	if len(out) == 0 {
+		return nil, ErrConflict
+	}
+	return out, nil
+}
+
+func primaryRole(kind string, roles []string) string {
+	prefer := []string{"patient", "doctor", "caregiver"}
+	if kind == "console" {
+		prefer = []string{"admin", "caregiver"}
+	}
+	for _, want := range prefer {
+		for _, role := range roles {
+			if role == want {
+				return want
+			}
+		}
+	}
+	return roles[0]
+}
+
+func rolesOr(roles []string, fallback string) []string {
+	if len(roles) > 0 {
+		return roles
+	}
+	if fallback == "" {
+		return []string{}
+	}
+	return []string{fallback}
+}

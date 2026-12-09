@@ -232,7 +232,9 @@ class _AppShellState extends State<AppShell> {
 
   Future<void> _bindOwner(String base, String deviceId) async {
     final session = await _account.read();
-    if (session == null || session.role != 'patient' || session.token.isEmpty) {
+    if (session == null ||
+        !session.hasRole('patient') ||
+        session.token.isEmpty) {
       return;
     }
     try {

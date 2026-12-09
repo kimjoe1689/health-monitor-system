@@ -42,7 +42,7 @@
   "doctors.approve": "通過",
   "doctors.download": "開啟檔案",
   "title.users": "註冊使用者",
-  "users.sub": "用 Google 信箱找出已註冊的人。",
+  "users.sub": "搜尋 Gmail 帳號和後台管理員。",
   "users.search": "Google 信箱",
   "users.searchHint": "完整或部分信箱",
   "users.role": "角色",
@@ -328,5 +328,17 @@
   "ble.conflict": "衝突",
   "ble.failed": "失敗",
   "ble.overflow": "捨棄",
-  "login.clientHint": "病人、醫師和照護者在應用程式裡用 Gmail 登入。這個頁面只是資料採集後台。"
+  "login.clientHint": "病人、醫師和照護者在應用程式裡用 Gmail 登入。這個頁面只是資料採集後台。",
+  "login.showPassword": "顯示",
+  "login.hidePassword": "隱藏",
+  "users.colKind": "帳號",
+  "users.kindConsole": "後台",
+  "users.kindClient": "用戶端",
+  "users.manage": "管理",
+  "users.emailBind": "綁定的 Gmail",
+  "users.password": "新密碼",
+  "users.generate": "產生",
+  "users.passwordHint": "可產生複雜密碼，再修改後儲存。留空則不改密碼。",
+  "users.unbind": "解除綁定信箱",
+  "users.save": "儲存帳號"
 }

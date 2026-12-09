@@ -64,7 +64,8 @@ export async function requireRole(db: D1Database, token: string, role: string): 
   if (!token) return "401";
   const user = await appUserByToken(db, token);
   if (!user) return "401";
-  if (user.role !== role) return "403";
+  const roles = user.roles?.length ? user.roles : [user.role];
+  if (!roles.includes(role)) return "403";
   return { id: user.id, role: user.role };
 }
 
@@ -123,7 +124,7 @@ export async function searchDoctors(db: D1Database, status: string, email: strin
   const statusQ = publicOnly ? "approved" : status === "all" ? "" : status;
   const rows = await db
     .prepare(`SELECT ${publicCols} FROM doctor_profiles p JOIN app_users u ON u.id = p.user_id
-      WHERE u.role = 'doctor'
+      WHERE (u.role = 'doctor' OR u.id IN (SELECT account_id FROM account_roles WHERE account_kind = 'client' AND role = 'doctor'))
         AND (?1 = '' OR p.verification_status = ?1)
         AND (?2 = '' OR u.email LIKE ?3 ESCAPE '\\')
         AND (?4 = '' OR p.specialty LIKE ?5 ESCAPE '\\')
@@ -144,7 +145,10 @@ export async function searchDoctors(db: D1Database, status: string, email: strin
 
 export async function selectDoctor(db: D1Database, patientID: number, doctorID: number): Promise<boolean> {
   const doctor = await db
-    .prepare("SELECT u.role AS role, COALESCE(p.verification_status, '') AS status FROM app_users u LEFT JOIN doctor_profiles p ON p.user_id = u.id WHERE u.id = ?")
+    .prepare(`SELECT CASE WHEN u.role = 'doctor' OR EXISTS (
+        SELECT 1 FROM account_roles r WHERE r.account_kind = 'client' AND r.account_id = u.id AND r.role = 'doctor'
+      ) THEN 'doctor' ELSE u.role END AS role, COALESCE(p.verification_status, '') AS status
+      FROM app_users u LEFT JOIN doctor_profiles p ON p.user_id = u.id WHERE u.id = ?`)
     .bind(doctorID)
     .first<{ role: string; status: string }>();
   if (!doctor || doctor.role !== "doctor" || doctor.status !== "approved") return false;

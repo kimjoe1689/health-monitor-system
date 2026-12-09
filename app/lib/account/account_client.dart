@@ -15,12 +15,16 @@ class AccountSession {
     required this.email,
     required this.displayName,
     required this.role,
+    this.roles = const [],
   });
 
   final String token;
   final String email;
   final String displayName;
   final String role;
+  final List<String> roles;
+
+  bool hasRole(String value) => roles.contains(value) || role == value;
 }
 
 class GoogleAuthConfig {
@@ -134,6 +138,10 @@ class AccountClient {
         '';
     final role = (json['role'] ?? (user is Map ? user['role'] : null))
         ?.toString();
+    final rawRoles = json['roles'] ?? (user is Map ? user['roles'] : null);
+    final roles = rawRoles is List
+        ? [for (final item in rawRoles) item.toString()]
+        : <String>[if (role != null && role.isNotEmpty) role];
     final token = json['token']?.toString() ?? '';
     final audience = json['audience']?.toString() ?? '';
     if (!expectUser &&
@@ -149,6 +157,7 @@ class AccountClient {
       email: email,
       displayName: name,
       role: role,
+      roles: roles,
     );
   }
 
