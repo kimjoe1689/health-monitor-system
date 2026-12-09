@@ -1,7 +1,7 @@
 {
   "lang.name": "English",
   "lang.label": "Language",
-  "app.title": "bylwapp Data Collection Console",
+  "app.title": "Health Data Collection Console",
   "app.subtitle": "Data Collection Console",
   "login.role": "Caregiver / administrator sign-in",
   "login.username": "Username",
