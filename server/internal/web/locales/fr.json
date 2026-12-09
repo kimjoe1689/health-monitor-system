@@ -343,5 +343,9 @@
   "users.save": "Enregistrer le compte",
   "users.add": "Ajouter un compte",
   "users.username": "Nom d’utilisateur",
-  "users.displayName": "Nom affiché"
+  "users.displayName": "Nom affiché",
+  "users.actions": "Actions",
+  "users.edit": "Modifier",
+  "users.enable": "Activer",
+  "users.disable": "Désactiver"
 }

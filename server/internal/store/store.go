@@ -276,15 +276,16 @@ func (s *Store) CreateUser(ctx context.Context, username, password, role string,
 func (s *Store) Login(ctx context.Context, username, password string, ttl time.Duration) (string, User, error) {
 	var user User
 	var hash string
-	err := s.read.QueryRowContext(ctx, `SELECT id, username, role, password_hash FROM users WHERE username = ?`, username).
-		Scan(&user.ID, &user.Username, &user.Role, &hash)
+	var status string
+	err := s.read.QueryRowContext(ctx, `SELECT id, username, role, password_hash, COALESCE(status, 'active') FROM users WHERE username = ?`, username).
+		Scan(&user.ID, &user.Username, &user.Role, &hash, &status)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", User{}, ErrNotFound
 	}
 	if err != nil {
 		return "", User{}, err
 	}
-	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) != nil {
+	if status != "active" || bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) != nil {
 		return "", User{}, ErrNotFound
 	}
 	token, tokenHash, err := newToken()
@@ -305,10 +306,11 @@ func (s *Store) Login(ctx context.Context, username, password string, ttl time.D
 func (s *Store) UserByToken(ctx context.Context, token string) (User, error) {
 	var user User
 	var expires string
+	var status string
 	err := s.read.QueryRowContext(ctx, `
-		SELECT u.id, u.username, u.role, s.expires_at
+		SELECT u.id, u.username, u.role, s.expires_at, COALESCE(u.status, 'active')
 		FROM sessions s JOIN users u ON u.id = s.user_id
-		WHERE s.token_hash = ?`, hashToken(token)).Scan(&user.ID, &user.Username, &user.Role, &expires)
+		WHERE s.token_hash = ?`, hashToken(token)).Scan(&user.ID, &user.Username, &user.Role, &expires, &status)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrNotFound
 	}
@@ -316,7 +318,7 @@ func (s *Store) UserByToken(ctx context.Context, token string) (User, error) {
 		return User{}, err
 	}
 	exp, err := time.Parse(time.RFC3339Nano, expires)
-	if err != nil || time.Now().After(exp) {
+	if err != nil || time.Now().After(exp) || status != "active" {
 		return User{}, ErrNotFound
 	}
 	roles, err := s.rolesOf(ctx, "console", user.ID)

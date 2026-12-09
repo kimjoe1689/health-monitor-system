@@ -343,5 +343,9 @@
   "users.save": "保存账号",
   "users.add": "新增账号",
   "users.username": "用户名",
-  "users.displayName": "显示名称"
+  "users.displayName": "显示名称",
+  "users.actions": "操作",
+  "users.edit": "编辑",
+  "users.enable": "启用",
+  "users.disable": "禁用"
 }

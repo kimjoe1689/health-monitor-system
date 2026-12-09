@@ -123,6 +123,8 @@
     .table-wrap { width: 100%; overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; }
     th, td { text-align: start; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; font-size: 13px; }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .row-actions .ghost { min-width: 0; padding: 6px 10px; }
     th { color: var(--muted); font-weight: 600; font-size: 12px; }
     #records tbody tr, #records tr { cursor: pointer; }
     #records tr:hover { background: #f7fbfa; }
@@ -380,7 +382,7 @@
         </section>
         <div id="account-modal" class="modal" role="dialog" aria-modal="true" hidden>
           <div class="modal-card">
-            <h2 id="account-modal-title" data-i18n="users.manage"></h2>
+            <h2 id="account-modal-title" data-i18n="users.edit"></h2>
             <p id="account-modal-who" class="sub" dir="ltr"></p>
             <label class="field" id="account-kind-field"><span data-i18n="users.colKind"></span>
               <select id="account-kind">
@@ -960,7 +962,7 @@
     }
     function openAccount(user) {
       accountEditing = user;
-      $("account-modal-title").textContent = t("users.manage");
+      $("account-modal-title").textContent = t("users.edit");
       $("account-modal-who").textContent = (user.username || user.email || "") + " · " + (user.kind || "");
       $("account-kind-field").hidden = true;
       $("account-username-field").hidden = true;
@@ -1006,6 +1008,14 @@
         loadUsers();
       }).catch(showError);
     }
+    function setAccountStatus(user) {
+      var next = user.status === "disabled" ? "active" : "disabled";
+      api("/api/v1/admin/accounts/" + encodeURIComponent(user.kind) + "/" + encodeURIComponent(user.id) + "/status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: next })
+      }).then(function () { loadUsers(); }).catch(showError);
+    }
     function loadUsers() {
       var host = $("users-table");
       if (!host) return;
@@ -1019,19 +1029,27 @@
         var rows = data.users || [];
         host.replaceChildren();
         if (!rows.length) { host.append(empty(t("users.emptyTitle"), t("users.emptyText"))); return; }
-        host.append(table([t("users.colKind"), t("users.colEmail"), t("users.colName"), t("users.colRole"), t("users.colStatus"), t("users.manage")], rows.map(function (user) {
+        host.append(table([t("users.colKind"), t("users.colEmail"), t("users.colName"), t("users.colRole"), t("users.colStatus"), t("users.actions")], rows.map(function (user) {
           var mail = document.createElement("bdi");
           mail.dir = "ltr";
           mail.textContent = user.email || user.username || "";
           var roles = user.roles && user.roles.length ? user.roles : [user.role];
           var roleText = roles.map(roleLabel).join(", ");
           var status = user.status === "disabled" ? t("users.statusDisabled") : t("users.statusActive");
-          var manage = document.createElement("button");
-          manage.className = "ghost";
-          manage.type = "button";
-          manage.textContent = t("users.manage");
-          manage.addEventListener("click", function () { openAccount(user); });
-          return { cells: [user.kind === "console" ? t("users.kindConsole") : t("users.kindClient"), mail, user.display_name || user.username || "", roleText, status, manage] };
+          var actions = document.createElement("div");
+          actions.className = "row-actions";
+          var edit = document.createElement("button");
+          edit.className = "ghost";
+          edit.type = "button";
+          edit.textContent = t("users.edit");
+          edit.addEventListener("click", function () { openAccount(user); });
+          var toggle = document.createElement("button");
+          toggle.className = "ghost";
+          toggle.type = "button";
+          toggle.textContent = user.status === "disabled" ? t("users.enable") : t("users.disable");
+          toggle.addEventListener("click", function () { setAccountStatus(user); });
+          actions.append(edit, toggle);
+          return { cells: [user.kind === "console" ? t("users.kindConsole") : t("users.kindClient"), mail, user.display_name || user.username || "", roleText, status, actions] };
         })));
       }).catch(function (err) { adminLoadError(err, host, "users"); });
     }

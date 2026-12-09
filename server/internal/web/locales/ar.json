@@ -343,5 +343,9 @@
   "users.save": "حفظ الحساب",
   "users.add": "إضافة حساب",
   "users.username": "اسم المستخدم",
-  "users.displayName": "الاسم المعروض"
+  "users.displayName": "الاسم المعروض",
+  "users.actions": "إجراءات",
+  "users.edit": "تعديل",
+  "users.enable": "تفعيل",
+  "users.disable": "إيقاف"
 }

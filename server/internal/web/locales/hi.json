@@ -343,5 +343,9 @@
   "users.save": "खाता सहेजें",
   "users.add": "खाता जोड़ें",
   "users.username": "उपयोगकर्ता नाम",
-  "users.displayName": "दिखने वाला नाम"
+  "users.displayName": "दिखने वाला नाम",
+  "users.actions": "कार्रवाई",
+  "users.edit": "संपादित करें",
+  "users.enable": "सक्षम करें",
+  "users.disable": "अक्षम करें"
 }

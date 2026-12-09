@@ -343,5 +343,9 @@
   "users.save": "Guardar cuenta",
   "users.add": "Añadir cuenta",
   "users.username": "Usuario",
-  "users.displayName": "Nombre visible"
+  "users.displayName": "Nombre visible",
+  "users.actions": "Acciones",
+  "users.edit": "Editar",
+  "users.enable": "Activar",
+  "users.disable": "Desactivar"
 }

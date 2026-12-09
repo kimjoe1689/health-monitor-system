@@ -343,5 +343,9 @@
   "users.save": "I-save ang account",
   "users.add": "Magdagdag ng account",
   "users.username": "Username",
-  "users.displayName": "Pangalang ipinapakita"
+  "users.displayName": "Pangalang ipinapakita",
+  "users.actions": "Mga aksyon",
+  "users.edit": "I-edit",
+  "users.enable": "I-enable",
+  "users.disable": "I-disable"
 }

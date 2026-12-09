@@ -343,5 +343,9 @@
   "users.save": "Сохранить аккаунт",
   "users.add": "Добавить аккаунт",
   "users.username": "Имя пользователя",
-  "users.displayName": "Отображаемое имя"
+  "users.displayName": "Отображаемое имя",
+  "users.actions": "Действия",
+  "users.edit": "Изменить",
+  "users.enable": "Включить",
+  "users.disable": "Отключить"
 }

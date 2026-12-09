@@ -65,7 +65,7 @@ func (s *Store) SearchManagedAccounts(ctx context.Context, email, role, kind str
 
 func (s *Store) consoleAccounts(ctx context.Context, email, role string) ([]ManagedAccount, error) {
 	rows, err := s.read.QueryContext(ctx, `
-		SELECT id, username, COALESCE(email, ''), role, created_at
+		SELECT id, username, COALESCE(email, ''), role, created_at, COALESCE(status, 'active')
 		FROM users
 		WHERE (? = '' OR instr(lower(COALESCE(email, '')), ?) > 0 OR instr(lower(username), ?) > 0)
 		  AND (? = '' OR role = ? OR id IN (SELECT account_id FROM account_roles WHERE account_kind = 'console' AND role = ?))
@@ -78,7 +78,7 @@ func (s *Store) consoleAccounts(ctx context.Context, email, role string) ([]Mana
 	for rows.Next() {
 		var item ManagedAccount
 		var created string
-		if err := rows.Scan(&item.ID, &item.Username, &item.Email, &item.Role, &created); err != nil {
+		if err := rows.Scan(&item.ID, &item.Username, &item.Email, &item.Role, &created, &item.Status); err != nil {
 			return nil, err
 		}
 		at, err := time.Parse(time.RFC3339Nano, created)
@@ -87,7 +87,9 @@ func (s *Store) consoleAccounts(ctx context.Context, email, role string) ([]Mana
 		}
 		item.Kind = "console"
 		item.DisplayName = item.Username
-		item.Status = "active"
+		if item.Status == "" {
+			item.Status = "active"
+		}
 		item.CreatedAt = at
 		roles, err := s.rolesOf(ctx, "console", item.ID)
 		if err != nil {
@@ -149,7 +151,7 @@ func (s *Store) CreateManagedAccount(ctx context.Context, kind, username, email,
 			if err != nil {
 				return err
 			}
-			res, err := tx.ExecContext(ctx, `INSERT INTO users(username, password_hash, role, created_at, email) VALUES (?, ?, ?, ?, ?)`,
+			res, err := tx.ExecContext(ctx, `INSERT INTO users(username, password_hash, role, created_at, email, status) VALUES (?, ?, ?, ?, ?, 'active')`,
 				username, string(hash), primary, time.Now().UTC().Format(time.RFC3339Nano), stored)
 			if err != nil {
 				if isUnique(err) {
@@ -236,6 +238,81 @@ func (s *Store) UpdateManagedAccount(ctx context.Context, kind string, id int64,
 			return s.updateConsole(ctx, tx, id, email, bound, clean, password)
 		}
 		return s.updateClient(ctx, tx, id, email, bound, clean, password)
+	})
+	if err != nil {
+		return ManagedAccount{}, err
+	}
+	return s.managedByID(ctx, kind, id)
+}
+
+// SetManagedAccountStatus enables or disables one account. A new account is
+// active. Disabling the last active console administrator is rejected, and the
+// check shares the write transaction with the update.
+func (s *Store) SetManagedAccountStatus(ctx context.Context, kind string, id int64, status string) (ManagedAccount, error) {
+	if kind != "console" && kind != "client" {
+		return ManagedAccount{}, ErrNotFound
+	}
+	if status != "active" && status != "disabled" {
+		return ManagedAccount{}, ErrConflict
+	}
+	err := s.writeTx(ctx, func(tx *sql.Tx) error {
+		if kind == "client" {
+			res, err := tx.ExecContext(ctx, `UPDATE app_users SET status = ?, updated_at = ? WHERE id = ?`, status, time.Now().UTC().Format(time.RFC3339Nano), id)
+			if err != nil {
+				return err
+			}
+			n, err := res.RowsAffected()
+			if err != nil {
+				return err
+			}
+			if n == 0 {
+				return ErrNotFound
+			}
+			return nil
+		}
+		res, err := tx.ExecContext(ctx, `
+			UPDATE users SET status = ?
+			WHERE id = ?
+			  AND (
+			    ? = 'active'
+			    OR (
+			      role <> 'admin'
+			      AND NOT EXISTS (
+			        SELECT 1 FROM account_roles
+			        WHERE account_kind = 'console' AND account_id = users.id AND role = 'admin'
+			      )
+			    )
+			    OR EXISTS (
+			      SELECT 1 FROM users other
+			      WHERE other.id <> users.id
+			        AND COALESCE(other.status, 'active') = 'active'
+			        AND (
+			          other.role = 'admin'
+			          OR EXISTS (
+			            SELECT 1 FROM account_roles
+			            WHERE account_kind = 'console' AND account_id = other.id AND role = 'admin'
+			          )
+			        )
+			    )
+			  )`, status, id, status)
+		if err != nil {
+			return err
+		}
+		n, err := res.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if n == 1 {
+			return nil
+		}
+		var exists int
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(1) FROM users WHERE id = ?`, id).Scan(&exists); err != nil {
+			return err
+		}
+		if exists == 0 {
+			return ErrNotFound
+		}
+		return ErrConflict
 	})
 	if err != nil {
 		return ManagedAccount{}, err

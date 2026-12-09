@@ -27,7 +27,7 @@ import {
   publicUser,
   registerAppUser,
 } from "./accounts";
-import { createManaged, searchManaged, updateManaged } from "./account-admin";
+import { createManaged, searchManaged, setStatus, updateManaged } from "./account-admin";
 import { localizedAdminPage, matchLocale } from "./i18n";
 import { csvLine, encode, jsonBody, Ordered, Raw } from "./json";
 import { summarizeRQ1, summarizeRQ2, summarizeRQ3, summarizeRQ4, type Rate, type RQ1, type RQ2, type RQ4, type SUSResult } from "./metrics";
@@ -936,6 +936,17 @@ app.post("/api/v1/admin/accounts", async (c) => {
   if (saved.error === "email") return json(400, { error: "email must be a Gmail address" });
   if (saved.error === "rejected" || saved.error === "missing") return json(409, { error: "account update was rejected" });
   return json(201, { account: saved.account });
+});
+
+app.post("/api/v1/admin/accounts/:kind/:id/status", async (c) => {
+  const user = await requireAdmin(c);
+  if (user instanceof Response) return user;
+  const body = await readJSON(c.req.raw);
+  if (!body.ok) return json(400, { error: "invalid JSON" });
+  const saved = await setStatus(c.env.DB, c.req.param("kind"), Number(c.req.param("id")), String(body.value.status ?? "").trim());
+  if (saved.error === "missing") return json(404, { error: "account not found" });
+  if (saved.error === "rejected") return json(409, { error: "account update was rejected" });
+  return json(200, { account: saved.account });
 });
 
 app.put("/api/v1/admin/accounts/:kind/:id", async (c) => {

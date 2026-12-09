@@ -343,5 +343,9 @@
   "users.save": "アカウントを保存",
   "users.add": "アカウントを追加",
   "users.username": "ユーザー名",
-  "users.displayName": "表示名"
+  "users.displayName": "表示名",
+  "users.actions": "操作",
+  "users.edit": "編集",
+  "users.enable": "有効にする",
+  "users.disable": "無効にする"
 }
