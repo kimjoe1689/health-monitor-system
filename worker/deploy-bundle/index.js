@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
-    role TEXT NOT NULL CHECK (role IN ('admin', 'caregiver')),
+    role TEXT NOT NULL CHECK (role IN ('admin', 'caregiver', 'patient', 'doctor')),
     created_at TEXT NOT NULL
 );
 
@@ -98,7 +98,7 @@ CREATE TABLE IF NOT EXISTS app_users (
     email TEXT NOT NULL COLLATE NOCASE,
     auth_provider TEXT NOT NULL CHECK (auth_provider IN ('google_email', 'google_oauth')),
     display_name TEXT NOT NULL,
-    role TEXT NOT NULL CHECK (role IN ('patient', 'doctor', 'caregiver')),
+    role TEXT NOT NULL CHECK (role IN ('admin', 'caregiver', 'patient', 'doctor')),
     password_hash TEXT NOT NULL,
     status TEXT NOT NULL CHECK (status IN ('active', 'disabled')) DEFAULT 'active',
     created_at TEXT NOT NULL,
@@ -228,6 +228,62 @@ SELECT 'client', id, role FROM app_users;
 
 -- 0008_account_status.sql
 ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active';
+
+CREATE TABLE IF NOT EXISTS account_links (
+    console_user_id INTEGER PRIMARY KEY,
+    app_user_id INTEGER NOT NULL UNIQUE
+);
+`;
+
+// src/widen-role-sql.ts
+var WIDEN_ROLE_SQL = `
+PRAGMA foreign_keys = OFF;
+
+CREATE TABLE users_next (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL UNIQUE,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('admin', 'caregiver', 'patient', 'doctor')),
+    created_at TEXT NOT NULL,
+    email TEXT,
+    status TEXT NOT NULL DEFAULT 'active'
+);
+
+INSERT INTO users_next (id, username, password_hash, role, created_at, email, status)
+SELECT id, username, password_hash, role, created_at, email, COALESCE(status, 'active') FROM users;
+
+DROP TABLE users;
+
+ALTER TABLE users_next RENAME TO users;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users(email) WHERE email IS NOT NULL AND email <> '';
+
+CREATE TABLE app_users_next (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL COLLATE NOCASE,
+    auth_provider TEXT NOT NULL CHECK (auth_provider IN ('google_email', 'google_oauth')),
+    display_name TEXT NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('admin', 'caregiver', 'patient', 'doctor')),
+    password_hash TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('active', 'disabled')) DEFAULT 'active',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    last_login_at TEXT
+);
+
+INSERT INTO app_users_next (id, email, auth_provider, display_name, role, password_hash, status, created_at, updated_at, last_login_at)
+SELECT id, email, auth_provider, display_name, role, password_hash, status, created_at, updated_at, last_login_at FROM app_users;
+
+DROP TABLE app_users;
+
+ALTER TABLE app_users_next RENAME TO app_users;
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_app_users_email ON app_users(email);
+
+CREATE TABLE IF NOT EXISTS account_links (
+    console_user_id INTEGER PRIMARY KEY,
+    app_user_id INTEGER NOT NULL UNIQUE
+);
 `;
 
 // src/ensure-schema.ts
@@ -241,6 +297,12 @@ function benign(err) {
   return text2.includes("duplicate column") || text2.includes("already exists");
 }
 __name(benign, "benign");
+async function widenRoles(db) {
+  const row = await db.prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'users'").first();
+  if (row?.sql?.includes("'patient'")) return;
+  await db.exec(WIDEN_ROLE_SQL);
+}
+__name(widenRoles, "widenRoles");
 async function apply(db) {
   for (const statement of statements(ENSURE_SQL)) {
     try {
@@ -252,6 +314,7 @@ async function apply(db) {
       }
     }
   }
+  await widenRoles(db);
 }
 __name(apply, "apply");
 function ensureSchema(db) {
@@ -2449,6 +2512,7 @@ async function searchAppUsers(db, email, role, limit, offset) {
   const rows = await db.prepare(
     `SELECT ${COLS} FROM app_users
        WHERE (?1 = '' OR instr(lower(email), lower(?1)) > 0)
+         AND id NOT IN (SELECT app_user_id FROM account_links)
          AND (?2 = '' OR role = ?2 OR id IN (SELECT account_id FROM account_roles WHERE account_kind = 'client' AND role = ?2))
        ORDER BY id LIMIT ?3 OFFSET ?4`
   ).bind(email.trim().toLowerCase(), role, limit, offset).all();
@@ -2467,6 +2531,586 @@ function isUniqueError(err) {
   return String(err).toLowerCase().includes("unique");
 }
 __name(isUniqueError, "isUniqueError");
+
+// src/json.ts
+var Ordered = class {
+  constructor(entries) {
+    this.entries = entries;
+  }
+  entries;
+  static {
+    __name(this, "Ordered");
+  }
+};
+var Raw = class {
+  constructor(text2) {
+    this.text = text2;
+  }
+  text;
+  static {
+    __name(this, "Raw");
+  }
+};
+function jsonString(value) {
+  let out = '"';
+  for (const ch of value) {
+    const code = ch.codePointAt(0) ?? 0;
+    switch (ch) {
+      case '"':
+        out += '\\"';
+        break;
+      case "\\":
+        out += "\\\\";
+        break;
+      case "\b":
+        out += "\\b";
+        break;
+      case "\f":
+        out += "\\f";
+        break;
+      case "\n":
+        out += "\\n";
+        break;
+      case "\r":
+        out += "\\r";
+        break;
+      case "	":
+        out += "\\t";
+        break;
+      case "&":
+        out += "\\u0026";
+        break;
+      case "<":
+        out += "\\u003c";
+        break;
+      case ">":
+        out += "\\u003e";
+        break;
+      default:
+        if (code < 32 || code === 8232 || code === 8233) {
+          out += "\\u" + code.toString(16).padStart(4, "0");
+        } else {
+          out += ch;
+        }
+    }
+  }
+  out += '"';
+  return out;
+}
+__name(jsonString, "jsonString");
+function formatNumber(value, canonical) {
+  if (!Number.isFinite(value)) {
+    throw new Error("values cannot contain NaN or infinity");
+  }
+  if (Object.is(value, -0)) {
+    return "0";
+  }
+  const whole = value === Math.trunc(value) && Math.abs(value) < 1e15;
+  if (canonical) {
+    if (whole) {
+      return String(Math.trunc(value));
+    }
+    return value.toFixed(4);
+  }
+  return JSON.stringify(value);
+}
+__name(formatNumber, "formatNumber");
+function encode(value, canonical = false) {
+  if (value === null || value === void 0) {
+    return "null";
+  }
+  if (typeof value === "boolean") {
+    return value ? "true" : "false";
+  }
+  if (typeof value === "number") {
+    return formatNumber(value, canonical);
+  }
+  if (typeof value === "string") {
+    return jsonString(value);
+  }
+  if (value instanceof Raw) {
+    return value.text;
+  }
+  if (value instanceof Ordered) {
+    const parts = value.entries.filter(([, item]) => item !== void 0).map(([key, item]) => jsonString(key) + ":" + encode(item, canonical));
+    return "{" + parts.join(",") + "}";
+  }
+  if (Array.isArray(value)) {
+    return "[" + value.map((item) => encode(item, canonical)).join(",") + "]";
+  }
+  if (typeof value === "object") {
+    const entries = Object.entries(value).filter(([, item]) => item !== void 0);
+    entries.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+    return "{" + entries.map(([key, item]) => jsonString(key) + ":" + encode(item, canonical)).join(",") + "}";
+  }
+  throw new Error("unsupported value type");
+}
+__name(encode, "encode");
+function jsonBody(value) {
+  return encode(value) + "\n";
+}
+__name(jsonBody, "jsonBody");
+function csvField(value) {
+  if (/[",\n\r]/.test(value)) {
+    return `"${value.replaceAll('"', '""')}"`;
+  }
+  return value;
+}
+__name(csvField, "csvField");
+function csvLine(fields) {
+  return fields.map(csvField).join(",") + "\n";
+}
+__name(csvLine, "csvLine");
+
+// src/store.ts
+function num(value) {
+  return typeof value === "number" ? value : Number(value ?? 0);
+}
+__name(num, "num");
+async function ping(db) {
+  await db.prepare("SELECT 1 AS ok").first();
+}
+__name(ping, "ping");
+async function countUsers(db) {
+  const row = await db.prepare("SELECT COUNT(1) AS n FROM users").first();
+  return num(row?.n);
+}
+__name(countUsers, "countUsers");
+async function ensureAdmin(env) {
+  const existing = await countUsers(env.DB);
+  if (existing > 0) {
+    return;
+  }
+  const username = env.BOOTSTRAP_ADMIN_USER ?? "";
+  const password = env.BOOTSTRAP_ADMIN_PASSWORD ?? "";
+  if (username === "" || password.length < 8) {
+    return;
+  }
+  try {
+    await createUser(env.DB, username, password, "admin");
+    console.log(JSON.stringify({ level: "info", msg: "bootstrapped admin", username }));
+  } catch (err) {
+    const again = await countUsers(env.DB);
+    if (again === 0) {
+      throw err;
+    }
+  }
+}
+__name(ensureAdmin, "ensureAdmin");
+async function createUser(db, username, password, role) {
+  if (role !== "admin" && role !== "caregiver") {
+    throw new Error("invalid role");
+  }
+  const passwordHash = await hashPassword(password);
+  await db.prepare("INSERT INTO users(username, password_hash, role, created_at) VALUES (?, ?, ?, ?)").bind(username, passwordHash, role, nowNano()).run();
+  const created = await db.prepare("SELECT id FROM users WHERE username = ?").bind(username).first();
+  if (created) {
+    await db.prepare("INSERT OR IGNORE INTO account_roles(account_kind, account_id, role) VALUES ('console', ?, ?)").bind(created.id, role).run();
+  }
+}
+__name(createUser, "createUser");
+async function login(db, username, password, ttlMs) {
+  const row = await db.prepare("SELECT id, username, role, password_hash, COALESCE(status, 'active') AS status FROM users WHERE username = ?").bind(username).first();
+  if (!row || row.status !== "active" || !await verifyPassword(password, row.password_hash)) {
+    return null;
+  }
+  const token2 = randomToken();
+  const tokenHash = await sha256Hex(token2);
+  const expires = nowNano(new Date(Date.now() + ttlMs));
+  await db.prepare("INSERT INTO sessions(token_hash, user_id, expires_at) VALUES (?, ?, ?)").bind(tokenHash, row.id, expires).run();
+  return { token: token2, user: { id: row.id, username: row.username, role: row.role } };
+}
+__name(login, "login");
+async function userByToken(db, token2) {
+  const row = await db.prepare(
+    `SELECT u.id AS id, u.username AS username, u.role AS role, s.expires_at AS expires_at, COALESCE(u.status, 'active') AS status
+       FROM sessions s JOIN users u ON u.id = s.user_id
+       WHERE s.token_hash = ?`
+  ).bind(await sha256Hex(token2)).first();
+  if (!row || row.status !== "active") {
+    return null;
+  }
+  const exp = parseGoTime(row.expires_at);
+  if (!exp || Date.now() > exp.getTime()) {
+    return null;
+  }
+  const roles = await db.prepare("SELECT role FROM account_roles WHERE account_kind = 'console' AND account_id = ?").bind(row.id).all();
+  const names = roles.results.map((item) => item.role);
+  const role = ["admin", "caregiver", "doctor", "patient"].find((item) => names.includes(item)) ?? row.role;
+  return { id: row.id, username: row.username, role };
+}
+__name(userByToken, "userByToken");
+async function upsertDevice(db, id, name) {
+  await db.prepare(
+    `INSERT INTO devices(device_id, name, created_at) VALUES (?, ?, ?)
+       ON CONFLICT(device_id) DO UPDATE SET name = excluded.name`
+  ).bind(id, name, nowNano()).run();
+}
+__name(upsertDevice, "upsertDevice");
+async function registerDevice(db, deviceID, name) {
+  const token2 = randomToken();
+  const at = nowNano();
+  await db.batch([
+    db.prepare(
+      `INSERT INTO devices(device_id, name, created_at) VALUES (?, ?, ?)
+         ON CONFLICT(device_id) DO UPDATE SET name = excluded.name`
+    ).bind(deviceID, name, at),
+    db.prepare("INSERT INTO device_tokens(token_hash, device_id, created_at) VALUES (?, ?, ?)").bind(await sha256Hex(token2), deviceID, at)
+  ]);
+  return { token: token2, device_id: deviceID };
+}
+__name(registerDevice, "registerDevice");
+async function issueDeviceToken(db, deviceID) {
+  const token2 = randomToken();
+  const inserted = await db.prepare(
+    `INSERT INTO device_tokens(token_hash, device_id, created_at)
+       SELECT ?1, device_id, ?2 FROM devices WHERE device_id = ?3`
+  ).bind(await sha256Hex(token2), nowNano(), deviceID).run();
+  return num(inserted.meta?.changes) === 1 ? token2 : null;
+}
+__name(issueDeviceToken, "issueDeviceToken");
+async function deviceByToken(db, token2) {
+  const row = await db.prepare("SELECT device_id, revoked_at FROM device_tokens WHERE token_hash = ?").bind(await sha256Hex(token2)).first();
+  if (!row || row.revoked_at) {
+    return null;
+  }
+  return row.device_id;
+}
+__name(deviceByToken, "deviceByToken");
+async function issuePairingCode(db, deviceID) {
+  const created = nowNano();
+  const expires = nowNano(new Date(Date.now() + 10 * 60 * 1e3));
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = randomPairingCode();
+    const inserted = await db.prepare(
+      `INSERT INTO pairing_codes(code, device_id, expires_at, created_at)
+         SELECT ?1, device_id, ?2, ?3 FROM devices WHERE device_id = ?4
+         ON CONFLICT(code) DO NOTHING`
+    ).bind(code, expires, created, deviceID).run();
+    if (num(inserted.meta?.changes) === 1) {
+      return { code, expires_at: expires };
+    }
+    const device = await db.prepare("SELECT 1 AS ok FROM devices WHERE device_id = ?").bind(deviceID).first();
+    if (!device) {
+      return null;
+    }
+  }
+  throw new Error("pairing code collision");
+}
+__name(issuePairingCode, "issuePairingCode");
+async function redeemPairingCode(db, code) {
+  const row = await db.prepare("SELECT device_id, expires_at, used_at FROM pairing_codes WHERE code = ?").bind(code).first();
+  if (!row || row.used_at) {
+    return null;
+  }
+  const exp = parseGoTime(row.expires_at);
+  if (!exp || Date.now() > exp.getTime()) {
+    return null;
+  }
+  const token2 = randomToken();
+  const usedAt = nowNano();
+  const [, inserted] = await db.batch([
+    db.prepare("UPDATE pairing_codes SET used_at = ?1 WHERE code = ?2 AND used_at IS NULL").bind(usedAt, code),
+    db.prepare(
+      `INSERT INTO device_tokens(token_hash, device_id, created_at)
+         SELECT ?1, device_id, ?2 FROM pairing_codes WHERE code = ?3 AND changes() = 1`
+    ).bind(await sha256Hex(token2), usedAt, code)
+  ]);
+  if (num(inserted.meta?.changes) !== 1) {
+    return null;
+  }
+  return { token: token2, device_id: row.device_id };
+}
+__name(redeemPairingCode, "redeemPairingCode");
+async function ingest(db, event, hash, canonical) {
+  const received = nowNano();
+  const results = await db.batch([
+    db.prepare(
+      `INSERT INTO events(device_id, event_id, payload_hash, canonical_json, server_received_at,
+          measurement_type, unit, sensor_address, sensor_kind, sensor_model, monotonic_us,
+          wall_time_utc, clock_state, operating_state, values_json)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(device_id, event_id) DO NOTHING`
+    ).bind(
+      event.device_id,
+      event.event_id,
+      hash,
+      canonical,
+      received,
+      event.measurement_type,
+      event.unit,
+      event.sensor_address,
+      event.sensor_kind,
+      event.sensor_model,
+      event.monotonic_us,
+      event.wall_time_utc,
+      event.clock_state,
+      event.operating_state,
+      encode(event.values)
+    ),
+    db.prepare(
+      `INSERT INTO ingest_log(device_id, event_id, result, presented_hash, stored_hash, at)
+         SELECT ?1, ?2, 'stored', ?3, ?3, ?4 WHERE changes() = 1`
+    ).bind(event.device_id, event.event_id, hash, received),
+    db.prepare(
+      `INSERT INTO ingest_log(device_id, event_id, result, presented_hash, stored_hash, at)
+         SELECT device_id, event_id, CASE WHEN payload_hash = ?3 THEN 'duplicate' ELSE 'conflict' END, ?3, payload_hash, ?4
+         FROM events WHERE device_id = ?1 AND event_id = ?2 AND changes() = 0`
+    ).bind(event.device_id, event.event_id, hash, received),
+    db.prepare("SELECT payload_hash, server_received_at FROM events WHERE device_id = ? AND event_id = ?").bind(event.device_id, event.event_id)
+  ]);
+  const kept = results[3].results[0];
+  if (!kept) {
+    throw new Error("ingest: event missing after insert");
+  }
+  if (num(results[0].meta?.changes) === 1) {
+    return { result: "stored", payload_hash: hash, server_received_at: kept.server_received_at };
+  }
+  return {
+    result: kept.payload_hash === hash ? "duplicate" : "conflict",
+    payload_hash: kept.payload_hash,
+    server_received_at: kept.server_received_at
+  };
+}
+__name(ingest, "ingest");
+async function getEvent(db, deviceID, eventID) {
+  return db.prepare("SELECT canonical_json, payload_hash, server_received_at FROM events WHERE device_id = ? AND event_id = ?").bind(deviceID, eventID).first();
+}
+__name(getEvent, "getEvent");
+async function listEvents(db, limit) {
+  const capped = limit <= 0 || limit > 500 ? 100 : limit;
+  const rows = await db.prepare(
+    `SELECT canonical_json, payload_hash, server_received_at
+       FROM events ORDER BY server_received_at DESC, event_id DESC LIMIT ?`
+  ).bind(capped).all();
+  return rows.results;
+}
+__name(listEvents, "listEvents");
+async function listAllEvents(db) {
+  const rows = await db.prepare(
+    `SELECT canonical_json, payload_hash, server_received_at
+       FROM events ORDER BY server_received_at ASC, event_id ASC`
+  ).all();
+  return rows.results;
+}
+__name(listAllEvents, "listAllEvents");
+async function deviceStatuses(db, staleMs) {
+  const devices = await db.prepare("SELECT device_id, name FROM devices ORDER BY device_id").all();
+  const out = [];
+  for (const device of devices.results) {
+    const status = {
+      device_id: device.device_id,
+      name: device.name,
+      last_received_at: null,
+      stale: true,
+      operating_state: "",
+      sensor_address: "",
+      sensor_kind: "",
+      sensor_model: "",
+      open_conflicts: 0,
+      duplicate_acks: 0,
+      event_count: 0
+    };
+    const latest = await db.prepare(
+      `SELECT server_received_at, operating_state, sensor_address, sensor_kind, sensor_model
+         FROM events WHERE device_id = ? ORDER BY server_received_at DESC LIMIT 1`
+    ).bind(device.device_id).first();
+    if (latest) {
+      status.last_received_at = latest.server_received_at;
+      const at = parseGoTime(latest.server_received_at);
+      status.stale = !at || Date.now() - at.getTime() > staleMs;
+      status.operating_state = latest.operating_state;
+      status.sensor_address = latest.sensor_address;
+      status.sensor_kind = latest.sensor_kind;
+      status.sensor_model = latest.sensor_model;
+    }
+    status.event_count = num(
+      (await db.prepare("SELECT COUNT(1) AS n FROM events WHERE device_id = ?").bind(device.device_id).first())?.n
+    );
+    status.open_conflicts = num(
+      (await db.prepare("SELECT COUNT(1) AS n FROM ingest_log WHERE device_id = ? AND result = 'conflict'").bind(device.device_id).first())?.n
+    );
+    status.duplicate_acks = num(
+      (await db.prepare("SELECT COUNT(1) AS n FROM ingest_log WHERE device_id = ? AND result = 'duplicate'").bind(device.device_id).first())?.n
+    );
+    out.push(status);
+  }
+  return out;
+}
+__name(deviceStatuses, "deviceStatuses");
+function deviceStatusJSON(status) {
+  return new Ordered([
+    ["device_id", status.device_id],
+    ["name", status.name],
+    ["last_received_at", status.last_received_at],
+    ["stale", status.stale],
+    ["operating_state", status.operating_state],
+    ["sensor_address", status.sensor_address],
+    ["sensor_kind", status.sensor_kind],
+    ["sensor_model", status.sensor_model],
+    ["open_conflicts", status.open_conflicts],
+    ["duplicate_acks", status.duplicate_acks],
+    ["event_count", status.event_count]
+  ]);
+}
+__name(deviceStatusJSON, "deviceStatusJSON");
+async function conflicts(db, limit) {
+  const capped = limit <= 0 ? 100 : limit;
+  const rows = await db.prepare(
+    `SELECT device_id, event_id, stored_hash, presented_hash, at
+       FROM ingest_log WHERE result = 'conflict' ORDER BY id DESC LIMIT ?`
+  ).bind(capped).all();
+  return rows.results;
+}
+__name(conflicts, "conflicts");
+function conflictJSON(row) {
+  return new Ordered([
+    ["device_id", row.device_id],
+    ["event_id", row.event_id],
+    ["stored_hash", row.stored_hash],
+    ["presented_hash", row.presented_hash],
+    ["at", row.at]
+  ]);
+}
+__name(conflictJSON, "conflictJSON");
+function seriesValue(kind, values) {
+  const asFloat2 = /* @__PURE__ */ __name((value) => typeof value === "number" && Number.isFinite(value) ? value : 0, "asFloat");
+  switch (kind) {
+    case "blood_pressure":
+      return { value: asFloat2(values.systolic), label: "systolic" };
+    case "heart_rate":
+      return { value: asFloat2(values.bpm), label: "bpm" };
+    case "spo2":
+      return { value: asFloat2(values.spo2), label: "spo2" };
+    case "temperature":
+      return { value: asFloat2(values.celsius), label: "celsius" };
+    case "steps":
+      return { value: asFloat2(values.steps), label: "steps" };
+    case "stress":
+      return { value: asFloat2(values.stress), label: "stress" };
+    case "hrv":
+      return { value: asFloat2(values.hrv_ms), label: "hrv_ms" };
+    default:
+      return { value: 0, label: "" };
+  }
+}
+__name(seriesValue, "seriesValue");
+async function series(db, deviceID, measurementType, limit) {
+  const capped = limit <= 0 || limit > 500 ? 100 : limit;
+  const query = deviceID ? `SELECT server_received_at, values_json, measurement_type FROM events WHERE measurement_type = ? AND device_id = ? ORDER BY server_received_at DESC LIMIT ?` : `SELECT server_received_at, values_json, measurement_type FROM events WHERE measurement_type = ? ORDER BY server_received_at DESC LIMIT ?`;
+  const stmt = deviceID ? db.prepare(query).bind(measurementType, deviceID, capped) : db.prepare(query).bind(measurementType, capped);
+  const rows = await stmt.all();
+  return rows.results.map((row) => {
+    let payload = {};
+    try {
+      const parsed = JSON.parse(row.values_json);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        payload = parsed;
+      }
+    } catch {
+      payload = {};
+    }
+    const point = seriesValue(row.measurement_type, payload);
+    return { at: row.server_received_at, value: point.value, label: point.label };
+  });
+}
+__name(series, "series");
+function seriesJSON(point) {
+  return new Ordered([
+    ["at", point.at],
+    ["value", point.value],
+    ["label", point.label]
+  ]);
+}
+__name(seriesJSON, "seriesJSON");
+async function counts(db) {
+  const stored = num((await db.prepare("SELECT COUNT(1) AS n FROM events").first())?.n);
+  const duplicates = num(
+    (await db.prepare("SELECT COUNT(1) AS n FROM ingest_log WHERE result = 'duplicate'").first())?.n
+  );
+  const conflictCount = num(
+    (await db.prepare("SELECT COUNT(1) AS n FROM ingest_log WHERE result = 'conflict'").first())?.n
+  );
+  return { stored, duplicates, conflicts: conflictCount };
+}
+__name(counts, "counts");
+async function addGroundTruth(db, row) {
+  await addGroundTruthRows(db, [row]);
+}
+__name(addGroundTruth, "addGroundTruth");
+async function addGroundTruthRows(db, rows) {
+  if (rows.length === 0) {
+    return;
+  }
+  const at = nowNano();
+  await db.batch(
+    rows.map(
+      (row) => db.prepare(
+        `INSERT INTO ground_truth(device_id, match_key, reference_type, reference_value, observed_at, observer, notes, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+      ).bind(row.device_id, row.match_key, row.reference_type, row.reference_value, row.observed_at, row.observer, row.notes, at)
+    )
+  );
+}
+__name(addGroundTruthRows, "addGroundTruthRows");
+async function ready(db) {
+  const row = await db.prepare(
+    `SELECT COUNT(1) AS n FROM sqlite_master
+       WHERE type = 'table' AND name IN ('events', 'ingest_log', 'device_tokens', 'pairing_codes', 'app_users', 'doctor_profiles', 'patient_doctor_links', 'prescriptions', 'system_settings', 'patient_caregiver_links', 'prescription_intakes', 'device_owners', 'account_roles')`
+  ).first();
+  return num(row?.n) === 13;
+}
+__name(ready, "ready");
+async function listGroundTruth(db) {
+  const rows = await db.prepare(
+    `SELECT id, device_id, match_key, reference_type, reference_value, observed_at, observer, notes
+       FROM ground_truth ORDER BY id`
+  ).all();
+  return rows.results;
+}
+__name(listGroundTruth, "listGroundTruth");
+function groundTruthJSON(row) {
+  return new Ordered([
+    ["id", row.id],
+    ["device_id", row.device_id],
+    ["match_key", row.match_key],
+    ["reference_type", row.reference_type],
+    ["reference_value", row.reference_value],
+    ["observed_at", row.observed_at],
+    ["observer", row.observer],
+    ["notes", row.notes]
+  ]);
+}
+__name(groundTruthJSON, "groundTruthJSON");
+async function evidence(db) {
+  const rows = await db.prepare("SELECT device_id, measurement_type, monotonic_us, values_json FROM events ORDER BY rowid").all();
+  const events = rows.results.map((row) => {
+    let values = {};
+    try {
+      const parsed = JSON.parse(row.values_json);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        values = parsed;
+      }
+    } catch {
+      values = {};
+    }
+    return {
+      device_id: row.device_id,
+      measurement_type: row.measurement_type,
+      monotonic_us: num(row.monotonic_us),
+      values
+    };
+  });
+  const ledgerRows = await listGroundTruth(db);
+  const ledger = ledgerRows.map((row) => ({
+    device_id: row.device_id,
+    match_key: row.match_key,
+    reference_type: row.reference_type,
+    reference_value: row.reference_value
+  }));
+  return { events, ledger };
+}
+__name(evidence, "evidence");
 
 // src/clinical.ts
 var MAX_LICENSE = 2 * 1024 * 1024;
@@ -2527,10 +3171,22 @@ __name(mapProfile, "mapProfile");
 async function requireRole(db, token2, role) {
   if (!token2) return "401";
   const user = await appUserByToken(db, token2);
-  if (!user) return "401";
-  const roles = user.roles?.length ? user.roles : [user.role];
-  if (!roles.includes(role)) return "403";
-  return { id: user.id, role: user.role };
+  if (user) {
+    const roles = user.roles?.length ? user.roles : [user.role];
+    if (!roles.includes(role)) return "403";
+    return { id: user.id, role: user.role };
+  }
+  const staff = await userByToken(db, token2);
+  if (!staff) return "401";
+  const names = await db.prepare("SELECT role FROM account_roles WHERE account_kind = 'console' AND account_id = ?").bind(staff.id).all();
+  if (!names.results.some((item) => item.role === role)) return "401";
+  const link = await db.prepare("SELECT app_user_id FROM account_links WHERE console_user_id = ?").bind(staff.id).first();
+  if (!link) return "401";
+  const row = await db.prepare("SELECT id, email, auth_provider, display_name, role, status, created_at, updated_at, last_login_at FROM app_users WHERE id = ?").bind(link.app_user_id).first();
+  const linked = await withRoles(db, row ? { ...row, device_count: 0 } : null);
+  const linkedRoles = linked?.roles?.length ? linked.roles : linked ? [linked.role] : [];
+  if (!linked || linked.status !== "active" || !linkedRoles.includes(role)) return "401";
+  return { id: linked.id, role: linked.role };
 }
 __name(requireRole, "requireRole");
 async function saveProfile(db, userID, specialty, hospital, bio, years) {
@@ -2645,10 +3301,9 @@ function like(value) {
 __name(like, "like");
 
 // src/account-admin.ts
-var CONSOLE = /* @__PURE__ */ new Set(["admin", "caregiver"]);
-var CLIENT = /* @__PURE__ */ new Set(["patient", "doctor", "caregiver"]);
+var ALLOWED = /* @__PURE__ */ new Set(["admin", "caregiver", "patient", "doctor"]);
 function cleanRoles(kind, roles) {
-  const allowed = kind === "console" ? CONSOLE : kind === "client" ? CLIENT : null;
+  const allowed = kind === "console" || kind === "client" ? ALLOWED : null;
   if (!allowed) return null;
   const out = [];
   for (const role of roles) {
@@ -2661,10 +3316,18 @@ function cleanRoles(kind, roles) {
 }
 __name(cleanRoles, "cleanRoles");
 function primary(kind, roles) {
-  const prefer = kind === "console" ? ["admin", "caregiver"] : ["patient", "doctor", "caregiver"];
+  const prefer = kind === "console" ? ["admin", "caregiver", "doctor", "patient"] : ["patient", "doctor", "caregiver", "admin"];
   return prefer.find((role) => roles.includes(role)) ?? roles[0];
 }
 __name(primary, "primary");
+function mustLink(roles) {
+  return roles.some((role) => role === "patient" || role === "doctor");
+}
+__name(mustLink, "mustLink");
+function wantsLink(roles, email) {
+  return mustLink(roles) || email !== "" && roles.includes("caregiver");
+}
+__name(wantsLink, "wantsLink");
 async function searchManaged(db, email, role, kind, limit, offset) {
   const needle = email.trim().toLowerCase();
   const out = [];
@@ -2726,6 +3389,7 @@ async function createManaged(db, kind, username, email, displayName2, roles, pas
   }
   if (kind === "console") {
     if (!/^[A-Za-z0-9._-]{1,80}$/.test(username)) return { error: "rejected" };
+    if (mustLink(clean) && !bound) return { error: "email" };
     const createdAt2 = nowNano();
     const roleSQL2 = clean.map(() => "SELECT ? AS role").join(" UNION ALL ");
     try {
@@ -2738,6 +3402,8 @@ async function createManaged(db, kind, username, email, displayName2, roles, pas
       ]);
       const id = Number(inserted[0]?.meta?.last_row_id ?? 0);
       if (!id || Number(inserted[1]?.meta?.changes ?? 0) !== clean.length) return { error: "missing" };
+      const linkError = await ensureConsoleLink(db, id, bound, displayName2 || username, password, clean);
+      if (linkError) return { error: linkError };
       return {
         account: {
           kind: "console",
@@ -2816,9 +3482,13 @@ async function updateManaged(db, kind, id, email, roles, password) {
       const self = await db.prepare("SELECT COUNT(1) AS n FROM account_roles WHERE account_kind = 'console' AND role = 'admin' AND account_id = ?").bind(id).first();
       if ((Number(self?.n ?? 0) > 0 || row.role === "admin") && Number(others?.n ?? 0) === 0) return { error: "rejected" };
     }
+    const current = await db.prepare("SELECT username, COALESCE(email, '') AS email FROM users WHERE id = ?").bind(id).first();
+    if (!current) return { error: "missing" };
+    const effective = email !== void 0 ? bound : current.email;
+    if (mustLink(clean) && !effective) return { error: "email" };
     if (bound) {
       const takenConsole = await db.prepare("SELECT id FROM users WHERE email = ? AND id <> ?").bind(bound, id).first();
-      const takenClient = await db.prepare("SELECT id FROM app_users WHERE email = ?").bind(bound).first();
+      const takenClient = await db.prepare("SELECT id FROM app_users WHERE email = ? AND id NOT IN (SELECT app_user_id FROM account_links WHERE console_user_id = ?)").bind(bound, id).first();
       if (takenConsole || takenClient) return { error: "rejected" };
     }
     const next2 = primary(kind, clean);
@@ -2831,6 +3501,8 @@ async function updateManaged(db, kind, id, email, roles, password) {
       await db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").bind(await hashPassword(password), id).run();
     }
     await replaceRoles(db, kind, id, clean);
+    const linkError = await ensureConsoleLink(db, id, effective, current.username, password, clean);
+    if (linkError) return { error: linkError };
     const accounts2 = await searchManaged(db, "", "", "console", 100, 0);
     return { account: accounts2.find((item) => item.id === id) };
   }
@@ -2856,6 +3528,52 @@ async function updateManaged(db, kind, id, email, roles, password) {
   return { account: accounts.find((item) => item.id === id) };
 }
 __name(updateManaged, "updateManaged");
+async function ensureConsoleLink(db, consoleID, email, displayName2, password, roles) {
+  const link = await db.prepare("SELECT app_user_id AS id FROM account_links WHERE console_user_id = ?").bind(consoleID).first();
+  if (!wantsLink(roles, email) && !link) return void 0;
+  if (mustLink(roles) && !email) return "email";
+  const next = primary("client", roles);
+  if (!link) {
+    const existing = password ? await hashPassword(password) : (await db.prepare("SELECT password_hash AS hash FROM users WHERE id = ?").bind(consoleID).first())?.hash;
+    if (!existing) return "rejected";
+    const name = (displayName2.trim() || email.split("@")[0]).slice(0, 80);
+    const now2 = nowNano();
+    const roleSQL = roles.map(() => "SELECT ? AS role").join(" UNION ALL ");
+    try {
+      const inserted = await db.batch([
+        db.prepare(`INSERT INTO app_users(email, auth_provider, display_name, role, password_hash, status, created_at, updated_at)
+            VALUES (?, 'google_email', ?, ?, ?, 'active', ?, ?)`).bind(email, name, next, existing, now2, now2),
+        db.prepare(
+          `INSERT INTO account_roles(account_kind, account_id, role)
+             SELECT 'client', app_users.id, picked.role FROM app_users JOIN (${roleSQL}) picked WHERE app_users.email = ?`
+        ).bind(...roles, email),
+        db.prepare("INSERT INTO account_links(console_user_id, app_user_id) SELECT ?, id FROM app_users WHERE email = ?").bind(consoleID, email)
+      ]);
+      if (Number(inserted[1]?.meta?.changes ?? 0) !== roles.length || Number(inserted[2]?.meta?.changes ?? 0) !== 1) return "rejected";
+    } catch (err) {
+      if (String(err).toLowerCase().includes("unique")) return "rejected";
+      throw err;
+    }
+    return void 0;
+  }
+  const now = nowNano();
+  if (email) {
+    try {
+      await db.prepare("UPDATE app_users SET email = ?, role = ?, updated_at = ? WHERE id = ?").bind(email, next, now, link.id).run();
+    } catch (err) {
+      if (String(err).toLowerCase().includes("unique")) return "rejected";
+      throw err;
+    }
+  } else {
+    await db.prepare("UPDATE app_users SET role = ?, updated_at = ? WHERE id = ?").bind(next, now, link.id).run();
+  }
+  if (password) {
+    await db.prepare("UPDATE app_users SET password_hash = ? WHERE id = ?").bind(await hashPassword(password), link.id).run();
+  }
+  await replaceRoles(db, "client", link.id, roles);
+  return void 0;
+}
+__name(ensureConsoleLink, "ensureConsoleLink");
 async function replaceRoles(db, kind, id, roles) {
   await db.prepare("DELETE FROM account_roles WHERE account_kind = ? AND account_id = ?").bind(kind, id).run();
   for (const role of roles) {
@@ -2899,6 +3617,7 @@ async function setStatus(db, kind, id, status) {
          )`
   ).bind(status, id).run();
   if (Number(updated.meta?.changes ?? 0) === 1) {
+    await db.prepare("UPDATE app_users SET status = ?, updated_at = ? WHERE id IN (SELECT app_user_id FROM account_links WHERE console_user_id = ?)").bind(status, nowNano(), id).run();
     const accounts = await searchManaged(db, "", "", "console", 100, 0);
     return { account: accounts.find((item) => item.id === id) };
   }
@@ -3809,7 +4528,7 @@ var ADMIN_HTML = `<!DOCTYPE html>
     };
     var PREFER = ["heart_rate", "blood_pressure", "spo2", "temperature", "steps", "stress", "hrv"];
     var locale = "en";
-    var state = { token: "", role: "", username: "", view: "overview", devices: [], events: [], conflicts: [], series: [], seriesType: "heart_rate", seriesTouched: false, range: "7d", page: 1, pageSize: 8, loading: false, updatedAt: null, rq: null, recon: null, pair: null, error: null };
+    var state = { token: "", role: "", roles: [], username: "", view: "overview", devices: [], events: [], conflicts: [], series: [], seriesType: "heart_rate", seriesTouched: false, range: "7d", page: 1, pageSize: 8, loading: false, updatedAt: null, rq: null, recon: null, pair: null, error: null };
     function $(id) { return document.getElementById(id); }
     function fmtInt(value) {
       var n = Number(value);
@@ -4078,8 +4797,9 @@ var ADMIN_HTML = `<!DOCTYPE html>
     }
     function paintUser() {
       $("user-name").textContent = state.username || t("user.signedIn");
-      $("user-role").textContent = state.role === "admin" ? t("role.admin") : state.role === "caregiver" ? t("role.caregiver") : t("role.user");
-      var admin = state.role === "admin";
+      var roles = state.roles && state.roles.length ? state.roles : [state.role];
+      $("user-role").textContent = roles.filter(Boolean).map(roleLabel).join(" \xB7 ") || t("role.user");
+      var admin = roles.indexOf("admin") >= 0 || state.role === "admin";
       $("admin-forms").hidden = !admin;
       $("pair-panel").hidden = !admin;
       var googlePanel = $("google-panel");
@@ -4235,7 +4955,7 @@ var ADMIN_HTML = `<!DOCTYPE html>
     function paintRoles(kind, selected) {
       var box = $("account-roles");
       box.replaceChildren();
-      var choices = kind === "console" ? ["admin", "caregiver"] : ["patient", "doctor", "caregiver"];
+      var choices = ["admin", "doctor", "patient", "caregiver"];
       choices.forEach(function (role) {
         var label = document.createElement("label");
         var input = document.createElement("input");
@@ -4688,6 +5408,7 @@ var ADMIN_HTML = `<!DOCTYPE html>
     function logout() {
       sessionStorage.removeItem("bylw_token");
       sessionStorage.removeItem("bylw_role");
+      sessionStorage.removeItem("bylw_roles");
       sessionStorage.removeItem("bylw_user");
       state.token = "";
       $("app").hidden = true;
@@ -4702,10 +5423,12 @@ var ADMIN_HTML = `<!DOCTYPE html>
         return;
       }
       state.token = data.token;
-      state.role = data.role || "";
+      state.roles = Array.isArray(data.roles) ? data.roles.filter(Boolean) : [];
+      state.role = state.roles.indexOf("admin") >= 0 ? "admin" : (data.role || "");
       state.username = data.username || "";
       sessionStorage.setItem("bylw_token", state.token);
       sessionStorage.setItem("bylw_role", state.role);
+      sessionStorage.setItem("bylw_roles", state.roles.join(","));
       sessionStorage.setItem("bylw_user", state.username);
       $("login-screen").hidden = true;
       $("app").hidden = false;
@@ -4866,7 +5589,8 @@ var ADMIN_HTML = `<!DOCTYPE html>
     $("users-add").addEventListener("click", openNewAccount);
     $("account-kind").addEventListener("change", function () {
       $("account-username-field").hidden = $("account-kind").value !== "console";
-      paintRoles($("account-kind").value, []);
+      var selected = Array.prototype.map.call($("account-roles").querySelectorAll("input:checked"), function (input) { return input.value; });
+      paintRoles($("account-kind").value, selected);
     });
     $("account-save").addEventListener("click", function () { saveAccount(false); });
     $("account-unbind").addEventListener("click", function () { saveAccount(true); });
@@ -4977,6 +5701,7 @@ var ADMIN_HTML = `<!DOCTYPE html>
     if (token()) {
       state.token = token();
       state.role = sessionStorage.getItem("bylw_role") || "";
+      state.roles = (sessionStorage.getItem("bylw_roles") || "").split(",").filter(Boolean);
       state.username = sessionStorage.getItem("bylw_user") || "";
       $("login-screen").hidden = true;
       $("app").hidden = false;
@@ -5038,136 +5763,6 @@ function localizedAdminPage(locale) {
   return ADMIN_HTML.replace(HTML_OPEN, `<html lang="${locale}" dir="${dir}">`);
 }
 __name(localizedAdminPage, "localizedAdminPage");
-
-// src/json.ts
-var Ordered = class {
-  constructor(entries) {
-    this.entries = entries;
-  }
-  entries;
-  static {
-    __name(this, "Ordered");
-  }
-};
-var Raw = class {
-  constructor(text2) {
-    this.text = text2;
-  }
-  text;
-  static {
-    __name(this, "Raw");
-  }
-};
-function jsonString(value) {
-  let out = '"';
-  for (const ch of value) {
-    const code = ch.codePointAt(0) ?? 0;
-    switch (ch) {
-      case '"':
-        out += '\\"';
-        break;
-      case "\\":
-        out += "\\\\";
-        break;
-      case "\b":
-        out += "\\b";
-        break;
-      case "\f":
-        out += "\\f";
-        break;
-      case "\n":
-        out += "\\n";
-        break;
-      case "\r":
-        out += "\\r";
-        break;
-      case "	":
-        out += "\\t";
-        break;
-      case "&":
-        out += "\\u0026";
-        break;
-      case "<":
-        out += "\\u003c";
-        break;
-      case ">":
-        out += "\\u003e";
-        break;
-      default:
-        if (code < 32 || code === 8232 || code === 8233) {
-          out += "\\u" + code.toString(16).padStart(4, "0");
-        } else {
-          out += ch;
-        }
-    }
-  }
-  out += '"';
-  return out;
-}
-__name(jsonString, "jsonString");
-function formatNumber(value, canonical) {
-  if (!Number.isFinite(value)) {
-    throw new Error("values cannot contain NaN or infinity");
-  }
-  if (Object.is(value, -0)) {
-    return "0";
-  }
-  const whole = value === Math.trunc(value) && Math.abs(value) < 1e15;
-  if (canonical) {
-    if (whole) {
-      return String(Math.trunc(value));
-    }
-    return value.toFixed(4);
-  }
-  return JSON.stringify(value);
-}
-__name(formatNumber, "formatNumber");
-function encode(value, canonical = false) {
-  if (value === null || value === void 0) {
-    return "null";
-  }
-  if (typeof value === "boolean") {
-    return value ? "true" : "false";
-  }
-  if (typeof value === "number") {
-    return formatNumber(value, canonical);
-  }
-  if (typeof value === "string") {
-    return jsonString(value);
-  }
-  if (value instanceof Raw) {
-    return value.text;
-  }
-  if (value instanceof Ordered) {
-    const parts = value.entries.filter(([, item]) => item !== void 0).map(([key, item]) => jsonString(key) + ":" + encode(item, canonical));
-    return "{" + parts.join(",") + "}";
-  }
-  if (Array.isArray(value)) {
-    return "[" + value.map((item) => encode(item, canonical)).join(",") + "]";
-  }
-  if (typeof value === "object") {
-    const entries = Object.entries(value).filter(([, item]) => item !== void 0);
-    entries.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
-    return "{" + entries.map(([key, item]) => jsonString(key) + ":" + encode(item, canonical)).join(",") + "}";
-  }
-  throw new Error("unsupported value type");
-}
-__name(encode, "encode");
-function jsonBody(value) {
-  return encode(value) + "\n";
-}
-__name(jsonBody, "jsonBody");
-function csvField(value) {
-  if (/[",\n\r]/.test(value)) {
-    return `"${value.replaceAll('"', '""')}"`;
-  }
-  return value;
-}
-__name(csvField, "csvField");
-function csvLine(fields) {
-  return fields.map(csvField).join(",") + "\n";
-}
-__name(csvLine, "csvLine");
 
 // src/metrics.ts
 function ratio(num2, den, emptyReason) {
@@ -5556,456 +6151,6 @@ async function payloadHash(event) {
 }
 __name(payloadHash, "payloadHash");
 
-// src/store.ts
-function num(value) {
-  return typeof value === "number" ? value : Number(value ?? 0);
-}
-__name(num, "num");
-async function ping(db) {
-  await db.prepare("SELECT 1 AS ok").first();
-}
-__name(ping, "ping");
-async function countUsers(db) {
-  const row = await db.prepare("SELECT COUNT(1) AS n FROM users").first();
-  return num(row?.n);
-}
-__name(countUsers, "countUsers");
-async function ensureAdmin(env) {
-  const existing = await countUsers(env.DB);
-  if (existing > 0) {
-    return;
-  }
-  const username = env.BOOTSTRAP_ADMIN_USER ?? "";
-  const password = env.BOOTSTRAP_ADMIN_PASSWORD ?? "";
-  if (username === "" || password.length < 8) {
-    return;
-  }
-  try {
-    await createUser(env.DB, username, password, "admin");
-    console.log(JSON.stringify({ level: "info", msg: "bootstrapped admin", username }));
-  } catch (err) {
-    const again = await countUsers(env.DB);
-    if (again === 0) {
-      throw err;
-    }
-  }
-}
-__name(ensureAdmin, "ensureAdmin");
-async function createUser(db, username, password, role) {
-  if (role !== "admin" && role !== "caregiver") {
-    throw new Error("invalid role");
-  }
-  const passwordHash = await hashPassword(password);
-  await db.prepare("INSERT INTO users(username, password_hash, role, created_at) VALUES (?, ?, ?, ?)").bind(username, passwordHash, role, nowNano()).run();
-  const created = await db.prepare("SELECT id FROM users WHERE username = ?").bind(username).first();
-  if (created) {
-    await db.prepare("INSERT OR IGNORE INTO account_roles(account_kind, account_id, role) VALUES ('console', ?, ?)").bind(created.id, role).run();
-  }
-}
-__name(createUser, "createUser");
-async function login(db, username, password, ttlMs) {
-  const row = await db.prepare("SELECT id, username, role, password_hash, COALESCE(status, 'active') AS status FROM users WHERE username = ?").bind(username).first();
-  if (!row || row.status !== "active" || !await verifyPassword(password, row.password_hash)) {
-    return null;
-  }
-  const token2 = randomToken();
-  const tokenHash = await sha256Hex(token2);
-  const expires = nowNano(new Date(Date.now() + ttlMs));
-  await db.prepare("INSERT INTO sessions(token_hash, user_id, expires_at) VALUES (?, ?, ?)").bind(tokenHash, row.id, expires).run();
-  return { token: token2, user: { id: row.id, username: row.username, role: row.role } };
-}
-__name(login, "login");
-async function userByToken(db, token2) {
-  const row = await db.prepare(
-    `SELECT u.id AS id, u.username AS username, u.role AS role, s.expires_at AS expires_at, COALESCE(u.status, 'active') AS status
-       FROM sessions s JOIN users u ON u.id = s.user_id
-       WHERE s.token_hash = ?`
-  ).bind(await sha256Hex(token2)).first();
-  if (!row || row.status !== "active") {
-    return null;
-  }
-  const exp = parseGoTime(row.expires_at);
-  if (!exp || Date.now() > exp.getTime()) {
-    return null;
-  }
-  const roles = await db.prepare("SELECT role FROM account_roles WHERE account_kind = 'console' AND account_id = ?").bind(row.id).all();
-  const names = roles.results.map((item) => item.role);
-  const role = names.includes("admin") ? "admin" : names.includes("caregiver") ? "caregiver" : row.role;
-  return { id: row.id, username: row.username, role };
-}
-__name(userByToken, "userByToken");
-async function upsertDevice(db, id, name) {
-  await db.prepare(
-    `INSERT INTO devices(device_id, name, created_at) VALUES (?, ?, ?)
-       ON CONFLICT(device_id) DO UPDATE SET name = excluded.name`
-  ).bind(id, name, nowNano()).run();
-}
-__name(upsertDevice, "upsertDevice");
-async function registerDevice(db, deviceID, name) {
-  const token2 = randomToken();
-  const at = nowNano();
-  await db.batch([
-    db.prepare(
-      `INSERT INTO devices(device_id, name, created_at) VALUES (?, ?, ?)
-         ON CONFLICT(device_id) DO UPDATE SET name = excluded.name`
-    ).bind(deviceID, name, at),
-    db.prepare("INSERT INTO device_tokens(token_hash, device_id, created_at) VALUES (?, ?, ?)").bind(await sha256Hex(token2), deviceID, at)
-  ]);
-  return { token: token2, device_id: deviceID };
-}
-__name(registerDevice, "registerDevice");
-async function issueDeviceToken(db, deviceID) {
-  const token2 = randomToken();
-  const inserted = await db.prepare(
-    `INSERT INTO device_tokens(token_hash, device_id, created_at)
-       SELECT ?1, device_id, ?2 FROM devices WHERE device_id = ?3`
-  ).bind(await sha256Hex(token2), nowNano(), deviceID).run();
-  return num(inserted.meta?.changes) === 1 ? token2 : null;
-}
-__name(issueDeviceToken, "issueDeviceToken");
-async function deviceByToken(db, token2) {
-  const row = await db.prepare("SELECT device_id, revoked_at FROM device_tokens WHERE token_hash = ?").bind(await sha256Hex(token2)).first();
-  if (!row || row.revoked_at) {
-    return null;
-  }
-  return row.device_id;
-}
-__name(deviceByToken, "deviceByToken");
-async function issuePairingCode(db, deviceID) {
-  const created = nowNano();
-  const expires = nowNano(new Date(Date.now() + 10 * 60 * 1e3));
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const code = randomPairingCode();
-    const inserted = await db.prepare(
-      `INSERT INTO pairing_codes(code, device_id, expires_at, created_at)
-         SELECT ?1, device_id, ?2, ?3 FROM devices WHERE device_id = ?4
-         ON CONFLICT(code) DO NOTHING`
-    ).bind(code, expires, created, deviceID).run();
-    if (num(inserted.meta?.changes) === 1) {
-      return { code, expires_at: expires };
-    }
-    const device = await db.prepare("SELECT 1 AS ok FROM devices WHERE device_id = ?").bind(deviceID).first();
-    if (!device) {
-      return null;
-    }
-  }
-  throw new Error("pairing code collision");
-}
-__name(issuePairingCode, "issuePairingCode");
-async function redeemPairingCode(db, code) {
-  const row = await db.prepare("SELECT device_id, expires_at, used_at FROM pairing_codes WHERE code = ?").bind(code).first();
-  if (!row || row.used_at) {
-    return null;
-  }
-  const exp = parseGoTime(row.expires_at);
-  if (!exp || Date.now() > exp.getTime()) {
-    return null;
-  }
-  const token2 = randomToken();
-  const usedAt = nowNano();
-  const [, inserted] = await db.batch([
-    db.prepare("UPDATE pairing_codes SET used_at = ?1 WHERE code = ?2 AND used_at IS NULL").bind(usedAt, code),
-    db.prepare(
-      `INSERT INTO device_tokens(token_hash, device_id, created_at)
-         SELECT ?1, device_id, ?2 FROM pairing_codes WHERE code = ?3 AND changes() = 1`
-    ).bind(await sha256Hex(token2), usedAt, code)
-  ]);
-  if (num(inserted.meta?.changes) !== 1) {
-    return null;
-  }
-  return { token: token2, device_id: row.device_id };
-}
-__name(redeemPairingCode, "redeemPairingCode");
-async function ingest(db, event, hash, canonical) {
-  const received = nowNano();
-  const results = await db.batch([
-    db.prepare(
-      `INSERT INTO events(device_id, event_id, payload_hash, canonical_json, server_received_at,
-          measurement_type, unit, sensor_address, sensor_kind, sensor_model, monotonic_us,
-          wall_time_utc, clock_state, operating_state, values_json)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(device_id, event_id) DO NOTHING`
-    ).bind(
-      event.device_id,
-      event.event_id,
-      hash,
-      canonical,
-      received,
-      event.measurement_type,
-      event.unit,
-      event.sensor_address,
-      event.sensor_kind,
-      event.sensor_model,
-      event.monotonic_us,
-      event.wall_time_utc,
-      event.clock_state,
-      event.operating_state,
-      encode(event.values)
-    ),
-    db.prepare(
-      `INSERT INTO ingest_log(device_id, event_id, result, presented_hash, stored_hash, at)
-         SELECT ?1, ?2, 'stored', ?3, ?3, ?4 WHERE changes() = 1`
-    ).bind(event.device_id, event.event_id, hash, received),
-    db.prepare(
-      `INSERT INTO ingest_log(device_id, event_id, result, presented_hash, stored_hash, at)
-         SELECT device_id, event_id, CASE WHEN payload_hash = ?3 THEN 'duplicate' ELSE 'conflict' END, ?3, payload_hash, ?4
-         FROM events WHERE device_id = ?1 AND event_id = ?2 AND changes() = 0`
-    ).bind(event.device_id, event.event_id, hash, received),
-    db.prepare("SELECT payload_hash, server_received_at FROM events WHERE device_id = ? AND event_id = ?").bind(event.device_id, event.event_id)
-  ]);
-  const kept = results[3].results[0];
-  if (!kept) {
-    throw new Error("ingest: event missing after insert");
-  }
-  if (num(results[0].meta?.changes) === 1) {
-    return { result: "stored", payload_hash: hash, server_received_at: kept.server_received_at };
-  }
-  return {
-    result: kept.payload_hash === hash ? "duplicate" : "conflict",
-    payload_hash: kept.payload_hash,
-    server_received_at: kept.server_received_at
-  };
-}
-__name(ingest, "ingest");
-async function getEvent(db, deviceID, eventID) {
-  return db.prepare("SELECT canonical_json, payload_hash, server_received_at FROM events WHERE device_id = ? AND event_id = ?").bind(deviceID, eventID).first();
-}
-__name(getEvent, "getEvent");
-async function listEvents(db, limit) {
-  const capped = limit <= 0 || limit > 500 ? 100 : limit;
-  const rows = await db.prepare(
-    `SELECT canonical_json, payload_hash, server_received_at
-       FROM events ORDER BY server_received_at DESC, event_id DESC LIMIT ?`
-  ).bind(capped).all();
-  return rows.results;
-}
-__name(listEvents, "listEvents");
-async function listAllEvents(db) {
-  const rows = await db.prepare(
-    `SELECT canonical_json, payload_hash, server_received_at
-       FROM events ORDER BY server_received_at ASC, event_id ASC`
-  ).all();
-  return rows.results;
-}
-__name(listAllEvents, "listAllEvents");
-async function deviceStatuses(db, staleMs) {
-  const devices = await db.prepare("SELECT device_id, name FROM devices ORDER BY device_id").all();
-  const out = [];
-  for (const device of devices.results) {
-    const status = {
-      device_id: device.device_id,
-      name: device.name,
-      last_received_at: null,
-      stale: true,
-      operating_state: "",
-      sensor_address: "",
-      sensor_kind: "",
-      sensor_model: "",
-      open_conflicts: 0,
-      duplicate_acks: 0,
-      event_count: 0
-    };
-    const latest = await db.prepare(
-      `SELECT server_received_at, operating_state, sensor_address, sensor_kind, sensor_model
-         FROM events WHERE device_id = ? ORDER BY server_received_at DESC LIMIT 1`
-    ).bind(device.device_id).first();
-    if (latest) {
-      status.last_received_at = latest.server_received_at;
-      const at = parseGoTime(latest.server_received_at);
-      status.stale = !at || Date.now() - at.getTime() > staleMs;
-      status.operating_state = latest.operating_state;
-      status.sensor_address = latest.sensor_address;
-      status.sensor_kind = latest.sensor_kind;
-      status.sensor_model = latest.sensor_model;
-    }
-    status.event_count = num(
-      (await db.prepare("SELECT COUNT(1) AS n FROM events WHERE device_id = ?").bind(device.device_id).first())?.n
-    );
-    status.open_conflicts = num(
-      (await db.prepare("SELECT COUNT(1) AS n FROM ingest_log WHERE device_id = ? AND result = 'conflict'").bind(device.device_id).first())?.n
-    );
-    status.duplicate_acks = num(
-      (await db.prepare("SELECT COUNT(1) AS n FROM ingest_log WHERE device_id = ? AND result = 'duplicate'").bind(device.device_id).first())?.n
-    );
-    out.push(status);
-  }
-  return out;
-}
-__name(deviceStatuses, "deviceStatuses");
-function deviceStatusJSON(status) {
-  return new Ordered([
-    ["device_id", status.device_id],
-    ["name", status.name],
-    ["last_received_at", status.last_received_at],
-    ["stale", status.stale],
-    ["operating_state", status.operating_state],
-    ["sensor_address", status.sensor_address],
-    ["sensor_kind", status.sensor_kind],
-    ["sensor_model", status.sensor_model],
-    ["open_conflicts", status.open_conflicts],
-    ["duplicate_acks", status.duplicate_acks],
-    ["event_count", status.event_count]
-  ]);
-}
-__name(deviceStatusJSON, "deviceStatusJSON");
-async function conflicts(db, limit) {
-  const capped = limit <= 0 ? 100 : limit;
-  const rows = await db.prepare(
-    `SELECT device_id, event_id, stored_hash, presented_hash, at
-       FROM ingest_log WHERE result = 'conflict' ORDER BY id DESC LIMIT ?`
-  ).bind(capped).all();
-  return rows.results;
-}
-__name(conflicts, "conflicts");
-function conflictJSON(row) {
-  return new Ordered([
-    ["device_id", row.device_id],
-    ["event_id", row.event_id],
-    ["stored_hash", row.stored_hash],
-    ["presented_hash", row.presented_hash],
-    ["at", row.at]
-  ]);
-}
-__name(conflictJSON, "conflictJSON");
-function seriesValue(kind, values) {
-  const asFloat2 = /* @__PURE__ */ __name((value) => typeof value === "number" && Number.isFinite(value) ? value : 0, "asFloat");
-  switch (kind) {
-    case "blood_pressure":
-      return { value: asFloat2(values.systolic), label: "systolic" };
-    case "heart_rate":
-      return { value: asFloat2(values.bpm), label: "bpm" };
-    case "spo2":
-      return { value: asFloat2(values.spo2), label: "spo2" };
-    case "temperature":
-      return { value: asFloat2(values.celsius), label: "celsius" };
-    case "steps":
-      return { value: asFloat2(values.steps), label: "steps" };
-    case "stress":
-      return { value: asFloat2(values.stress), label: "stress" };
-    case "hrv":
-      return { value: asFloat2(values.hrv_ms), label: "hrv_ms" };
-    default:
-      return { value: 0, label: "" };
-  }
-}
-__name(seriesValue, "seriesValue");
-async function series(db, deviceID, measurementType, limit) {
-  const capped = limit <= 0 || limit > 500 ? 100 : limit;
-  const query = deviceID ? `SELECT server_received_at, values_json, measurement_type FROM events WHERE measurement_type = ? AND device_id = ? ORDER BY server_received_at DESC LIMIT ?` : `SELECT server_received_at, values_json, measurement_type FROM events WHERE measurement_type = ? ORDER BY server_received_at DESC LIMIT ?`;
-  const stmt = deviceID ? db.prepare(query).bind(measurementType, deviceID, capped) : db.prepare(query).bind(measurementType, capped);
-  const rows = await stmt.all();
-  return rows.results.map((row) => {
-    let payload = {};
-    try {
-      const parsed = JSON.parse(row.values_json);
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        payload = parsed;
-      }
-    } catch {
-      payload = {};
-    }
-    const point = seriesValue(row.measurement_type, payload);
-    return { at: row.server_received_at, value: point.value, label: point.label };
-  });
-}
-__name(series, "series");
-function seriesJSON(point) {
-  return new Ordered([
-    ["at", point.at],
-    ["value", point.value],
-    ["label", point.label]
-  ]);
-}
-__name(seriesJSON, "seriesJSON");
-async function counts(db) {
-  const stored = num((await db.prepare("SELECT COUNT(1) AS n FROM events").first())?.n);
-  const duplicates = num(
-    (await db.prepare("SELECT COUNT(1) AS n FROM ingest_log WHERE result = 'duplicate'").first())?.n
-  );
-  const conflictCount = num(
-    (await db.prepare("SELECT COUNT(1) AS n FROM ingest_log WHERE result = 'conflict'").first())?.n
-  );
-  return { stored, duplicates, conflicts: conflictCount };
-}
-__name(counts, "counts");
-async function addGroundTruth(db, row) {
-  await addGroundTruthRows(db, [row]);
-}
-__name(addGroundTruth, "addGroundTruth");
-async function addGroundTruthRows(db, rows) {
-  if (rows.length === 0) {
-    return;
-  }
-  const at = nowNano();
-  await db.batch(
-    rows.map(
-      (row) => db.prepare(
-        `INSERT INTO ground_truth(device_id, match_key, reference_type, reference_value, observed_at, observer, notes, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-      ).bind(row.device_id, row.match_key, row.reference_type, row.reference_value, row.observed_at, row.observer, row.notes, at)
-    )
-  );
-}
-__name(addGroundTruthRows, "addGroundTruthRows");
-async function ready(db) {
-  const row = await db.prepare(
-    `SELECT COUNT(1) AS n FROM sqlite_master
-       WHERE type = 'table' AND name IN ('events', 'ingest_log', 'device_tokens', 'pairing_codes', 'app_users', 'doctor_profiles', 'patient_doctor_links', 'prescriptions', 'system_settings', 'patient_caregiver_links', 'prescription_intakes', 'device_owners', 'account_roles')`
-  ).first();
-  return num(row?.n) === 13;
-}
-__name(ready, "ready");
-async function listGroundTruth(db) {
-  const rows = await db.prepare(
-    `SELECT id, device_id, match_key, reference_type, reference_value, observed_at, observer, notes
-       FROM ground_truth ORDER BY id`
-  ).all();
-  return rows.results;
-}
-__name(listGroundTruth, "listGroundTruth");
-function groundTruthJSON(row) {
-  return new Ordered([
-    ["id", row.id],
-    ["device_id", row.device_id],
-    ["match_key", row.match_key],
-    ["reference_type", row.reference_type],
-    ["reference_value", row.reference_value],
-    ["observed_at", row.observed_at],
-    ["observer", row.observer],
-    ["notes", row.notes]
-  ]);
-}
-__name(groundTruthJSON, "groundTruthJSON");
-async function evidence(db) {
-  const rows = await db.prepare("SELECT device_id, measurement_type, monotonic_us, values_json FROM events ORDER BY rowid").all();
-  const events = rows.results.map((row) => {
-    let values = {};
-    try {
-      const parsed = JSON.parse(row.values_json);
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        values = parsed;
-      }
-    } catch {
-      values = {};
-    }
-    return {
-      device_id: row.device_id,
-      measurement_type: row.measurement_type,
-      monotonic_us: num(row.monotonic_us),
-      values
-    };
-  });
-  const ledgerRows = await listGroundTruth(db);
-  const ledger = ledgerRows.map((row) => ({
-    device_id: row.device_id,
-    match_key: row.match_key,
-    reference_type: row.reference_type,
-    reference_value: row.reference_value
-  }));
-  return { events, ledger };
-}
-__name(evidence, "evidence");
-
 // src/monitor.ts
 var KEYS = [
   "google_login_enabled",
@@ -6340,8 +6485,15 @@ app.post("/api/v1/admin/login", async (c) => {
     console.log(JSON.stringify({ level: "error", msg: "bootstrap failed", err: String(err) }));
   }
   const session = await login(c.env.DB, username, password, SESSION_TTL_MS);
-  if (!session) return json(401, { error: "invalid credentials" });
-  return json(200, { token: session.token, role: session.user.role, username: session.user.username, audience: "console" });
+  if (session) {
+    return json(200, { token: session.token, role: session.user.role, username: session.user.username, audience: "console" });
+  }
+  const normalized = normalizeGoogleEmail(username);
+  if (!normalized.email) return json(401, { error: "invalid credentials" });
+  const appSession = await loginAppUser(c.env.DB, normalized.email, password, SESSION_TTL_MS);
+  const roles = appSession?.user.roles?.length ? appSession.user.roles : appSession ? [appSession.user.role] : [];
+  if (!appSession || !roles.includes("admin")) return json(401, { error: "invalid credentials" });
+  return json(200, { token: appSession.token, role: "admin", roles, username: normalized.email, audience: "console" });
 });
 app.post("/api/v1/auth/login", async (c) => {
   const body = await readJSON(c.req.raw);
@@ -7205,7 +7357,10 @@ async function userIfAny(c) {
     return null;
   }
   const user = await userByToken(c.env.DB, token2);
-  return user ? { role: user.role } : null;
+  if (user) return { role: user.role };
+  const account = await appUserByToken(c.env.DB, token2);
+  const roles = account?.roles?.length ? account.roles : account ? [account.role] : [];
+  return account && roles.includes("admin") ? { role: "admin" } : null;
 }
 __name(userIfAny, "userIfAny");
 async function requireUser(c) {

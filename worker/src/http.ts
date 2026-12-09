@@ -201,8 +201,15 @@ app.post("/api/v1/admin/login", async (c) => {
     console.log(JSON.stringify({ level: "error", msg: "bootstrap failed", err: String(err) }));
   }
   const session = await login(c.env.DB, username, password, SESSION_TTL_MS);
-  if (!session) return json(401, { error: "invalid credentials" });
-  return json(200, { token: session.token, role: session.user.role, username: session.user.username, audience: "console" });
+  if (session) {
+    return json(200, { token: session.token, role: session.user.role, username: session.user.username, audience: "console" });
+  }
+  const normalized = normalizeGoogleEmail(username);
+  if (!normalized.email) return json(401, { error: "invalid credentials" });
+  const appSession = await loginAppUser(c.env.DB, normalized.email, password, SESSION_TTL_MS);
+  const roles = appSession?.user.roles?.length ? appSession.user.roles : appSession ? [appSession.user.role] : [];
+  if (!appSession || !roles.includes("admin")) return json(401, { error: "invalid credentials" });
+  return json(200, { token: appSession.token, role: "admin", roles, username: normalized.email, audience: "console" });
 });
 
 app.post("/api/v1/auth/login", async (c) => {
@@ -1130,7 +1137,10 @@ async function userIfAny(c: { env: Env; req: { raw: Request } }): Promise<{ role
     return null;
   }
   const user = await userByToken(c.env.DB, token);
-  return user ? { role: user.role } : null;
+  if (user) return { role: user.role };
+  const account = await appUserByToken(c.env.DB, token);
+  const roles = account?.roles?.length ? account.roles : account ? [account.role] : [];
+  return account && roles.includes("admin") ? { role: "admin" } : null;
 }
 
 async function requireUser(c: { env: Env; req: { raw: Request } }): Promise<{ role: string } | Response> {

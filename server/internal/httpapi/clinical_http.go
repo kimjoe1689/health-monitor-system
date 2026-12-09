@@ -23,19 +23,44 @@ func (h *handler) requireAppRole(w http.ResponseWriter, r *http.Request, role st
 		return store.AppUser{}, false
 	}
 	user, err := h.store.AppUserByToken(r.Context(), token)
-	if errors.Is(err, store.ErrNotFound) {
-		writeError(w, http.StatusUnauthorized, "login required")
-		return store.AppUser{}, false
+	if err == nil {
+		if !user.HasRole(role) {
+			writeError(w, http.StatusForbidden, "role required")
+			return store.AppUser{}, false
+		}
+		return user, true
 	}
-	if err != nil {
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		h.storeError(w, r, err, "session lookup failed")
 		return store.AppUser{}, false
 	}
-	if !user.HasRole(role) {
-		writeError(w, http.StatusForbidden, "role required")
+	staff, staffErr := h.store.UserByToken(r.Context(), token)
+	if errors.Is(staffErr, store.ErrNotFound) || staffErr == nil && !staffHasRole(staff, role) {
+		writeError(w, http.StatusUnauthorized, "login required")
 		return store.AppUser{}, false
 	}
-	return user, true
+	if staffErr != nil {
+		h.storeError(w, r, staffErr, "session lookup failed")
+		return store.AppUser{}, false
+	}
+	linked, err := h.store.LinkedAppUser(r.Context(), staff.ID)
+	if err != nil || linked.Status != "active" || !linked.HasRole(role) {
+		writeError(w, http.StatusUnauthorized, "login required")
+		return store.AppUser{}, false
+	}
+	return linked, true
+}
+
+func staffHasRole(user store.User, role string) bool {
+	if len(user.Roles) == 0 {
+		return user.Role == role
+	}
+	for _, item := range user.Roles {
+		if item == role {
+			return true
+		}
+	}
+	return false
 }
 
 func (h *handler) saveDoctorProfile(w http.ResponseWriter, r *http.Request) {

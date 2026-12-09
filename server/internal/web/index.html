@@ -505,7 +505,7 @@
     };
     var PREFER = ["heart_rate", "blood_pressure", "spo2", "temperature", "steps", "stress", "hrv"];
     var locale = "en";
-    var state = { token: "", role: "", username: "", view: "overview", devices: [], events: [], conflicts: [], series: [], seriesType: "heart_rate", seriesTouched: false, range: "7d", page: 1, pageSize: 8, loading: false, updatedAt: null, rq: null, recon: null, pair: null, error: null };
+    var state = { token: "", role: "", roles: [], username: "", view: "overview", devices: [], events: [], conflicts: [], series: [], seriesType: "heart_rate", seriesTouched: false, range: "7d", page: 1, pageSize: 8, loading: false, updatedAt: null, rq: null, recon: null, pair: null, error: null };
     function $(id) { return document.getElementById(id); }
     function fmtInt(value) {
       var n = Number(value);
@@ -774,8 +774,9 @@
     }
     function paintUser() {
       $("user-name").textContent = state.username || t("user.signedIn");
-      $("user-role").textContent = state.role === "admin" ? t("role.admin") : state.role === "caregiver" ? t("role.caregiver") : t("role.user");
-      var admin = state.role === "admin";
+      var roles = state.roles && state.roles.length ? state.roles : [state.role];
+      $("user-role").textContent = roles.filter(Boolean).map(roleLabel).join(" · ") || t("role.user");
+      var admin = roles.indexOf("admin") >= 0 || state.role === "admin";
       $("admin-forms").hidden = !admin;
       $("pair-panel").hidden = !admin;
       var googlePanel = $("google-panel");
@@ -931,7 +932,7 @@
     function paintRoles(kind, selected) {
       var box = $("account-roles");
       box.replaceChildren();
-      var choices = kind === "console" ? ["admin", "caregiver"] : ["patient", "doctor", "caregiver"];
+      var choices = ["admin", "doctor", "patient", "caregiver"];
       choices.forEach(function (role) {
         var label = document.createElement("label");
         var input = document.createElement("input");
@@ -1384,6 +1385,7 @@
     function logout() {
       sessionStorage.removeItem("bylw_token");
       sessionStorage.removeItem("bylw_role");
+      sessionStorage.removeItem("bylw_roles");
       sessionStorage.removeItem("bylw_user");
       state.token = "";
       $("app").hidden = true;
@@ -1398,10 +1400,12 @@
         return;
       }
       state.token = data.token;
-      state.role = data.role || "";
+      state.roles = Array.isArray(data.roles) ? data.roles.filter(Boolean) : [];
+      state.role = state.roles.indexOf("admin") >= 0 ? "admin" : (data.role || "");
       state.username = data.username || "";
       sessionStorage.setItem("bylw_token", state.token);
       sessionStorage.setItem("bylw_role", state.role);
+      sessionStorage.setItem("bylw_roles", state.roles.join(","));
       sessionStorage.setItem("bylw_user", state.username);
       $("login-screen").hidden = true;
       $("app").hidden = false;
@@ -1562,7 +1566,8 @@
     $("users-add").addEventListener("click", openNewAccount);
     $("account-kind").addEventListener("change", function () {
       $("account-username-field").hidden = $("account-kind").value !== "console";
-      paintRoles($("account-kind").value, []);
+      var selected = Array.prototype.map.call($("account-roles").querySelectorAll("input:checked"), function (input) { return input.value; });
+      paintRoles($("account-kind").value, selected);
     });
     $("account-save").addEventListener("click", function () { saveAccount(false); });
     $("account-unbind").addEventListener("click", function () { saveAccount(true); });
@@ -1673,6 +1678,7 @@
     if (token()) {
       state.token = token();
       state.role = sessionStorage.getItem("bylw_role") || "";
+      state.roles = (sessionStorage.getItem("bylw_roles") || "").split(",").filter(Boolean);
       state.username = sessionStorage.getItem("bylw_user") || "";
       $("login-screen").hidden = true;
       $("app").hidden = false;

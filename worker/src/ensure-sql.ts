@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT NOT NULL UNIQUE,
     password_hash TEXT NOT NULL,
-    role TEXT NOT NULL CHECK (role IN ('admin', 'caregiver')),
+    role TEXT NOT NULL CHECK (role IN ('admin', 'caregiver', 'patient', 'doctor')),
     created_at TEXT NOT NULL
 );
 
@@ -96,7 +96,7 @@ CREATE TABLE IF NOT EXISTS app_users (
     email TEXT NOT NULL COLLATE NOCASE,
     auth_provider TEXT NOT NULL CHECK (auth_provider IN ('google_email', 'google_oauth')),
     display_name TEXT NOT NULL,
-    role TEXT NOT NULL CHECK (role IN ('patient', 'doctor', 'caregiver')),
+    role TEXT NOT NULL CHECK (role IN ('admin', 'caregiver', 'patient', 'doctor')),
     password_hash TEXT NOT NULL,
     status TEXT NOT NULL CHECK (status IN ('active', 'disabled')) DEFAULT 'active',
     created_at TEXT NOT NULL,
@@ -226,4 +226,9 @@ SELECT 'client', id, role FROM app_users;
 
 -- 0008_account_status.sql
 ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active';
+
+CREATE TABLE IF NOT EXISTS account_links (
+    console_user_id INTEGER PRIMARY KEY,
+    app_user_id INTEGER NOT NULL UNIQUE
+);
 `

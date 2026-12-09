@@ -151,7 +151,7 @@ export async function userByToken(db: D1Database, token: string): Promise<UserRo
   }
   const roles = await db.prepare("SELECT role FROM account_roles WHERE account_kind = 'console' AND account_id = ?").bind(row.id).all<{ role: string }>();
   const names = roles.results.map((item) => item.role);
-  const role = names.includes("admin") ? "admin" : names.includes("caregiver") ? "caregiver" : row.role;
+  const role = ["admin", "caregiver", "doctor", "patient"].find((item) => names.includes(item)) ?? row.role;
   return { id: row.id, username: row.username, role };
 }
 

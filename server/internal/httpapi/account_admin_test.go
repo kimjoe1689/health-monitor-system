@@ -80,7 +80,7 @@ func TestAdminCanManageConsoleAndClientAccounts(t *testing.T) {
 		t.Fatalf("last admin %d %s", last.Code, last.Body.String())
 	}
 	pageHTML := do(t, srv, http.MethodGet, "/", nil, "")
-	if !strings.Contains(pageHTML.Body.String(), "login.showPassword") || !strings.Contains(pageHTML.Body.String(), "users.generate") || !strings.Contains(pageHTML.Body.String(), "users.add") || !strings.Contains(pageHTML.Body.String(), "users.actions") || !strings.Contains(pageHTML.Body.String(), "users.edit") || !strings.Contains(pageHTML.Body.String(), "users.disable") {
+	if !strings.Contains(pageHTML.Body.String(), "login.showPassword") || !strings.Contains(pageHTML.Body.String(), "users.generate") || !strings.Contains(pageHTML.Body.String(), "users.add") || !strings.Contains(pageHTML.Body.String(), "users.actions") || !strings.Contains(pageHTML.Body.String(), "users.edit") || !strings.Contains(pageHTML.Body.String(), "users.disable") || !strings.Contains(pageHTML.Body.String(), `["admin", "doctor", "patient", "caregiver"]`) {
 		t.Fatal("admin page missing password controls")
 	}
 	createdConsole := do(t, srv, http.MethodPost, "/api/v1/admin/accounts", map[string]any{
@@ -137,5 +137,64 @@ func TestAdminCanManageConsoleAndClientAccounts(t *testing.T) {
 	}
 	if do(t, srv, http.MethodGet, "/api/v1/patient/prescriptions", nil, newToken).Code != http.StatusUnauthorized {
 		t.Fatal("disabled client session still works")
+	}
+	roles := []string{"admin", "doctor", "patient", "caregiver"}
+	mixed := do(t, srv, http.MethodPost, "/api/v1/admin/accounts", map[string]any{
+		"kind": "console", "username": "mix-admin", "email": "mix.admin@gmail.com", "display_name": "Mix",
+		"roles": roles, "password": "Mix-pass-99",
+	}, admin)
+	if mixed.Code != http.StatusCreated {
+		t.Fatalf("mixed console %d %s", mixed.Code, mixed.Body.String())
+	}
+	for _, role := range roles {
+		if !strings.Contains(mixed.Body.String(), role) {
+			t.Fatalf("mixed console missing %s: %s", role, mixed.Body.String())
+		}
+	}
+	listed := do(t, srv, http.MethodGet, "/api/v1/admin/users?email=mix.admin@gmail.com", nil, admin)
+	var found struct {
+		Users []struct {
+			Kind string `json:"kind"`
+		} `json:"users"`
+	}
+	decodeBody(t, listed, &found)
+	if len(found.Users) != 1 || found.Users[0].Kind != "console" {
+		t.Fatalf("mixed account listed twice: %+v", found.Users)
+	}
+	mixToken := login(t, srv, "mix-admin", "Mix-pass-99")
+	if do(t, srv, http.MethodGet, "/api/v1/patient/prescriptions", nil, mixToken).Code != http.StatusOK {
+		t.Fatal("console account with patient role cannot open prescriptions")
+	}
+	if do(t, srv, http.MethodGet, "/api/v1/doctor/profile", nil, mixToken).Code != http.StatusOK {
+		t.Fatal("console account with doctor role cannot open the profile")
+	}
+	if do(t, srv, http.MethodPost, "/api/v1/auth/login", map[string]string{"email": "mix.admin@gmail.com", "password": "Mix-pass-99"}, "").Code != http.StatusOK {
+		t.Fatal("linked Gmail cannot sign in to the app")
+	}
+	clientAll := do(t, srv, http.MethodPost, "/api/v1/admin/accounts", map[string]any{
+		"kind": "client", "email": "all.roles@gmail.com", "display_name": "All",
+		"roles": roles, "password": "All-pass-99",
+	}, admin)
+	if clientAll.Code != http.StatusCreated {
+		t.Fatalf("mixed client %d %s", clientAll.Code, clientAll.Body.String())
+	}
+	consoleAsEmail := do(t, srv, http.MethodPost, "/api/v1/admin/login", map[string]string{"username": "all.roles@gmail.com", "password": "All-pass-99"}, "")
+	if consoleAsEmail.Code != http.StatusOK || !strings.Contains(consoleAsEmail.Body.String(), `"audience":"console"`) {
+		t.Fatalf("client admin console login %d %s", consoleAsEmail.Code, consoleAsEmail.Body.String())
+	}
+	var consoleSession map[string]any
+	decodeBody(t, consoleAsEmail, &consoleSession)
+	if do(t, srv, http.MethodGet, "/api/v1/admin/users", nil, consoleSession["token"].(string)).Code != http.StatusOK {
+		t.Fatal("client admin token cannot open user management")
+	}
+	appToken := accountToken(t, srv, "all.roles@gmail.com", "All-pass-99")
+	if do(t, srv, http.MethodGet, "/api/v1/patient/prescriptions", nil, appToken).Code != http.StatusOK || do(t, srv, http.MethodGet, "/api/v1/doctor/profile", nil, appToken).Code != http.StatusOK {
+		t.Fatal("client account lost a clinical role")
+	}
+	rejected := do(t, srv, http.MethodPost, "/api/v1/admin/accounts", map[string]any{
+		"kind": "console", "username": "doc-only", "roles": []string{"doctor"}, "password": "Doctor-pass-1",
+	}, admin)
+	if rejected.Code != http.StatusBadRequest {
+		t.Fatalf("clinical console account without email %d %s", rejected.Code, rejected.Body.String())
 	}
 }
