@@ -11,20 +11,30 @@ function statements(sql: string): string[] {
 
 function benign(err: unknown): boolean {
   const text = String(err).toLowerCase();
-  return text.includes("duplicate column") || text.includes("already exists");
+  return text.includes("duplicate column") || text.includes("already exists") || text.includes("duplicate index");
+}
+
+async function coreTablesReady(db: D1Database): Promise<boolean> {
+  const row = await db
+    .prepare("SELECT COUNT(1) AS n FROM sqlite_master WHERE type = 'table' AND name IN ('users', 'events', 'app_users')")
+    .first<{ n: number }>();
+  return Number(row?.n ?? 0) === 3;
 }
 
 async function apply(db: D1Database): Promise<void> {
+  let failed: unknown = null;
   for (const statement of statements(ENSURE_SQL)) {
     try {
       await db.prepare(statement).run();
     } catch (err) {
-      if (!benign(err)) {
-        console.log(JSON.stringify({ level: "error", msg: "ensureSchema failed", statement: statement.slice(0, 120), err: String(err) }));
-        throw err;
-      }
+      if (benign(err)) continue;
+      console.log(JSON.stringify({ level: "error", msg: "ensureSchema statement failed", statement: statement.slice(0, 120), err: String(err) }));
+      failed = err;
     }
   }
+  // A database that already serves traffic must stay up if one additive
+  // statement is rejected. A brand-new database still fails closed.
+  if (failed && !(await coreTablesReady(db))) throw failed;
 }
 
 /** One shared promise per database so concurrent first requests do not race DDL. */

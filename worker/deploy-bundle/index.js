@@ -243,20 +243,26 @@ function statements(sql) {
 __name(statements, "statements");
 function benign(err) {
   const text2 = String(err).toLowerCase();
-  return text2.includes("duplicate column") || text2.includes("already exists");
+  return text2.includes("duplicate column") || text2.includes("already exists") || text2.includes("duplicate index");
 }
 __name(benign, "benign");
+async function coreTablesReady(db) {
+  const row = await db.prepare("SELECT COUNT(1) AS n FROM sqlite_master WHERE type = 'table' AND name IN ('users', 'events', 'app_users')").first();
+  return Number(row?.n ?? 0) === 3;
+}
+__name(coreTablesReady, "coreTablesReady");
 async function apply(db) {
+  let failed = null;
   for (const statement of statements(ENSURE_SQL)) {
     try {
       await db.prepare(statement).run();
     } catch (err) {
-      if (!benign(err)) {
-        console.log(JSON.stringify({ level: "error", msg: "ensureSchema failed", statement: statement.slice(0, 120), err: String(err) }));
-        throw err;
-      }
+      if (benign(err)) continue;
+      console.log(JSON.stringify({ level: "error", msg: "ensureSchema statement failed", statement: statement.slice(0, 120), err: String(err) }));
+      failed = err;
     }
   }
+  if (failed && !await coreTablesReady(db)) throw failed;
 }
 __name(apply, "apply");
 function ensureSchema(db) {
