@@ -209,6 +209,35 @@ func (h *handler) updateManagedAccount(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"account": item})
 }
 
+func (h *handler) setManagedAccountStatus(w http.ResponseWriter, r *http.Request) {
+	kind := chi.URLParam(r, "kind")
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "account id is invalid")
+		return
+	}
+	var body struct {
+		Status string `json:"status"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	item, err := h.store.SetManagedAccountStatus(r.Context(), kind, id, strings.TrimSpace(body.Status))
+	if errors.Is(err, store.ErrNotFound) {
+		writeError(w, http.StatusNotFound, "account not found")
+		return
+	}
+	if errors.Is(err, store.ErrConflict) {
+		writeError(w, http.StatusConflict, "account update was rejected")
+		return
+	}
+	if err != nil {
+		h.storeError(w, r, err, "account status failed")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"account": item})
+}
+
 func (h *handler) adminUserByEmail(w http.ResponseWriter, r *http.Request) {
 	email, err := account.NormalizeGoogleEmail(r.URL.Query().Get("email"))
 	if err != nil {

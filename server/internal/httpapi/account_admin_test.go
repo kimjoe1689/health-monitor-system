@@ -80,7 +80,7 @@ func TestAdminCanManageConsoleAndClientAccounts(t *testing.T) {
 		t.Fatalf("last admin %d %s", last.Code, last.Body.String())
 	}
 	pageHTML := do(t, srv, http.MethodGet, "/", nil, "")
-	if !strings.Contains(pageHTML.Body.String(), "login.showPassword") || !strings.Contains(pageHTML.Body.String(), "users.generate") || !strings.Contains(pageHTML.Body.String(), "users.add") {
+	if !strings.Contains(pageHTML.Body.String(), "login.showPassword") || !strings.Contains(pageHTML.Body.String(), "users.generate") || !strings.Contains(pageHTML.Body.String(), "users.add") || !strings.Contains(pageHTML.Body.String(), "users.actions") || !strings.Contains(pageHTML.Body.String(), "users.edit") || !strings.Contains(pageHTML.Body.String(), "users.disable") {
 		t.Fatal("admin page missing password controls")
 	}
 	createdConsole := do(t, srv, http.MethodPost, "/api/v1/admin/accounts", map[string]any{
@@ -104,5 +104,38 @@ func TestAdminCanManageConsoleAndClientAccounts(t *testing.T) {
 	}
 	if do(t, srv, http.MethodGet, "/api/v1/doctor/profile", nil, newToken).Code != http.StatusOK {
 		t.Fatal("new account is not a doctor")
+	}
+	if !strings.Contains(createdConsole.Body.String(), `"status":"active"`) || !strings.Contains(createdClient.Body.String(), `"status":"active"`) {
+		t.Fatal("new accounts must start enabled")
+	}
+	var made struct {
+		Account struct {
+			ID int64 `json:"id"`
+		} `json:"account"`
+	}
+	decodeBody(t, createdConsole, &made)
+	disabled := do(t, srv, http.MethodPost, "/api/v1/admin/accounts/console/"+strconv.FormatInt(made.Account.ID, 10)+"/status", map[string]string{"status": "disabled"}, admin)
+	if disabled.Code != http.StatusOK || !strings.Contains(disabled.Body.String(), `"status":"disabled"`) {
+		t.Fatalf("disable console %d %s", disabled.Code, disabled.Body.String())
+	}
+	if do(t, srv, http.MethodPost, "/api/v1/admin/login", map[string]string{"username": "desk-admin", "password": "Desk-pass-99"}, "").Code != http.StatusUnauthorized {
+		t.Fatal("disabled console account can still sign in")
+	}
+	if do(t, srv, http.MethodPost, "/api/v1/admin/accounts/console/"+strconv.FormatInt(consoleID, 10)+"/status", map[string]string{"status": "disabled"}, admin).Code != http.StatusConflict {
+		t.Fatal("last administrator was disabled")
+	}
+	enabled := do(t, srv, http.MethodPost, "/api/v1/admin/accounts/console/"+strconv.FormatInt(made.Account.ID, 10)+"/status", map[string]string{"status": "active"}, admin)
+	if enabled.Code != http.StatusOK || do(t, srv, http.MethodPost, "/api/v1/admin/login", map[string]string{"username": "desk-admin", "password": "Desk-pass-99"}, "").Code != http.StatusOK {
+		t.Fatalf("enable console %d %s", enabled.Code, enabled.Body.String())
+	}
+	decodeBody(t, createdClient, &made)
+	if do(t, srv, http.MethodPost, "/api/v1/admin/accounts/client/"+strconv.FormatInt(made.Account.ID, 10)+"/status", map[string]string{"status": "disabled"}, admin).Code != http.StatusOK {
+		t.Fatal("client disable failed")
+	}
+	if do(t, srv, http.MethodPost, "/api/v1/auth/login", map[string]string{"email": "new.multi@gmail.com", "password": "Patient-pass-1"}, "").Code != http.StatusUnauthorized {
+		t.Fatal("disabled client can still sign in")
+	}
+	if do(t, srv, http.MethodGet, "/api/v1/patient/prescriptions", nil, newToken).Code != http.StatusUnauthorized {
+		t.Fatal("disabled client session still works")
 	}
 }

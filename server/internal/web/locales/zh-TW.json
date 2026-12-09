@@ -343,5 +343,9 @@
   "users.save": "儲存帳號",
   "users.add": "新增帳號",
   "users.username": "使用者名稱",
-  "users.displayName": "顯示名稱"
+  "users.displayName": "顯示名稱",
+  "users.actions": "操作",
+  "users.edit": "編輯",
+  "users.enable": "啟用",
+  "users.disable": "停用"
 }

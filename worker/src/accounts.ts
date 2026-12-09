@@ -111,7 +111,7 @@ export async function appUserByToken(db: D1Database, token: string): Promise<App
     )
     .bind(await sha256Hex(token))
     .first<Omit<AppUser, "device_count"> & { expires_at: string }>();
-  if (!row) return null;
+  if (!row || row.status !== "active") return null;
   const expires = parseGoTime(row.expires_at);
   if (!expires || expires.getTime() <= Date.now()) return null;
   const { expires_at: _drop, ...user } = row;

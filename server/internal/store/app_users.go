@@ -120,7 +120,14 @@ func (s *Store) AppUserByToken(ctx context.Context, token string) (AppUser, erro
 	if err != nil || !at.After(time.Now().UTC()) {
 		return AppUser{}, ErrNotFound
 	}
-	return s.AppUserByID(ctx, id)
+	user, err := s.AppUserByID(ctx, id)
+	if err != nil {
+		return AppUser{}, err
+	}
+	if user.Status != "active" {
+		return AppUser{}, ErrNotFound
+	}
+	return user, nil
 }
 
 // AppUserByID loads one account. DeviceCount stays 0 until a device is linked.

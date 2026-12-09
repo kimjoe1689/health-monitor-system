@@ -42,13 +42,13 @@ export async function searchManaged(db: D1Database, email: string, role: string,
   if (kind === "" || kind === "console") {
     const rows = await db
       .prepare(
-        `SELECT id, username, COALESCE(email, '') AS email, role, created_at FROM users
+        `SELECT id, username, COALESCE(email, '') AS email, role, created_at, COALESCE(status, 'active') AS status FROM users
          WHERE (? = '' OR instr(lower(COALESCE(email, '')), ?) > 0 OR instr(lower(username), ?) > 0)
            AND (? = '' OR role = ? OR id IN (SELECT account_id FROM account_roles WHERE account_kind = 'console' AND role = ?))
          ORDER BY id`,
       )
       .bind(needle, needle, needle, role, role, role)
-      .all<{ id: number; username: string; email: string; role: string; created_at: string }>();
+      .all<{ id: number; username: string; email: string; role: string; created_at: string; status: string }>();
     for (const row of rows.results) {
       const roles = await roleNames(db, "console", row.id);
       out.push({
@@ -59,7 +59,7 @@ export async function searchManaged(db: D1Database, email: string, role: string,
         display_name: row.username,
         role: row.role,
         roles: roles.length ? roles : [row.role],
-        status: "active",
+        status: row.status || "active",
         created_at: row.created_at,
         last_login_at: null,
       });
@@ -113,7 +113,7 @@ export async function createManaged(
     try {
       const inserted = await db.batch([
         db
-          .prepare("INSERT INTO users(username, password_hash, role, created_at, email) VALUES (?, ?, ?, ?, ?)")
+          .prepare("INSERT INTO users(username, password_hash, role, created_at, email, status) VALUES (?, ?, ?, ?, ?, 'active')")
           .bind(username, await hashPassword(password), primary(kind, clean), createdAt, bound || null),
         db
           .prepare(
@@ -264,6 +264,57 @@ async function replaceRoles(db: D1Database, kind: string, id: number, roles: str
   for (const role of roles) {
     await db.prepare("INSERT INTO account_roles(account_kind, account_id, role) VALUES (?, ?, ?)").bind(kind, id, role).run();
   }
+}
+
+export async function setStatus(
+  db: D1Database,
+  kind: string,
+  id: number,
+  status: string,
+): Promise<{ error?: "missing" | "rejected"; account?: ManagedAccount }> {
+  if (kind !== "console" && kind !== "client") return { error: "missing" };
+  if (status !== "active" && status !== "disabled") return { error: "rejected" };
+  if (kind === "client") {
+    const updated = await db.prepare("UPDATE app_users SET status = ?, updated_at = ? WHERE id = ?").bind(status, nowNano(), id).run();
+    if (Number(updated.meta?.changes ?? 0) !== 1) return { error: "missing" };
+    const accounts = await searchManaged(db, "", "", "client", 100, 0);
+    return { account: accounts.find((item) => item.id === id) };
+  }
+  const updated = await db
+    .prepare(
+      `UPDATE users SET status = ?1
+       WHERE id = ?2
+         AND (
+           ?1 = 'active'
+           OR (
+             role <> 'admin'
+             AND NOT EXISTS (
+               SELECT 1 FROM account_roles
+               WHERE account_kind = 'console' AND account_id = users.id AND role = 'admin'
+             )
+           )
+           OR EXISTS (
+             SELECT 1 FROM users other
+             WHERE other.id <> users.id
+               AND COALESCE(other.status, 'active') = 'active'
+               AND (
+                 other.role = 'admin'
+                 OR EXISTS (
+                   SELECT 1 FROM account_roles
+                   WHERE account_kind = 'console' AND account_id = other.id AND role = 'admin'
+                 )
+               )
+           )
+         )`,
+    )
+    .bind(status, id)
+    .run();
+  if (Number(updated.meta?.changes ?? 0) === 1) {
+    const accounts = await searchManaged(db, "", "", "console", 100, 0);
+    return { account: accounts.find((item) => item.id === id) };
+  }
+  const exists = await db.prepare("SELECT id FROM users WHERE id = ?").bind(id).first();
+  return { error: exists ? "rejected" : "missing" };
 }
 
 async function roleNames(db: D1Database, kind: string, id: number): Promise<string[]> {

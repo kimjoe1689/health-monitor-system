@@ -343,5 +343,9 @@
   "users.save": "계정 저장",
   "users.add": "계정 추가",
   "users.username": "사용자 이름",
-  "users.displayName": "표시 이름"
+  "users.displayName": "표시 이름",
+  "users.actions": "작업",
+  "users.edit": "편집",
+  "users.enable": "사용",
+  "users.disable": "중지"
 }

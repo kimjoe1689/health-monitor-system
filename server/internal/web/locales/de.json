@@ -343,5 +343,9 @@
   "users.save": "Konto speichern",
   "users.add": "Konto hinzufügen",
   "users.username": "Benutzername",
-  "users.displayName": "Anzeigename"
+  "users.displayName": "Anzeigename",
+  "users.actions": "Aktionen",
+  "users.edit": "Bearbeiten",
+  "users.enable": "Aktivieren",
+  "users.disable": "Deaktivieren"
 }

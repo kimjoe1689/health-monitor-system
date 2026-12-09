@@ -223,4 +223,7 @@ SELECT 'console', id, role FROM users;
 
 INSERT OR IGNORE INTO account_roles(account_kind, account_id, role)
 SELECT 'client', id, role FROM app_users;
+
+-- 0008_account_status.sql
+ALTER TABLE users ADD COLUMN status TEXT NOT NULL DEFAULT 'active';
 `

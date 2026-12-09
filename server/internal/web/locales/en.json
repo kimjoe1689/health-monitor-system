@@ -343,5 +343,9 @@
   "users.save": "Save account",
   "users.add": "Add account",
   "users.username": "Username",
-  "users.displayName": "Display name"
+  "users.displayName": "Display name",
+  "users.actions": "Actions",
+  "users.edit": "Edit",
+  "users.enable": "Enable",
+  "users.disable": "Disable"
 }

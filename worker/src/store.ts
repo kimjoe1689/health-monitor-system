@@ -117,10 +117,10 @@ export async function login(
   ttlMs: number,
 ): Promise<{ token: string; user: UserRow } | null> {
   const row = await db
-    .prepare("SELECT id, username, role, password_hash FROM users WHERE username = ?")
+    .prepare("SELECT id, username, role, password_hash, COALESCE(status, 'active') AS status FROM users WHERE username = ?")
     .bind(username)
-    .first<{ id: number; username: string; role: string; password_hash: string }>();
-  if (!row || !(await verifyPassword(password, row.password_hash))) {
+    .first<{ id: number; username: string; role: string; password_hash: string; status: string }>();
+  if (!row || row.status !== "active" || !(await verifyPassword(password, row.password_hash))) {
     return null;
   }
   const token = randomToken();
@@ -136,13 +136,13 @@ export async function login(
 export async function userByToken(db: D1Database, token: string): Promise<UserRow | null> {
   const row = await db
     .prepare(
-      `SELECT u.id AS id, u.username AS username, u.role AS role, s.expires_at AS expires_at
+      `SELECT u.id AS id, u.username AS username, u.role AS role, s.expires_at AS expires_at, COALESCE(u.status, 'active') AS status
        FROM sessions s JOIN users u ON u.id = s.user_id
        WHERE s.token_hash = ?`,
     )
     .bind(await sha256Hex(token))
-    .first<{ id: number; username: string; role: string; expires_at: string }>();
-  if (!row) {
+    .first<{ id: number; username: string; role: string; expires_at: string; status: string }>();
+  if (!row || row.status !== "active") {
     return null;
   }
   const exp = parseGoTime(row.expires_at);
