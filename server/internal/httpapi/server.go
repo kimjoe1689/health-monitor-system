@@ -73,6 +73,7 @@ func New(st *store.Store, staleAfter time.Duration, opts ...Option) http.Handler
 		r.Head("/", web.Handler())
 		r.Post("/api/v1/auth/register", h.registerAccount)
 		r.Post("/api/v1/auth/login", h.login)
+		r.Post("/api/v1/admin/login", h.adminLogin)
 		r.Get("/api/v1/auth/me", h.accountMe)
 		r.Put("/api/v1/doctor/profile", h.saveDoctorProfile)
 		r.Get("/api/v1/doctor/profile", h.getDoctorProfile)
@@ -320,8 +321,28 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &body) {
 		return
 	}
-	if strings.TrimSpace(body.Email) != "" && strings.TrimSpace(body.Username) == "" {
-		h.loginAccount(w, r, body.Email, body.Password)
+	if strings.TrimSpace(body.Username) != "" {
+		writeError(w, http.StatusBadRequest, "console sign-in is separate")
+		return
+	}
+	if strings.TrimSpace(body.Email) == "" {
+		writeError(w, http.StatusBadRequest, "email is required")
+		return
+	}
+	h.loginAccount(w, r, body.Email, body.Password)
+}
+
+func (h *handler) adminLogin(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Username string `json:"username"`
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	if strings.TrimSpace(body.Email) != "" {
+		writeError(w, http.StatusBadRequest, "client sign-in is separate")
 		return
 	}
 	token, user, err := h.store.Login(r.Context(), strings.TrimSpace(body.Username), body.Password, 12*time.Hour)
@@ -333,7 +354,9 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 		h.storeError(w, r, err, "login failed")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"token": token, "role": user.Role, "username": user.Username})
+	writeJSON(w, http.StatusOK, map[string]any{
+		"token": token, "role": user.Role, "username": user.Username, "audience": "console",
+	})
 }
 
 func (h *handler) ingest(w http.ResponseWriter, r *http.Request) {

@@ -5,7 +5,7 @@ const origin = "https://bylw-api.zzjteacher.com";
 
 describe("empty D1 schema guard", () => {
   it("creates tables on first use and lists registered users", async () => {
-    const login = await SELF.fetch(origin + "/api/v1/auth/login", {
+    const login = await SELF.fetch(origin + "/api/v1/admin/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username: "admin", password: "admin-pass-1" }),

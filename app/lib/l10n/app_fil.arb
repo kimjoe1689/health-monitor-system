@@ -365,5 +365,6 @@
   "intakeDone": "Nainom",
   "intakePending": "Hindi pa namarkahan",
   "googleSignInOn": "Available ang Google sign-in",
-  "googleSignInOff": "Naka-off ang Google sign-in"
+  "googleSignInOff": "Naka-off ang Google sign-in",
+  "accountNotConsole": "Ito ang app. Ang console ng datos ay may hiwalay na pag-sign in ng tagapangasiwa."
 }

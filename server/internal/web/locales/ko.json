@@ -326,5 +326,6 @@
   "ble.duplicate": "중복",
   "ble.conflict": "충돌",
   "ble.failed": "실패",
-  "ble.overflow": "버림"
+  "ble.overflow": "버림",
+  "login.clientHint": "환자, 의사, 돌봄 제공자는 앱에서 Gmail로 로그인합니다. 이 페이지는 데이터 콘솔뿐입니다."
 }

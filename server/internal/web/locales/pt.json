@@ -326,5 +326,6 @@
   "ble.duplicate": "Duplicadas",
   "ble.conflict": "Conflitos",
   "ble.failed": "Falhadas",
-  "ble.overflow": "Descartadas"
+  "ble.overflow": "Descartadas",
+  "login.clientHint": "Pacientes, médicos e cuidadores entram com Gmail na aplicação. Esta página é só a consola de dados."
 }

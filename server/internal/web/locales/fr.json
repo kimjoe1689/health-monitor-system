@@ -326,5 +326,6 @@
   "ble.duplicate": "Doublons",
   "ble.conflict": "Conflits",
   "ble.failed": "Échecs",
-  "ble.overflow": "Abandonnées"
+  "ble.overflow": "Abandonnées",
+  "login.clientHint": "Les patients, médecins et aidants se connectent avec Gmail dans l’application. Cette page est seulement la console de données."
 }

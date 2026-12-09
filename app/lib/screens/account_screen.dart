@@ -102,6 +102,8 @@ class _AccountScreenState extends State<AccountScreen> {
         return l.accountRoleRejected;
       case 401:
         return l.accountAuthFailed;
+      case 403:
+        return l.accountNotConsole;
       default:
         return l.accountNetwork;
     }
@@ -115,6 +117,8 @@ class _AccountScreenState extends State<AccountScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          Text(l.accountNotConsole),
+          const SizedBox(height: 12),
           SegmentedButton<bool>(
             segments: [
               ButtonSegment(value: true, label: Text(l.accountRegister)),

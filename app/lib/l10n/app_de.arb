@@ -365,5 +365,6 @@
   "intakeDone": "Eingenommen",
   "intakePending": "Noch nicht markiert",
   "googleSignInOn": "Google-Anmeldung ist verfügbar",
-  "googleSignInOff": "Google-Anmeldung ist aus"
+  "googleSignInOff": "Google-Anmeldung ist aus",
+  "accountNotConsole": "Dies ist die App. Die Datenkonsole hat eine eigene Administratoranmeldung."
 }

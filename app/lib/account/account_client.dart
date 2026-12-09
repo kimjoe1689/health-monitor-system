@@ -93,6 +93,7 @@ class AccountClient {
     return _post('/api/v1/auth/login', {
       'email': email,
       'password': password,
+      'audience': 'client',
     }, expectUser: false);
   }
 
@@ -134,6 +135,12 @@ class AccountClient {
     final role = (json['role'] ?? (user is Map ? user['role'] : null))
         ?.toString();
     final token = json['token']?.toString() ?? '';
+    final audience = json['audience']?.toString() ?? '';
+    if (!expectUser &&
+        (audience == 'console' ||
+            (role != 'patient' && role != 'doctor' && role != 'caregiver'))) {
+      throw AccountException('console sign-in is separate', statusCode: 403);
+    }
     if (email == null || role == null || (!expectUser && token.isEmpty)) {
       throw AccountException('incomplete account response');
     }

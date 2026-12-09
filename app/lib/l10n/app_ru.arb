@@ -365,5 +365,6 @@
   "intakeDone": "Принято",
   "intakePending": "Ещё не отмечено",
   "googleSignInOn": "Вход через Google доступен",
-  "googleSignInOff": "Вход через Google выключен"
+  "googleSignInOff": "Вход через Google выключен",
+  "accountNotConsole": "Это приложение. У консоли данных отдельный вход администратора."
 }

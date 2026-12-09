@@ -365,5 +365,6 @@
   "intakeDone": "服用済み",
   "intakePending": "まだ未記録",
   "googleSignInOn": "Google ログインを利用できます",
-  "googleSignInOff": "Google ログインはオフです"
+  "googleSignInOff": "Google ログインはオフです",
+  "accountNotConsole": "これはアプリです。データ収集コンソールは別の管理者ログインです。"
 }

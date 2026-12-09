@@ -326,5 +326,6 @@
   "ble.duplicate": "مكرر",
   "ble.conflict": "تعارض",
   "ble.failed": "فشل",
-  "ble.overflow": "أُسقط"
+  "ble.overflow": "أُسقط",
+  "login.clientHint": "يدخل المرضى والأطباء ومقدمو الرعاية بحساب Gmail في التطبيق. هذه الصفحة لوحة البيانات فقط."
 }

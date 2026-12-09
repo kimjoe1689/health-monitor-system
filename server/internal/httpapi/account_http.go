@@ -85,6 +85,7 @@ func (h *handler) loginAccount(w http.ResponseWriter, r *http.Request, email, pa
 		"email":        user.Email,
 		"display_name": user.DisplayName,
 		"role":         user.Role,
+		"audience":     "client",
 		"user":         publicAppUser(user),
 	})
 }
@@ -97,7 +98,9 @@ func (h *handler) accountMe(w http.ResponseWriter, r *http.Request) {
 	}
 	user, err := h.store.AppUserByToken(r.Context(), token)
 	if err == nil {
-		writeJSON(w, http.StatusOK, publicAppUser(user))
+		body := publicAppUser(user)
+		body["audience"] = "client"
+		writeJSON(w, http.StatusOK, body)
 		return
 	}
 	if !errors.Is(err, store.ErrNotFound) {
@@ -114,6 +117,7 @@ func (h *handler) accountMe(w http.ResponseWriter, r *http.Request) {
 		"username":     staff.Username,
 		"display_name": staff.Username,
 		"role":         staff.Role,
+		"audience":     "console",
 	})
 }
 

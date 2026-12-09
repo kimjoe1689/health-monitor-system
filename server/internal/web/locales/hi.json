@@ -326,5 +326,6 @@
   "ble.duplicate": "दोहरा",
   "ble.conflict": "टकराव",
   "ble.failed": "असफल",
-  "ble.overflow": "छोड़ा"
+  "ble.overflow": "छोड़ा",
+  "login.clientHint": "रोगी, चिकित्सक और देखभालकर्ता ऐप में Gmail से साइन इन करते हैं। यह पृष्ठ केवल डेटा कंसोल है।"
 }

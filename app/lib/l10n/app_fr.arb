@@ -365,5 +365,6 @@
   "intakeDone": "Pris",
   "intakePending": "Pas encore marqué",
   "googleSignInOn": "La connexion Google est disponible",
-  "googleSignInOff": "La connexion Google est désactivée"
+  "googleSignInOff": "La connexion Google est désactivée",
+  "accountNotConsole": "Ceci est l’application. La console de données utilise une connexion administrateur distincte."
 }

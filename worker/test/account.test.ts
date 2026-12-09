@@ -17,7 +17,7 @@ async function call(method: string, path: string, body?: unknown, token = "", ip
 }
 
 async function adminToken() {
-  const login = await call("POST", "/api/v1/auth/login", { username: "admin", password: "admin-pass-1" });
+  const login = await call("POST", "/api/v1/admin/login", { username: "admin", password: "admin-pass-1" });
   expect(login.status).toBe(200);
   return (login.json as { token: string }).token;
 }
@@ -68,7 +68,7 @@ describe("google mail accounts", () => {
     const admin = await adminToken();
     const careCreate = await call("POST", "/api/v1/admin/users", { username: "care-mail", password: "care-pass-1", role: "caregiver" }, admin);
     expect(careCreate.status).toBe(201);
-    const careLogin = await call("POST", "/api/v1/auth/login", { username: "care-mail", password: "care-pass-1" });
+    const careLogin = await call("POST", "/api/v1/admin/login", { username: "care-mail", password: "care-pass-1" });
     const care = (careLogin.json as { token: string }).token;
     const forbidden = await call("GET", "/api/v1/admin/users?email=ada", undefined, care);
     expect(forbidden.status).toBe(403);

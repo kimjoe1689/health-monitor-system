@@ -326,5 +326,6 @@
   "ble.duplicate": "Duplicate",
   "ble.conflict": "Conflict",
   "ble.failed": "Failed",
-  "ble.overflow": "Dropped"
+  "ble.overflow": "Dropped",
+  "login.clientHint": "Patients, doctors, and caregivers sign in with Gmail in the app. This page is only the data console."
 }

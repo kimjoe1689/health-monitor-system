@@ -326,5 +326,6 @@
   "ble.duplicate": "重复",
   "ble.conflict": "冲突",
   "ble.failed": "失败",
-  "ble.overflow": "丢弃"
+  "ble.overflow": "丢弃",
+  "login.clientHint": "病人、医生和护理者在应用里用 Gmail 登录。这个页面只是数据采集后台。"
 }

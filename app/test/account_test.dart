@@ -85,6 +85,27 @@ void main() {
     },
   );
 
+  test('a console session is not an app sign-in', () async {
+    final client = AccountClient(
+      baseUrl: 'https://example.test',
+      httpClient: MockClient((request) async {
+        return http.Response(
+          jsonEncode({
+            'token': 'staff',
+            'username': 'admin',
+            'role': 'admin',
+            'audience': 'console',
+          }),
+          200,
+        );
+      }),
+    );
+    expect(
+      client.login(email: 'ada@gmail.com', password: 'patient-pass'),
+      throwsA(isA<AccountException>()),
+    );
+  });
+
   testWidgets('role picker selects doctor and a bad email stays on the page', (
     tester,
   ) async {
