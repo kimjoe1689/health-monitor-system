@@ -1529,10 +1529,7 @@
       if (!navigator.bluetooth) { bleStatus("ble.unsupported"); return; }
       if (!window.isSecureContext) { bleStatus("ble.needHttps"); return; }
       bleStatus("ble.connecting");
-      navigator.bluetooth.requestDevice({
-        filters: [{ services: ["heart_rate"] }, { services: ["blood_pressure"] }],
-        optionalServices: ["heart_rate", "blood_pressure", "device_information"]
-      }).then(function (device) {
+      navigator.bluetooth.requestDevice(BylwCollector.bluetoothRequest()).then(function (device) {
         bleState.peripheral = device;
         device.addEventListener("gattserverdisconnected", function () { bleStatus("ble.disconnected"); });
         return ensureBleDevice().then(function () { return device.gatt.connect(); }).then(function (server) {

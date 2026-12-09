@@ -4065,6 +4065,30 @@ var ADMIN_HTML = `<!DOCTYPE html>
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   var SCHEMA = "bylw-measure/1";
   var SKEW_MS = 3 * 24 * 60 * 60 * 1000;
+  var RING_SERVICE_V1 = "6e40fff0-b5a3-f393-e0a9-e50e24dcca9e";
+  var RING_SERVICE_V2 = "de5bf728-d711-4e47-af26-65e3012a5dc7";
+  var RING_NAME_PREFIXES = ["R02", "R03", "R05", "R06", "R07", "R09", "R10", "R12", "Smart Ring", "SMART RING", "smart ring", "SmartRing", "COLMI", "Colmi", "QRing", "Q Ring"];
+
+  function isSmartRingName(name) {
+    var text = String(name || "").trim();
+    if (/^(R02|R03|R05|R06|R07|R09|R10|R12)(_|$)/.test(text)) return true;
+    var folded = text.toLowerCase();
+    return folded === "smart ring" || folded.indexOf("smart ring ") === 0 || folded.indexOf("smartring") === 0 || folded.indexOf("colmi") === 0 || folded.indexOf("qring") === 0 || folded.indexOf("q ring") === 0;
+  }
+
+  function bluetoothRequest() {
+    var filters = [
+      { services: ["heart_rate"] },
+      { services: ["blood_pressure"] },
+      { services: [RING_SERVICE_V1] },
+      { services: [RING_SERVICE_V2] }
+    ];
+    for (var i = 0; i < RING_NAME_PREFIXES.length; i++) filters.push({ namePrefix: RING_NAME_PREFIXES[i] });
+    return {
+      filters: filters,
+      optionalServices: ["heart_rate", "blood_pressure", "device_information", RING_SERVICE_V1, RING_SERVICE_V2]
+    };
+  }
 
   function parseHeartRate(bytes) {
     if (!bytes || !bytes.length) throw new Error("empty heart rate packet");
@@ -4439,6 +4463,8 @@ var ADMIN_HTML = `<!DOCTYPE html>
     buildEvent: buildEvent,
     canonicalJSON: canonicalJSON,
     payloadHash: payloadHash,
+    isSmartRingName: isSmartRingName,
+    bluetoothRequest: bluetoothRequest,
     sanitizeToken: sanitizeToken,
     createSyncQueue: createSyncQueue,
     rfc3339: rfc3339,
@@ -5499,10 +5525,7 @@ var ADMIN_HTML = `<!DOCTYPE html>
       if (!navigator.bluetooth) { bleStatus("ble.unsupported"); return; }
       if (!window.isSecureContext) { bleStatus("ble.needHttps"); return; }
       bleStatus("ble.connecting");
-      navigator.bluetooth.requestDevice({
-        filters: [{ services: ["heart_rate"] }, { services: ["blood_pressure"] }],
-        optionalServices: ["heart_rate", "blood_pressure", "device_information"]
-      }).then(function (device) {
+      navigator.bluetooth.requestDevice(BylwCollector.bluetoothRequest()).then(function (device) {
         bleState.peripheral = device;
         device.addEventListener("gattserverdisconnected", function () { bleStatus("ble.disconnected"); });
         return ensureBleDevice().then(function () { return device.gatt.connect(); }).then(function (server) {

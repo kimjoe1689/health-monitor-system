@@ -27,6 +27,22 @@ describe("web bluetooth collector", () => {
     expect(hashed.hash).toBe(VECTOR_HASH);
   });
 
+  it("offers the Smart Ring in the browser picker", () => {
+    const request = collector.bluetoothRequest();
+    const services = request.filters.flatMap((filter: { services?: string[] }) => filter.services ?? []);
+    const prefixes = request.filters.map((filter: { namePrefix?: string }) => filter.namePrefix);
+    expect(services).toContain("heart_rate");
+    expect(services).toContain("blood_pressure");
+    expect(services).toContain("6e40fff0-b5a3-f393-e0a9-e50e24dcca9e");
+    expect(services).toContain("de5bf728-d711-4e47-af26-65e3012a5dc7");
+    expect(prefixes).toContain("Smart Ring");
+    expect(prefixes).toContain("R09");
+    expect(collector.isSmartRingName("Smart Ring")).toBe(true);
+    expect(collector.isSmartRingName("R02_AB12")).toBe(true);
+    expect(collector.isSmartRingName("YE680B")).toBe(false);
+    expect(collector.isSmartRingName("smartphone")).toBe(false);
+  });
+
   it("parses standard heart-rate and blood-pressure packets", () => {
     expect(collector.parseHeartRate([0x00, 0x48]).bpm).toBe(72);
     expect(collector.parseHeartRate([0x01, 0x2c, 0x01]).bpm).toBe(300);

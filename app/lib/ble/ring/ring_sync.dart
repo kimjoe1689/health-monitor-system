@@ -300,7 +300,17 @@ bool ringNameSupportsTemperature(String name) {
 }
 
 bool ringNameMatches(String name) {
-  return RegExp(r'^(R02|R03|R05|R06|R07|R09|R10|R12)_').hasMatch(name);
+  final trimmed = name.trim();
+  if (RegExp(r'^(R02|R03|R05|R06|R07|R09|R10|R12)(_|$)').hasMatch(trimmed)) {
+    return true;
+  }
+  final folded = trimmed.toLowerCase();
+  return folded == 'smart ring' ||
+      folded.startsWith('smart ring ') ||
+      folded.startsWith('smartring') ||
+      folded.startsWith('colmi') ||
+      folded.startsWith('qring') ||
+      folded.startsWith('q ring');
 }
 
 bool serviceListHas(List<String> uuids, String expected) {

@@ -2,8 +2,10 @@ import 'dart:ui' show Locale;
 
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:bylwapp/ble/driver_registry.dart';
 import 'package:bylwapp/ble/persist_gate.dart';
 import 'package:bylwapp/ble/ring/ring_packet.dart';
+import 'package:bylwapp/ble/uuids.dart';
 import 'package:bylwapp/ble/ring/ring_parser.dart';
 import 'package:bylwapp/ble/ring/ring_sync.dart';
 import 'package:bylwapp/ble/ring/ring_trace.dart';
@@ -491,6 +493,25 @@ void main() {
     expect(
       ringTracesToCsv(const []),
       'at,direction,characteristic,cmd,sub,solicited,label,hex',
+    );
+  });
+
+  test('Smart Ring and Colmi names are searchable rings', () {
+    expect(ringNameMatches('Smart Ring'), isTrue);
+    expect(ringNameMatches('smart ring 01'), isTrue);
+    expect(ringNameMatches('SMART RING'), isTrue);
+    expect(ringNameMatches('COLMI R02'), isTrue);
+    expect(ringNameMatches('QRing'), isTrue);
+    expect(ringNameMatches('R02'), isTrue);
+    expect(ringNameMatches('R09_1234'), isTrue);
+    expect(ringNameMatches('YE680B'), isFalse);
+    expect(ringNameMatches('smartphone'), isFalse);
+    expect(
+      yawellRingDriver.matches(
+        advertisedName: '',
+        serviceUuids: [ringServiceV2Uuid],
+      ),
+      isTrue,
     );
   });
 

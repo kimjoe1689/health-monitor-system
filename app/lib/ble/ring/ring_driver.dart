@@ -40,7 +40,8 @@ class YawellRingDriver implements HealthDeviceDriver {
     required List<String> serviceUuids,
   }) {
     return ringNameMatches(advertisedName) ||
-        serviceListHas(serviceUuids, ringServiceV1Uuid);
+        serviceListHas(serviceUuids, ringServiceV1Uuid) ||
+        serviceListHas(serviceUuids, ringServiceV2Uuid);
   }
 
   bool supportsTemperature(String advertisedName) =>
