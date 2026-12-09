@@ -348,12 +348,5 @@
   "users.edit": "Edit",
   "users.enable": "Enable",
   "users.disable": "Disable",
-  "lang.system": "System",
-  "ble.pairTitle": "Pair a sensor",
-  "ble.pairBody": "Choose a blood-pressure monitor, heart-rate strap, or Smart Ring. This window follows the current language.",
-  "ble.pairScanning": "Scanning…",
-  "ble.pairPaired": "Paired",
-  "ble.pairCancelled": "Pairing was cancelled.",
-  "ble.pairCancel": "Cancel",
-  "ble.pairBrowser": "The browser's own pairing window uses the browser language."
+  "lang.system": "System"
 }

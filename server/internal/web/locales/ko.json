@@ -348,12 +348,5 @@
   "users.edit": "편집",
   "users.enable": "사용",
   "users.disable": "중지",
-  "lang.system": "시스템 언어",
-  "ble.pairTitle": "센서 페어링",
-  "ble.pairBody": "혈압계, 심박 밴드 또는 Smart Ring을 고릅니다. 이 창은 현재 언어를 따릅니다.",
-  "ble.pairScanning": "검색 중…",
-  "ble.pairPaired": "페어링됨",
-  "ble.pairCancelled": "페어링을 취소했습니다.",
-  "ble.pairCancel": "취소",
-  "ble.pairBrowser": "브라우저 자체 페어링 창은 브라우저 언어를 사용합니다."
+  "lang.system": "시스템 언어"
 }

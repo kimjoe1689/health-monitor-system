@@ -348,12 +348,5 @@
   "users.edit": "Bearbeiten",
   "users.enable": "Aktivieren",
   "users.disable": "Deaktivieren",
-  "lang.system": "System",
-  "ble.pairTitle": "Sensor koppeln",
-  "ble.pairBody": "Wählen Sie ein Blutdruckmessgerät, einen Herzfrequenzgurt oder einen Smart Ring. Dieses Fenster folgt der aktuellen Sprache.",
-  "ble.pairScanning": "Suche…",
-  "ble.pairPaired": "Gekoppelt",
-  "ble.pairCancelled": "Kopplung abgebrochen.",
-  "ble.pairCancel": "Abbrechen",
-  "ble.pairBrowser": "Das eigene Koppelfenster des Browsers verwendet die Browsersprache."
+  "lang.system": "System"
 }

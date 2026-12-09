@@ -348,12 +348,5 @@
   "users.edit": "I-edit",
   "users.enable": "I-enable",
   "users.disable": "I-disable",
-  "lang.system": "Sistema",
-  "ble.pairTitle": "I-pair ang sensor",
-  "ble.pairBody": "Pumili ng blood pressure monitor, heart-rate strap, o Smart Ring. Sinusundan ng window na ito ang kasalukuyang wika.",
-  "ble.pairScanning": "Naghahanap…",
-  "ble.pairPaired": "Naka-pair",
-  "ble.pairCancelled": "Kinansela ang pag-pair.",
-  "ble.pairCancel": "Kanselahin",
-  "ble.pairBrowser": "Ang sariling pairing window ng browser ay gumagamit ng wika ng browser."
+  "lang.system": "Sistema"
 }

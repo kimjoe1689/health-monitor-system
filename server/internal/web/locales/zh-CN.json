@@ -348,12 +348,5 @@
   "users.edit": "编辑",
   "users.enable": "启用",
   "users.disable": "禁用",
-  "lang.system": "跟随系统",
-  "ble.pairTitle": "配对传感器",
-  "ble.pairBody": "选择血压计、心率带或 Smart Ring。这个窗口跟随当前语言。",
-  "ble.pairScanning": "正在扫描…",
-  "ble.pairPaired": "已配对",
-  "ble.pairCancelled": "已取消配对。",
-  "ble.pairCancel": "取消",
-  "ble.pairBrowser": "浏览器自己的配对窗口使用浏览器的语言。"
+  "lang.system": "跟随系统"
 }

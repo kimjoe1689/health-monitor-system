@@ -348,12 +348,5 @@
   "users.edit": "編輯",
   "users.enable": "啟用",
   "users.disable": "停用",
-  "lang.system": "跟隨系統",
-  "ble.pairTitle": "配對感測器",
-  "ble.pairBody": "選擇血壓計、心率帶或 Smart Ring。這個視窗跟隨目前語言。",
-  "ble.pairScanning": "正在掃描…",
-  "ble.pairPaired": "已配對",
-  "ble.pairCancelled": "已取消配對。",
-  "ble.pairCancel": "取消",
-  "ble.pairBrowser": "瀏覽器自己的配對視窗使用瀏覽器的語言。"
+  "lang.system": "跟隨系統"
 }
