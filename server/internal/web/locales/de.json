@@ -1,7 +1,8 @@
 {
   "lang.name": "Deutsch",
   "lang.label": "Sprache",
-  "app.title": "Health Datenerfassungskonsole",
+  "app.brand": "Gesundheit",
+  "app.title": "Gesundheits-Datenerfassungskonsole",
   "app.subtitle": "Datenerfassungskonsole",
   "login.role": "Anmeldung für Pflegende / Administratoren",
   "login.username": "Benutzername",

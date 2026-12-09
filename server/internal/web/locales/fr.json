@@ -1,7 +1,8 @@
 {
   "lang.name": "Français",
   "lang.label": "Langue",
-  "app.title": "Health Console de collecte de données",
+  "app.brand": "Santé",
+  "app.title": "Console de collecte de données de santé",
   "app.subtitle": "Console de collecte de données",
   "login.role": "Connexion aidant / administrateur",
   "login.username": "Nom d’utilisateur",

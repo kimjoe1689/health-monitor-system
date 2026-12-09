@@ -1,7 +1,8 @@
 {
   "lang.name": "简体中文",
   "lang.label": "语言",
-  "app.title": "Health 数据采集管理系统",
+  "app.brand": "健康",
+  "app.title": "健康数据采集管理系统",
   "app.subtitle": "数据采集管理系统",
   "login.role": "护理者 / 管理员登录",
   "login.username": "用户名",

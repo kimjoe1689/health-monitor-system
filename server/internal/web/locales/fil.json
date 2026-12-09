@@ -1,7 +1,8 @@
 {
   "lang.name": "Filipino",
   "lang.label": "Wika",
-  "app.title": "Health Console sa Pangongolekta ng Datos",
+  "app.brand": "Kalusugan",
+  "app.title": "Console sa Pangongolekta ng Datos ng Kalusugan",
   "app.subtitle": "Console sa Pangongolekta ng Datos",
   "login.role": "Pag-sign in ng tagapag-alaga / administrador",
   "login.username": "Username",

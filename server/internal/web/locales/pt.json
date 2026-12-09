@@ -1,7 +1,8 @@
 {
   "lang.name": "Português",
   "lang.label": "Idioma",
-  "app.title": "Health Console de coleta de dados",
+  "app.brand": "Saúde",
+  "app.title": "Consola de coleta de dados de saúde",
   "app.subtitle": "Console de coleta de dados",
   "login.role": "Acesso de cuidador / administrador",
   "login.username": "Usuário",

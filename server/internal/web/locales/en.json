@@ -1,6 +1,7 @@
 {
   "lang.name": "English",
   "lang.label": "Language",
+  "app.brand": "Health",
   "app.title": "Health Data Collection Console",
   "app.subtitle": "Data Collection Console",
   "login.role": "Caregiver / administrator sign-in",
