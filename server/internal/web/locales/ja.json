@@ -347,5 +347,13 @@
   "users.actions": "操作",
   "users.edit": "編集",
   "users.enable": "有効にする",
-  "users.disable": "無効にする"
+  "users.disable": "無効にする",
+  "lang.system": "システムに合わせる",
+  "ble.pairTitle": "センサーをペアリング",
+  "ble.pairBody": "血圧計、心拍ベルト、または Smart Ring を選びます。この画面は現在の言語に従います。",
+  "ble.pairScanning": "スキャン中…",
+  "ble.pairPaired": "ペアリング済み",
+  "ble.pairCancelled": "ペアリングを取り消しました。",
+  "ble.pairCancel": "キャンセル",
+  "ble.pairBrowser": "ブラウザ自身のペアリング画面は、ブラウザの言語を使います。"
 }

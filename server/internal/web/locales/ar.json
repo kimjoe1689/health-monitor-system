@@ -347,5 +347,13 @@
   "users.actions": "إجراءات",
   "users.edit": "تعديل",
   "users.enable": "تفعيل",
-  "users.disable": "إيقاف"
+  "users.disable": "إيقاف",
+  "lang.system": "لغة النظام",
+  "ble.pairTitle": "إقران مستشعر",
+  "ble.pairBody": "اختر مقياس ضغط أو حزام نبض أو Smart Ring. تتبع هذه النافذة اللغة الحالية.",
+  "ble.pairScanning": "جارٍ البحث…",
+  "ble.pairPaired": "تم الإقران",
+  "ble.pairCancelled": "أُلغي الإقران.",
+  "ble.pairCancel": "إلغاء",
+  "ble.pairBrowser": "تستخدم نافذة الإقران الخاصة بالمتصفح لغة المتصفح."
 }

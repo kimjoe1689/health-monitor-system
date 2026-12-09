@@ -11,6 +11,31 @@
   var RING_SERVICE_V2 = "de5bf728-d711-4e47-af26-65e3012a5dc7";
   var RING_NAME_PREFIXES = ["R02", "R03", "R05", "R06", "R07", "R09", "R10", "R12", "Smart Ring", "SMART RING", "smart ring", "SmartRing", "COLMI", "Colmi", "QRing", "Q Ring"];
 
+  function matchLocale(tags) {
+    var supported = ["zh-CN", "zh-TW", "en", "es", "fr", "de", "ja", "ko", "pt", "ru", "ar", "hi", "fil"];
+    var list = Array.isArray(tags) ? tags : [tags];
+    for (var i = 0; i < list.length; i++) {
+      var tag = String(list[i] || "").trim().toLowerCase().replace(/_/g, "-");
+      if (!tag || tag === "*") continue;
+      for (var exact = 0; exact < supported.length; exact++) {
+        if (supported[exact].toLowerCase() === tag) return supported[exact];
+      }
+      var parts = tag.split("-");
+      if (parts[0] === "zh") {
+        var traditional = false;
+        for (var sub = 1; sub < parts.length; sub++) {
+          if (parts[sub] === "hant" || parts[sub] === "tw" || parts[sub] === "hk" || parts[sub] === "mo") traditional = true;
+        }
+        return traditional ? "zh-TW" : "zh-CN";
+      }
+      if (parts[0] === "tl" || parts[0] === "fil") return "fil";
+      for (var base = 0; base < supported.length; base++) {
+        if (supported[base].toLowerCase() === parts[0]) return supported[base];
+      }
+    }
+    return "";
+  }
+
   function isSmartRingName(name) {
     var text = String(name || "").trim();
     if (/^(R02|R03|R05|R06|R07|R09|R10|R12)(_|$)/.test(text)) return true;
@@ -517,6 +542,7 @@
     buildEvent: buildEvent,
     canonicalJSON: canonicalJSON,
     payloadHash: payloadHash,
+    matchLocale: matchLocale,
     isSmartRingName: isSmartRingName,
     bluetoothRequest: bluetoothRequest,
     ringCommand: ringCommand,

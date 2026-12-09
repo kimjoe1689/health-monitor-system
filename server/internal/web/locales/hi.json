@@ -347,5 +347,13 @@
   "users.actions": "कार्रवाई",
   "users.edit": "संपादित करें",
   "users.enable": "सक्षम करें",
-  "users.disable": "अक्षम करें"
+  "users.disable": "अक्षम करें",
+  "lang.system": "सिस्टम",
+  "ble.pairTitle": "सेंसर जोड़ें",
+  "ble.pairBody": "रक्तचाप मॉनिटर, हृदय-गति पट्टी या Smart Ring चुनें। यह विंडो वर्तमान भाषा का अनुसरण करती है।",
+  "ble.pairScanning": "खोज रहा है…",
+  "ble.pairPaired": "जुड़ गया",
+  "ble.pairCancelled": "जोड़ना रद्द हुआ।",
+  "ble.pairCancel": "रद्द करें",
+  "ble.pairBrowser": "ब्राउज़र की अपनी पेयरिंग विंडो ब्राउज़र की भाषा का उपयोग करती है।"
 }

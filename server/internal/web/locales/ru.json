@@ -347,5 +347,13 @@
   "users.actions": "Действия",
   "users.edit": "Изменить",
   "users.enable": "Включить",
-  "users.disable": "Отключить"
+  "users.disable": "Отключить",
+  "lang.system": "Как в системе",
+  "ble.pairTitle": "Подключить датчик",
+  "ble.pairBody": "Выберите тонометр, нагрудный пульсометр или Smart Ring. Это окно следует текущему языку.",
+  "ble.pairScanning": "Поиск…",
+  "ble.pairPaired": "Подключено",
+  "ble.pairCancelled": "Подключение отменено.",
+  "ble.pairCancel": "Отмена",
+  "ble.pairBrowser": "Собственное окно браузера использует язык браузера."
 }

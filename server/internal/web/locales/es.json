@@ -347,5 +347,13 @@
   "users.actions": "Acciones",
   "users.edit": "Editar",
   "users.enable": "Activar",
-  "users.disable": "Desactivar"
+  "users.disable": "Desactivar",
+  "lang.system": "Sistema",
+  "ble.pairTitle": "Emparejar un sensor",
+  "ble.pairBody": "Elija un tensiómetro, una banda de pulso o un Smart Ring. Esta ventana sigue el idioma actual.",
+  "ble.pairScanning": "Buscando…",
+  "ble.pairPaired": "Emparejado",
+  "ble.pairCancelled": "Emparejamiento cancelado.",
+  "ble.pairCancel": "Cancelar",
+  "ble.pairBrowser": "La ventana de emparejamiento del navegador usa el idioma del navegador."
 }

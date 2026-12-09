@@ -41,6 +41,11 @@ describe("web bluetooth collector", () => {
     expect(collector.isSmartRingName("R02_AB12")).toBe(true);
     expect(collector.isSmartRingName("YE680B")).toBe(false);
     expect(collector.isSmartRingName("smartphone")).toBe(false);
+    expect(collector.matchLocale(["zh-HK", "en"])).toBe("zh-TW");
+    expect(collector.matchLocale(["en-US"])).toBe("en");
+    expect(collector.matchLocale(["tl-PH"])).toBe("fil");
+    expect(collector.matchLocale(["fr-FR"])).toBe("fr");
+    expect(collector.matchLocale([])).toBe("");
     const activity = collector.ringCommand([0x43, 0x26, 0x11, 0x27, 36, 0x00, 0x01, 0x64, 0x00, 0xe8, 0x03, 0x2c, 0x01]);
     expect(activity[15]).toBe(0x42);
     const steps = collector.parseRingPacket(activity, new Date(2026, 10, 27, 12));

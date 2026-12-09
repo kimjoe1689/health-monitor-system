@@ -408,6 +408,17 @@
             </div>
           </div>
         </div>
+        <div id="ble-pair" class="modal" role="dialog" aria-modal="true" hidden>
+          <div class="modal-card">
+            <h2 data-i18n="ble.pairTitle"></h2>
+            <p class="sub" data-i18n="ble.pairBody"></p>
+            <p id="ble-pair-status" class="sub" data-i18n="ble.pairScanning"></p>
+            <p class="sub" data-i18n="ble.pairBrowser"></p>
+            <div class="modal-actions">
+              <button id="ble-pair-cancel" class="ghost" type="button" data-i18n="ble.pairCancel"></button>
+            </div>
+          </div>
+        </div>
         <section id="view-settings" hidden>
           <div class="forms">
             <section class="panel" id="admin-forms">
@@ -573,13 +584,28 @@
     function supported(code) { return LOCALES.indexOf(code) >= 0; }
     function storedLocale() { try { return localStorage.getItem("bylw_lang") || ""; } catch (e) { return ""; } }
     function setLocale(code, persist) {
-      locale = supported(code) ? code : "en";
-      if (persist) { try { localStorage.setItem("bylw_lang", locale); } catch (e) { /* private mode */ } }
+      var follow = !code || code === "system";
+      locale = follow ? systemLocale() : (supported(code) ? code : systemLocale());
+      if (persist) {
+        try {
+          if (follow) localStorage.removeItem("bylw_lang");
+          else localStorage.setItem("bylw_lang", locale);
+        } catch (e) { /* private mode */ }
+      }
       document.documentElement.lang = locale;
       document.documentElement.dir = RTL[locale] ? "rtl" : "ltr";
       applyStatic();
       if (!$("app").hidden) { paintUser(); showView(state.view); renderAll(); if (state.rq) renderRQ(); renderPairNote(); }
       if (state.error) showError(state.error);
+      refreshDialogs();
+    }
+    function systemLocale() {
+      var tags = [];
+      if (navigator.languages && navigator.languages.length) {
+        for (var i = 0; i < navigator.languages.length; i++) tags.push(navigator.languages[i]);
+      } else if (navigator.language) tags.push(navigator.language);
+      if (document.documentElement.lang) tags.push(document.documentElement.lang);
+      return (window.BylwCollector && BylwCollector.matchLocale(tags)) || "en";
     }
     function applyStatic() {
       document.title = t("app.title");
@@ -597,7 +623,12 @@
           option.lang = code;
           select.append(option);
         });
-        select.value = locale;
+        var saved = storedLocale();
+        var follow = document.createElement("option");
+        follow.value = "system";
+        follow.textContent = t("lang.system");
+        select.insertBefore(follow, select.firstChild);
+        select.value = supported(saved) ? saved : "system";
       });
       renderExports();
     }
@@ -1419,14 +1450,29 @@
       $("pair-note").textContent = t("pair.note", { device: state.pair.device_id });
     }
     document.querySelectorAll("[data-lang-select]").forEach(function (select) {
-      select.addEventListener("change", function () { setLocale(select.value, true); });
+      select.addEventListener("change", function () { setLocale(select.value === "system" ? "" : select.value, true); });
     });
     var bleState = { deviceId: "", token: "", sessionId: "", seq: 0, started: 0, peripheral: null, queue: null, live: {}, log: [] };
     function bleCreds() {
       try { return JSON.parse(localStorage.getItem("bylw_web_ble") || "null"); } catch (e) { return null; }
     }
     function saveBleCreds(creds) { localStorage.setItem("bylw_web_ble", JSON.stringify(creds)); }
-    function bleStatus(key) { var node = $("ble-status"); if (node) node.textContent = t(key); }
+    function bleStatus(key) { bleState.statusKey = key; var node = $("ble-status"); if (node) node.textContent = t(key); }
+    function refreshDialogs() {
+      var account = $("account-modal");
+      if (account && !account.hidden && $("account-roles")) {
+        $("account-modal-title").textContent = accountEditing ? t("users.edit") : t("users.add");
+        var selected = Array.prototype.map.call($("account-roles").querySelectorAll("input:checked"), function (input) { return input.value; });
+        paintRoles(accountEditing ? accountEditing.kind : $("account-kind").value, selected);
+        if ($("account-password") && $("account-eye")) $("account-eye").textContent = $("account-password").type === "text" ? t("login.hidePassword") : t("login.showPassword");
+      }
+      if (bleState && bleState.statusKey) bleStatus(bleState.statusKey);
+      if (bleState && bleState.pairKey) {
+        var pair = $("ble-pair-status");
+        if (pair) pair.textContent = t(bleState.pairKey);
+      }
+      if (typeof renderBle === "function") renderBle();
+    }
     function renderBle() {
       var live = $("ble-live");
       if (!live) return;
@@ -1581,7 +1627,13 @@
       if (!navigator.bluetooth) { bleStatus("ble.unsupported"); return; }
       if (!window.isSecureContext) { bleStatus("ble.needHttps"); return; }
       bleStatus("ble.connecting");
+      $("ble-pair").hidden = false;
+      bleState.pairKey = "ble.pairScanning";
+      $("ble-pair-status").textContent = t("ble.pairScanning");
       navigator.bluetooth.requestDevice(BylwCollector.bluetoothRequest()).then(function (device) {
+        bleState.pairKey = "ble.pairPaired";
+        $("ble-pair-status").textContent = t("ble.pairPaired");
+        $("ble-pair").hidden = true;
         bleState.peripheral = device;
         device.addEventListener("gattserverdisconnected", function () { bleStatus("ble.disconnected"); });
         return ensureBleDevice().then(function () { return device.gatt.connect(); }).then(function (server) {
@@ -1595,7 +1647,11 @@
             startRing(server, device)
           ]);
         });
-      }).catch(function () { bleStatus("ble.syncFailed"); });
+      }).catch(function () {
+        bleState.pairKey = "ble.pairCancelled";
+        $("ble-pair-status").textContent = t("ble.pairCancelled");
+        bleStatus("ble.disconnected");
+      });
     }
     function disconnectBle() {
       if (bleState.ringTimer) clearInterval(bleState.ringTimer);
@@ -1607,6 +1663,7 @@
       bleStatus("ble.disconnected");
     }
     $("ble-connect").addEventListener("click", connectBle);
+    $("ble-pair-cancel").addEventListener("click", function () { $("ble-pair").hidden = true; });
     $("ble-disconnect").addEventListener("click", disconnectBle);
     $("login-eye").addEventListener("click", function () { toggleSecret($("login-eye"), $("login-password")); });
     $("account-eye").addEventListener("click", function () { toggleSecret($("account-eye"), $("account-password")); });
@@ -1727,7 +1784,7 @@
       }).catch(showError);
     });
     var initial = storedLocale();
-    setLocale(supported(initial) ? initial : document.documentElement.lang, false);
+    setLocale(supported(initial) ? initial : "", false);
     if (token()) {
       state.token = token();
       state.role = sessionStorage.getItem("bylw_role") || "";

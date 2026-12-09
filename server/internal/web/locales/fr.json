@@ -347,5 +347,13 @@
   "users.actions": "Actions",
   "users.edit": "Modifier",
   "users.enable": "Activer",
-  "users.disable": "Désactiver"
+  "users.disable": "Désactiver",
+  "lang.system": "Système",
+  "ble.pairTitle": "Associer un capteur",
+  "ble.pairBody": "Choisissez un tensiomètre, une ceinture cardiaque ou une Smart Ring. Cette fenêtre suit la langue actuelle.",
+  "ble.pairScanning": "Recherche…",
+  "ble.pairPaired": "Associé",
+  "ble.pairCancelled": "Association annulée.",
+  "ble.pairCancel": "Annuler",
+  "ble.pairBrowser": "La fenêtre d’association du navigateur utilise la langue du navigateur."
 }
