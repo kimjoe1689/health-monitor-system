@@ -333,6 +333,8 @@
   "ble.failed": "失敗",
   "ble.overflow": "破棄",
   "login.clientHint": "患者・医師・介護者はアプリで Gmail からサインインします。このページはデータ収集コンソールだけです。",
+  "login.download": "Android アプリをダウンロード",
+  "login.downloadHint": "ご自身のスマートフォンにアプリをインストールできます。このパッケージは 64 ビットの Android 端末向けです。",
   "login.showPassword": "表示",
   "login.hidePassword": "隠す",
   "users.colKind": "アカウント",

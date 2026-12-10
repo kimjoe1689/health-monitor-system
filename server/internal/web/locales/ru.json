@@ -333,6 +333,8 @@
   "ble.failed": "Ошибка",
   "ble.overflow": "Отброшено",
   "login.clientHint": "Пациенты, врачи и помощники входят через Gmail в приложении. Эта страница только консоль данных.",
+  "login.download": "Скачать приложение Android",
+  "login.downloadHint": "Приложение можно установить на свой телефон. Этот пакет предназначен для 64-битных телефонов Android.",
   "login.showPassword": "Показать",
   "login.hidePassword": "Скрыть",
   "users.colKind": "Аккаунт",

@@ -333,6 +333,8 @@
   "ble.failed": "Nabigo",
   "ble.overflow": "Binitawan",
   "login.clientHint": "Ang mga pasyente, doktor at tagapag-alaga ay nagsa-sign in gamit ang Gmail sa app. Ang pahinang ito ay console ng datos lamang.",
+  "login.download": "I-download ang Android app",
+  "login.downloadHint": "Maaari mong i-install ang app sa sarili mong telepono. Ang paketeng ito ay para sa 64-bit na Android.",
   "login.showPassword": "Ipakita",
   "login.hidePassword": "Itago",
   "users.colKind": "Account",

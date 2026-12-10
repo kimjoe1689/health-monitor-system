@@ -333,6 +333,8 @@
   "ble.failed": "Failed",
   "ble.overflow": "Dropped",
   "login.clientHint": "Patients, doctors, and caregivers sign in with Gmail in the app. This page is only the data console.",
+  "login.download": "Download the Android app",
+  "login.downloadHint": "You can install the app on your own phone. This package is for 64-bit Android phones.",
   "login.showPassword": "Show",
   "login.hidePassword": "Hide",
   "users.colKind": "Account",

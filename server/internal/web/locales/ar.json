@@ -333,6 +333,8 @@
   "ble.failed": "فشل",
   "ble.overflow": "أُسقط",
   "login.clientHint": "يدخل المرضى والأطباء ومقدمو الرعاية بحساب Gmail في التطبيق. هذه الصفحة لوحة البيانات فقط.",
+  "login.download": "تنزيل تطبيق أندرويد",
+  "login.downloadHint": "يمكنك تثبيت التطبيق على هاتفك. هذه الحزمة لهواتف أندرويد بمعمارية 64 بت.",
   "login.showPassword": "إظهار",
   "login.hidePassword": "إخفاء",
   "users.colKind": "الحساب",

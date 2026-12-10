@@ -333,6 +333,8 @@
   "ble.failed": "Échecs",
   "ble.overflow": "Abandonnées",
   "login.clientHint": "Les patients, médecins et aidants se connectent avec Gmail dans l’application. Cette page est seulement la console de données.",
+  "login.download": "Télécharger l’application Android",
+  "login.downloadHint": "Vous pouvez installer l’application sur votre téléphone. Ce paquet convient aux téléphones Android 64 bits.",
   "login.showPassword": "Afficher",
   "login.hidePassword": "Masquer",
   "users.colKind": "Compte",

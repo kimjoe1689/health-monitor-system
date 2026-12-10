@@ -333,6 +333,8 @@
   "ble.failed": "असफल",
   "ble.overflow": "छोड़ा",
   "login.clientHint": "रोगी, चिकित्सक और देखभालकर्ता ऐप में Gmail से साइन इन करते हैं। यह पृष्ठ केवल डेटा कंसोल है।",
+  "login.download": "Android ऐप डाउनलोड करें",
+  "login.downloadHint": "आप ऐप अपने फ़ोन पर स्वयं स्थापित कर सकते हैं। यह पैकेज 64-बिट Android फ़ोन के लिए है।",
   "login.showPassword": "दिखाएँ",
   "login.hidePassword": "छिपाएँ",
   "users.colKind": "खाता",

@@ -23,3 +23,10 @@ binding = "DB"
 database_name = "bylwapp"
 database_id = "08d48fd3-9a20-48e4-92ad-9d1bf15b6aad"
 migrations_dir = "migrations"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+html_handling = "none"
+not_found_handling = "none"
+run_worker_first = false

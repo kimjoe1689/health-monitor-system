@@ -333,6 +333,8 @@
   "ble.failed": "Fehlgeschlagen",
   "ble.overflow": "Verworfen",
   "login.clientHint": "Patienten, Ärztinnen und Pflegepersonen melden sich in der App mit Gmail an. Diese Seite ist nur die Datenkonsole.",
+  "login.download": "Android-App herunterladen",
+  "login.downloadHint": "Sie können die App selbst auf dem Telefon installieren. Dieses Paket ist für 64-Bit-Android-Telefone.",
   "login.showPassword": "Zeigen",
   "login.hidePassword": "Verbergen",
   "users.colKind": "Konto",

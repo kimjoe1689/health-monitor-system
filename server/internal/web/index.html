@@ -69,6 +69,7 @@
     .ghost { background: white; border-color: var(--line); color: var(--ink); min-width: 84px; }
     .login-error { display: none; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--bad-bg); color: var(--bad); }
     .login-foot { margin-top: 16px; color: var(--muted); font-size: 12px; }
+    a.login-foot { display: inline-block; color: var(--brand); font-weight: 650; }
     .shell { min-height: 100vh; display: flex; }
     .sidebar { min-width: 240px; width: clamp(240px, 20vw, 290px); flex: none; background: var(--sidebar); color: var(--side-text); display: flex; flex-direction: column; padding: 18px 12px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
     .side-brand { display: flex; gap: 10px; align-items: center; padding: 4px 8px 18px; color: white; }
@@ -79,7 +80,8 @@
     .nav button svg { width: 18px; height: 18px; flex: none; }
     .nav button.active { background: rgba(255,255,255,0.1); color: white; font-weight: 650; }
     .nav .split { height: 1px; background: rgba(255,255,255,0.08); margin: 8px 8px; }
-    .side-note { margin-top: auto; padding: 12px 10px 4px; font-size: 12px; color: #8eaaa4; }
+    .side-download { margin-top: auto; padding: 12px 10px 0; color: #d7efe9; font-size: 13px; }
+    .side-note { margin-top: 0; padding: 8px 10px 4px; font-size: 12px; color: #8eaaa4; }
     .workspace { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .topbar { min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 8px 22px; background: rgba(255,255,255,0.92); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; backdrop-filter: blur(10px); }
     .topbar h1 { font-size: 18px; letter-spacing: -0.02em; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -191,6 +193,8 @@
       <button class="primary" type="submit" data-i18n="login.submit"></button>
       <div id="login-error" class="login-error" role="alert"></div>
       <p class="login-foot" data-i18n="login.clientHint"></p>
+      <a class="login-foot" href="/download/bylwapp.apk" data-i18n="login.download"></a>
+      <p class="login-foot" data-i18n="login.downloadHint"></p>
       <p class="login-foot" data-i18n="login.foot"></p>
     </form>
   </div>
@@ -213,6 +217,7 @@
         <div class="split"></div>
         <button type="button" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9c.3.6.9 1 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i18n="nav.settings"></span></button>
       </nav>
+      <a class="side-download" href="/download/bylwapp.apk" data-i18n="login.download"></a>
       <p class="side-note" data-i18n="side.note"></p>
     </aside>
     <div id="backdrop" class="backdrop"></div>

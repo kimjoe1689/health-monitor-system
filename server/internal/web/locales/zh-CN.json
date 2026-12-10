@@ -333,6 +333,8 @@
   "ble.failed": "失败",
   "ble.overflow": "丢弃",
   "login.clientHint": "病人、医生和护理者在应用里用 Gmail 登录。这个页面只是数据采集后台。",
+  "login.download": "下载 Android 应用",
+  "login.downloadHint": "可以在自己的手机上安装应用。当前安装包适用于 64 位安卓手机。",
   "login.showPassword": "显示",
   "login.hidePassword": "隐藏",
   "users.colKind": "账号",

@@ -3,6 +3,10 @@ import app from "./http";
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    const url = new URL(request.url);
+    if (request.method === "GET" && url.pathname === "/download/bylwapp.apk") {
+      return androidPackage(env);
+    }
     if (request.method !== "OPTIONS") {
       try {
         await ensureSchema(env.DB);
@@ -17,3 +21,18 @@ export default {
     return app.fetch(request, env, ctx);
   },
 } satisfies ExportedHandler<Env>;
+
+async function androidPackage(env: Env): Promise<Response> {
+  const missing = new Response(JSON.stringify({ error: "download unavailable" }), {
+    status: 404,
+    headers: { "Content-Type": "application/json; charset=utf-8" },
+  });
+  if (!env.ASSETS) return missing;
+  const asset = await env.ASSETS.fetch(new Request("https://assets.local/download/bylwapp.apk"));
+  if (asset.status === 404) return missing;
+  const headers = new Headers(asset.headers);
+  headers.set("Content-Type", "application/vnd.android.package-archive");
+  headers.set("Content-Disposition", 'attachment; filename="bylwapp.apk"');
+  headers.set("Cache-Control", "public, max-age=300");
+  return new Response(asset.body, { status: asset.status, headers });
+}

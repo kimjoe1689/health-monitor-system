@@ -333,6 +333,8 @@
   "ble.failed": "失敗",
   "ble.overflow": "捨棄",
   "login.clientHint": "病人、醫師和照護者在應用程式裡用 Gmail 登入。這個頁面只是資料採集後台。",
+  "login.download": "下載 Android 應用",
+  "login.downloadHint": "可以在自己的手機上安裝應用。目前的安裝包適用於 64 位元 Android 手機。",
   "login.showPassword": "顯示",
   "login.hidePassword": "隱藏",
   "users.colKind": "帳號",

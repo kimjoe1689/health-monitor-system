@@ -1,0 +1,55 @@
+name: Android download package
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "app/**"
+      - ".github/workflows/android-apk.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    name: Build arm64 APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve packages
+        working-directory: app
+        run: flutter pub get
+
+      - name: Generate localizations
+        working-directory: app
+        run: flutter gen-l10n
+
+      - name: Build the 64-bit release package
+        working-directory: app
+        run: flutter build apk --release --target-platform android-arm64
+
+      - name: Store the package for the console download
+        run: |
+          mkdir -p worker/public/download
+          cp app/build/app/outputs/flutter-apk/app-release.apk worker/public/download/bylwapp.apk
+          git add worker/public/download/bylwapp.apk
+          if git diff --cached --quiet; then
+            echo "package unchanged"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update the Android download package."
+          git push

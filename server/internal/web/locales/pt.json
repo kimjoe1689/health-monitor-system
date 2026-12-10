@@ -333,6 +333,8 @@
   "ble.failed": "Falhadas",
   "ble.overflow": "Descartadas",
   "login.clientHint": "Pacientes, médicos e cuidadores entram com Gmail na aplicação. Esta página é só a consola de dados.",
+  "login.download": "Transferir a aplicação Android",
+  "login.downloadHint": "Pode instalar a aplicação no seu telemóvel. Este pacote destina-se a telemóveis Android de 64 bits.",
   "login.showPassword": "Mostrar",
   "login.hidePassword": "Ocultar",
   "users.colKind": "Conta",

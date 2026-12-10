@@ -1,4 +1,5 @@
 interface SecretBindings {
+  ASSETS?: Fetcher;
   BOOTSTRAP_ADMIN_USER?: string;
   BOOTSTRAP_ADMIN_PASSWORD?: string;
   TEST_MIGRATIONS?: Array<{ name: string; queries: string[] }>;
