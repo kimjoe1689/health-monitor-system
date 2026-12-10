@@ -76,7 +76,16 @@ func Provider(email, idToken string) (string, error) {
 // HashPassword stores PBKDF2-SHA256 in the same form as the Worker:
 // pbkdf2-sha256$iterations$saltHex$hashHex.
 func HashPassword(password string) (string, error) {
-	if len(password) < 8 {
+	return hashPassword(password, 8)
+}
+
+// HashShortPassword is only for the seeded demo accounts whose password is qwe123.
+func HashShortPassword(password string) (string, error) {
+	return hashPassword(password, 6)
+}
+
+func hashPassword(password string, min int) (string, error) {
+	if len(password) < min {
 		return "", ErrPassword
 	}
 	salt := make([]byte, 16)

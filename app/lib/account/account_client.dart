@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'package:bylwapp/account/google_email.dart';
+
 class AccountException implements Exception {
   AccountException(this.message, {this.statusCode});
 
@@ -94,11 +96,17 @@ class AccountClient {
     required String email,
     required String password,
   }) {
-    return _post('/api/v1/auth/login', {
-      'email': email,
+    final gmail = normalizeGoogleEmail(email);
+    final body = <String, String>{
       'password': password,
       'audience': 'client',
-    }, expectUser: false);
+    };
+    if (gmail != null) {
+      body['email'] = gmail;
+    } else {
+      body['username'] = email.trim();
+    }
+    return _post('/api/v1/auth/login', body, expectUser: false);
   }
 
   Future<AccountSession> _post(
@@ -130,8 +138,12 @@ class AccountClient {
       );
     }
     final user = json['user'];
-    final email = (json['email'] ?? (user is Map ? user['email'] : null))
+    final rawEmail = (json['email'] ?? (user is Map ? user['email'] : null))
         ?.toString();
+    final username = json['username']?.toString();
+    final email = (rawEmail != null && rawEmail.isNotEmpty)
+        ? rawEmail
+        : username;
     final name =
         (json['display_name'] ?? (user is Map ? user['display_name'] : null))
             ?.toString() ??

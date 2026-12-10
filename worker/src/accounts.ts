@@ -13,6 +13,7 @@ export type AppUser = {
   updated_at: string;
   last_login_at: string | null;
   device_count: number;
+  username?: string;
 };
 
 const COLS =
@@ -44,7 +45,8 @@ export function displayName(name: string, email: string): string {
 }
 
 export function publicUser(row: AppUser): AppUser {
-  return { ...row, device_count: row.device_count ?? 0 };
+  const email = row.email.toLowerCase().endsWith("@local.invalid") ? "" : row.email;
+  return { ...row, email, device_count: row.device_count ?? 0 };
 }
 
 function mapUser(row: Omit<AppUser, "device_count"> | null): AppUser | null {
@@ -100,6 +102,31 @@ export async function loginAppUser(
   ]);
   const user = await appUserByEmail(db, email);
   return user ? { token, user } : null;
+}
+
+export async function loginAppUserByUsername(
+  db: D1Database,
+  username: string,
+  password: string,
+  ttlMs: number,
+): Promise<{ token: string; user: AppUser } | null> {
+  const name = username.trim();
+  const row = await db
+    .prepare("SELECT id, email, password_hash, status FROM app_users WHERE username = ?")
+    .bind(name)
+    .first<{ id: number; email: string; password_hash: string; status: string }>();
+  if (!row || row.status !== "active" || !(await verifyPassword(password, row.password_hash))) {
+    return null;
+  }
+  const token = randomToken();
+  const now = nowNano();
+  const expires = nowNano(new Date(Date.now() + ttlMs));
+  await db.batch([
+    db.prepare("UPDATE app_users SET last_login_at = ?, updated_at = ? WHERE id = ?").bind(now, now, row.id),
+    db.prepare("INSERT INTO app_sessions(token_hash, app_user_id, expires_at) VALUES (?, ?, ?)").bind(await sha256Hex(token), row.id, expires),
+  ]);
+  const user = await appUserByEmail(db, row.email);
+  return user ? { token, user: { ...user, username: name } } : null;
 }
 
 export async function appUserByToken(db: D1Database, token: string): Promise<AppUser | null> {

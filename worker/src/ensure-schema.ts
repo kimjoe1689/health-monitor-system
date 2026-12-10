@@ -1,4 +1,5 @@
 import { ENSURE_SQL } from "./ensure-sql";
+import { seedTestAccounts } from "./test-accounts";
 
 const pending = new WeakMap<D1Database, Promise<void>>();
 
@@ -35,6 +36,13 @@ async function apply(db: D1Database): Promise<void> {
   // A database that already serves traffic must stay up if one additive
   // statement is rejected. A brand-new database still fails closed.
   if (failed && !(await coreTablesReady(db))) throw failed;
+  if (await coreTablesReady(db)) {
+    try {
+      await seedTestAccounts(db);
+    } catch (err) {
+      console.log(JSON.stringify({ level: "error", msg: "test accounts were not seeded", err: String(err) }));
+    }
+  }
 }
 
 /** One shared promise per database so concurrent first requests do not race DDL. */

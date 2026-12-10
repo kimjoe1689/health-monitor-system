@@ -263,7 +263,7 @@ func publicAppUser(user store.AppUser) map[string]any {
 	}
 	return map[string]any{
 		"id":            user.ID,
-		"email":         user.Email,
+		"email":         visibleAccountEmail(user.Email),
 		"display_name":  user.DisplayName,
 		"role":          user.Role,
 		"roles":         rolesOrPublic(user),
@@ -274,6 +274,13 @@ func publicAppUser(user store.AppUser) map[string]any {
 		"last_login_at": last,
 		"device_count":  user.DeviceCount,
 	}
+}
+
+func visibleAccountEmail(email string) string {
+	if strings.HasSuffix(strings.ToLower(email), "@local.invalid") {
+		return ""
+	}
+	return email
 }
 
 func rolesOrPublic(user store.AppUser) []string {

@@ -325,7 +325,33 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &body) {
 		return
 	}
-	if strings.TrimSpace(body.Username) != "" {
+	username := strings.TrimSpace(body.Username)
+	if username != "" && strings.TrimSpace(body.Email) == "" {
+		token, user, err := h.store.LoginAppUserByUsername(r.Context(), username, body.Password, 12*time.Hour)
+		if err == nil {
+			writeJSON(w, http.StatusOK, map[string]any{
+				"token": token, "username": username, "email": user.Email, "display_name": user.DisplayName,
+				"role": user.Role, "roles": user.Roles, "audience": "client", "user": publicAppUser(user),
+			})
+			return
+		}
+		if !errors.Is(err, store.ErrNotFound) {
+			h.storeError(w, r, err, "login failed")
+			return
+		}
+		staff, err := h.store.HasConsoleUsername(r.Context(), username)
+		if err != nil {
+			h.storeError(w, r, err, "login failed")
+			return
+		}
+		if staff {
+			writeError(w, http.StatusBadRequest, "console sign-in is separate")
+			return
+		}
+		writeError(w, http.StatusUnauthorized, "invalid credentials")
+		return
+	}
+	if username != "" {
 		writeError(w, http.StatusBadRequest, "console sign-in is separate")
 		return
 	}

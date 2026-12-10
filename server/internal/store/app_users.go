@@ -102,6 +102,67 @@ func (s *Store) LoginAppUser(ctx context.Context, email, password string, ttl ti
 	return token, user, err
 }
 
+// LoginAppUserByUsername signs in an account that has no bound Gmail.
+func (s *Store) LoginAppUserByUsername(ctx context.Context, username, password string, ttl time.Duration) (string, AppUser, error) {
+	var stored, status, email string
+	var id int64
+	err := s.read.QueryRowContext(ctx, `SELECT id, email, password_hash, status FROM app_users WHERE username = ?`, strings.TrimSpace(username)).Scan(&id, &email, &stored, &status)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", AppUser{}, ErrNotFound
+	}
+	if err != nil {
+		return "", AppUser{}, err
+	}
+	ok, err := account.VerifyPassword(password, stored)
+	if err != nil {
+		return "", AppUser{}, err
+	}
+	if !ok || status != "active" {
+		return "", AppUser{}, ErrNotFound
+	}
+	token, tokenHash, err := newToken()
+	if err != nil {
+		return "", AppUser{}, err
+	}
+	now := time.Now().UTC()
+	expires := now.Add(ttl)
+	var user AppUser
+	err = s.writeTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `UPDATE app_users SET last_login_at = ?, updated_at = ? WHERE id = ?`,
+			now.Format(time.RFC3339Nano), now.Format(time.RFC3339Nano), id); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO app_sessions(token_hash, app_user_id, expires_at) VALUES (?, ?, ?)`,
+			tokenHash, id, expires.Format(time.RFC3339Nano)); err != nil {
+			return err
+		}
+		user, err = appUserByID(ctx, tx, id)
+		return err
+	})
+	if err != nil {
+		return "", AppUser{}, err
+	}
+	user.Email = visibleEmail(user.Email)
+	return token, user, nil
+}
+
+func visibleEmail(email string) string {
+	if strings.HasSuffix(strings.ToLower(email), "@local.invalid") {
+		return ""
+	}
+	return email
+}
+
+// HasConsoleUsername reports whether a staff username exists.
+func (s *Store) HasConsoleUsername(ctx context.Context, username string) (bool, error) {
+	var id int64
+	err := s.read.QueryRowContext(ctx, `SELECT id FROM users WHERE username = ?`, strings.TrimSpace(username)).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 // AppUserByToken loads the account behind a session token.
 func (s *Store) AppUserByToken(ctx context.Context, token string) (AppUser, error) {
 	var id int64

@@ -90,6 +90,9 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 	if err := bootstrapAdmin(ctx, st, getenv, logger); err != nil {
 		return err
 	}
+	if err := st.SeedDemoAccounts(ctx); err != nil {
+		return fmt.Errorf("seed demo accounts: %w", err)
+	}
 
 	drain := &lifecycle.Drain{}
 	srv := &http.Server{

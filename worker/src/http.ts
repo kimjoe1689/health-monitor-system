@@ -23,6 +23,7 @@ import {
   displayName,
   isUniqueError,
   loginAppUser,
+  loginAppUserByUsername,
   normalizeGoogleEmail,
   publicUser,
   registerAppUser,
@@ -216,8 +217,27 @@ app.post("/api/v1/auth/login", async (c) => {
   const body = await readJSON(c.req.raw);
   if (!body.ok) return json(400, { error: "invalid JSON" });
   const username = typeof body.value.username === "string" ? body.value.username.trim() : "";
-  if (username !== "") return json(400, { error: "console sign-in is separate" });
   const emailRaw = typeof body.value.email === "string" ? body.value.email : "";
+  if (username !== "" && emailRaw.trim() === "") {
+    const named = await loginAppUserByUsername(c.env.DB, username, typeof body.value.password === "string" ? body.value.password : "", SESSION_TTL_MS);
+    if (named) {
+      const user = publicUser(named.user);
+      return json(200, {
+        token: named.token,
+        username,
+        email: user.email,
+        display_name: named.user.display_name,
+        role: named.user.role,
+        roles: named.user.roles ?? [named.user.role],
+        audience: "client",
+        user,
+      });
+    }
+    const staff = await c.env.DB.prepare("SELECT id FROM users WHERE username = ?").bind(username).first();
+    if (staff) return json(400, { error: "console sign-in is separate" });
+    return json(401, { error: "invalid credentials" });
+  }
+  if (username !== "") return json(400, { error: "console sign-in is separate" });
   const normalized = normalizeGoogleEmail(emailRaw);
   if (!normalized.email) return json(400, { error: normalized.error ?? "email is required" });
   const password = typeof body.value.password === "string" ? body.value.password : "";

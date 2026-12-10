@@ -59,12 +59,17 @@ class _AccountScreenState extends State<AccountScreen> {
   Future<void> _submit() async {
     final l = context.l10n;
     final email = normalizeGoogleEmail(_email.text);
-    if (email == null) {
-      setState(() => _error = l.accountEmailInvalid);
-      return;
-    }
-    if (_password.text.length < 8) {
-      setState(() => _error = l.accountPasswordShort);
+    if (_registering) {
+      if (email == null) {
+        setState(() => _error = l.accountEmailInvalid);
+        return;
+      }
+      if (_password.text.length < 8) {
+        setState(() => _error = l.accountPasswordShort);
+        return;
+      }
+    } else if (_email.text.trim().isEmpty || _password.text.isEmpty) {
+      setState(() => _error = l.accountAuthFailed);
       return;
     }
     setState(() {
@@ -74,12 +79,15 @@ class _AccountScreenState extends State<AccountScreen> {
     try {
       final session = _registering
           ? await widget.client.register(
-              email: email,
+              email: email!,
               password: _password.text,
               role: _role,
               displayName: _name.text,
             )
-          : await widget.client.login(email: email, password: _password.text);
+          : await widget.client.login(
+              email: _email.text.trim(),
+              password: _password.text,
+            );
       await widget.store.write(session);
       widget.onChanged?.call();
       if (mounted) Navigator.of(context).maybePop();
