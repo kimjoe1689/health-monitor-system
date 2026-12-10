@@ -89,4 +89,8 @@ func TestCollectedReadingBelongsToTheChosenAccount(t *testing.T) {
 	if !strings.Contains(again.Body.String(), `"owner_username":"doctor2"`) {
 		t.Fatalf("client owner missing: %s", again.Body.String())
 	}
+	one := do(t, srv, http.MethodGet, "/api/v1/dashboard/events?owner=doctor1", nil, admin)
+	if one.Code != http.StatusOK || !strings.Contains(one.Body.String(), `"owner_username":"doctor1"`) || strings.Contains(one.Body.String(), `"owner_username":"doctor2"`) {
+		t.Fatalf("account filter %d %s", one.Code, one.Body.String())
+	}
 }

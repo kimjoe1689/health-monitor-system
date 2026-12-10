@@ -498,7 +498,7 @@ func (h *handler) readBack(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *handler) events(w http.ResponseWriter, r *http.Request) {
-	items, err := h.store.ListEvents(r.Context(), 100)
+	items, err := h.store.ListEvents(r.Context(), 100, strings.TrimSpace(r.URL.Query().Get("owner")))
 	if err != nil {
 		h.storeError(w, r, err, "list failed")
 		return

@@ -625,7 +625,7 @@ app.get("/api/v1/dashboard/events", async (c) => {
   if (user instanceof Response) {
     return user;
   }
-  const items = await listEvents(c.env.DB, 100);
+  const items = await listEvents(c.env.DB, 100, c.req.query("owner") ?? "");
   return json(200, {
     note: "最近 100 条是可见性视图，不是丢失清单，也不是论文第四章的结果。",
     events: items.map(storedEventJSON),

@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"time"
 
 	"github.com/kimjoe1689/health-monitor-system/server/schema"
@@ -502,16 +503,18 @@ func (s *Store) GetEvent(ctx context.Context, deviceID, eventID string) (StoredE
 	return StoredEvent{Event: event, PayloadHash: hash, CanonicalJSON: body, ServerReceivedAt: at}, nil
 }
 
-func (s *Store) ListEvents(ctx context.Context, limit int) ([]StoredEvent, error) {
+func (s *Store) ListEvents(ctx context.Context, limit int, owner string) ([]StoredEvent, error) {
 	if limit <= 0 || limit > 500 {
 		limit = 100
 	}
+	owner = strings.ToLower(strings.TrimSpace(owner))
 	rows, err := s.read.QueryContext(ctx, `
 		SELECT e.canonical_json, e.payload_hash, e.server_received_at,
 		       COALESCE(u.username, ''), COALESCE(u.display_name, '')
 		FROM events e
 		LEFT JOIN app_users u ON u.id = e.owner_user_id
-		ORDER BY e.server_received_at DESC, e.event_id DESC LIMIT ?`, limit)
+		WHERE (? = '' OR lower(COALESCE(u.username, '')) = ?)
+		ORDER BY e.server_received_at DESC, e.event_id DESC LIMIT ?`, owner, owner, limit)
 	if err != nil {
 		return nil, err
 	}

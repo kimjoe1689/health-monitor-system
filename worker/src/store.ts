@@ -338,17 +338,19 @@ export async function getEvent(db: D1Database, deviceID: string, eventID: string
     .first<StoredRow>();
 }
 
-export async function listEvents(db: D1Database, limit: number): Promise<StoredRow[]> {
+export async function listEvents(db: D1Database, limit: number, owner = ""): Promise<StoredRow[]> {
   const capped = limit <= 0 || limit > 500 ? 100 : limit;
+  const name = owner.trim().toLowerCase();
   const rows = await db
     .prepare(
       `SELECT e.canonical_json, e.payload_hash, e.server_received_at,
               COALESCE(u.username, '') AS owner_username, COALESCE(u.display_name, '') AS owner_name
        FROM events e
        LEFT JOIN app_users u ON u.id = e.owner_user_id
+       WHERE (? = '' OR lower(COALESCE(u.username, '')) = ?)
        ORDER BY e.server_received_at DESC, e.event_id DESC LIMIT ?`,
     )
-    .bind(capped)
+    .bind(name, name, capped)
     .all<StoredRow>();
   return rows.results;
 }

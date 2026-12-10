@@ -300,11 +300,14 @@
             <div class="panel-head">
               <div><h2 data-i18n="nav.records"></h2><p class="sub" data-i18n="records.note"></p></div>
               <div class="toolbar">
+                <select id="filter-account" data-i18n-attr="aria-label:filter.account"><option value="" data-i18n="filter.allAccounts"></option></select>
                 <select id="filter-type" data-i18n-attr="aria-label:filter.type"><option value="" data-i18n="filter.allTypes"></option></select>
                 <select id="filter-device" data-i18n-attr="aria-label:filter.device"><option value="" data-i18n="filter.allDevices"></option></select>
                 <select id="filter-range" data-i18n-attr="aria-label:filter.time"><option value="all" data-i18n="range.allTime"></option><option value="24h" data-i18n="range.24h"></option><option value="7d" data-i18n="range.7d"></option><option value="30d" data-i18n="range.30d"></option></select>
               </div>
             </div>
+            <p id="record-summary-title" class="sub" data-i18n="records.summary" hidden></p>
+            <div id="record-summary" class="kpi"></div>
             <div id="records"></div>
             <div class="pager"><span id="page-label"></span><span><button class="ghost" id="prev" type="button" data-i18n="pager.prev"></button> <button class="ghost" id="next" type="button" data-i18n="pager.next"></button></span></div>
           </section>
@@ -521,7 +524,7 @@
     };
     var PREFER = ["heart_rate", "blood_pressure", "spo2", "temperature", "steps", "stress", "hrv"];
     var locale = "en";
-    var state = { token: "", role: "", roles: [], username: "", view: "overview", devices: [], events: [], conflicts: [], series: [], seriesType: "heart_rate", seriesTouched: false, range: "7d", page: 1, pageSize: 8, loading: false, updatedAt: null, rq: null, recon: null, pair: null, error: null, autoBusy: false, refreshGen: 0 };
+    var state = { token: "", role: "", roles: [], username: "", view: "overview", devices: [], events: [], recordEvents: null, recordOwner: "", accounts: null, conflicts: [], series: [], seriesType: "heart_rate", seriesTouched: false, range: "7d", page: 1, pageSize: 8, loading: false, updatedAt: null, rq: null, recon: null, pair: null, error: null, autoBusy: false, refreshGen: 0, recordGen: 0 };
     function $(id) { return document.getElementById(id); }
     function fmtInt(value) {
       var n = Number(value);
@@ -838,6 +841,7 @@
       if (name === "research") ensureRQ();
       if (name === "reconcile") ensureRecon();
       if (name === "users") loadUsers();
+      if (name === "records") ensureAccounts();
       if (name === "doctors") loadDoctors();
       if (name === "settings") loadGoogleSettings();
     }
@@ -1236,16 +1240,78 @@
         return { cells: [nameCell, badge(deviceStatus(device)), device.sensor_kind ? sensorText(device) : "—", device.last_received_at ? relative(device.last_received_at) : t("time.noReport"), bdi(fmtInt(device.event_count || 0)), bdi(fmtInt(device.open_conflicts || 0)), bdi(fmtInt(device.duplicate_acks || 0))] };
       })));
     }
+    function recordSource() {
+      return state.recordOwner ? (state.recordEvents || []) : state.events;
+    }
     function filteredEvents() {
       var type = $("filter-type").value;
       var device = $("filter-device").value;
       var range = $("filter-range").value;
-      return state.events.filter(function (item) {
+      return recordSource().filter(function (item) {
         var event = item.event || {};
         if (type && event.measurement_type !== type) return false;
         if (device && event.device_id !== device) return false;
         if (!within(item.server_received_at, range)) return false;
         return true;
+      });
+    }
+    function fillAccountFilter() {
+      var select = $("filter-account");
+      if (!select) return;
+      var value = select.value || state.recordOwner || "";
+      select.replaceChildren(new Option(t("filter.allAccounts"), ""));
+      (state.accounts || []).forEach(function (user) {
+        if (!user.username) return;
+        var label = accountName(user);
+        if (label && label !== user.username) label = user.username + " · " + label;
+        else label = user.username;
+        select.append(new Option(label, user.username));
+      });
+      if ([].some.call(select.options, function (option) { return option.value === value; })) select.value = value;
+    }
+    function ensureAccounts() {
+      if (state.accounts) {
+        fillAccountFilter();
+        return Promise.resolve();
+      }
+      return api("/api/v1/admin/users").then(function (data) {
+        state.accounts = data.users || [];
+        fillAccountFilter();
+      }).catch(function () { state.accounts = []; });
+    }
+    function reloadAccountEvents() {
+      var owner = state.recordOwner || "";
+      if (!owner) {
+        state.recordEvents = null;
+        return Promise.resolve();
+      }
+      var gen = ++state.recordGen;
+      return api("/api/v1/dashboard/events?owner=" + encodeURIComponent(owner)).then(function (data) {
+        if (gen !== state.recordGen) return;
+        state.recordEvents = (data && data.events) || [];
+      });
+    }
+    function renderRecordSummary(rows) {
+      var host = $("record-summary");
+      if (!host) return;
+      host.replaceChildren();
+      var title = $("record-summary-title");
+      if (title) title.hidden = true;
+      if (!state.recordOwner) return;
+      var latest = {};
+      rows.forEach(function (item) {
+        var type = item.event && item.event.measurement_type;
+        if (!type || latest[type]) return;
+        latest[type] = item;
+      });
+      var types = Object.keys(latest);
+      if (!types.length) return;
+      if (title) title.hidden = false;
+      types.forEach(function (type) {
+        var item = latest[type];
+        var card = el("article", "card");
+        card.append(el("div", "label", typeLabel(type)), el("div", "value", humanValue(item.event || {})), el("div", "hint", item.server_received_at ? relative(item.server_received_at) : ""));
+        host.append(card);
       });
     }
     function fillFilters() {
@@ -1255,7 +1321,7 @@
       var deviceValue = device.value;
       type.replaceChildren(new Option(t("filter.allTypes"), ""));
       var seen = {};
-      state.events.forEach(function (item) { if (item.event) seen[item.event.measurement_type] = true; });
+      recordSource().forEach(function (item) { if (item.event) seen[item.event.measurement_type] = true; });
       TYPES.forEach(function (key) { if (seen[key]) type.append(new Option(t("type." + key), key)); });
       type.value = typeValue;
       device.replaceChildren(new Option(t("filter.allDevices"), ""));
@@ -1263,8 +1329,10 @@
       if ([].some.call(device.options, function (option) { return option.value === deviceValue; })) device.value = deviceValue;
     }
     function renderRecords() {
+      fillAccountFilter();
       fillFilters();
       var rows = filteredEvents();
+      renderRecordSummary(recordSource());
       var pages = Math.max(1, Math.ceil(rows.length / state.pageSize));
       if (state.page > pages) state.page = pages;
       var start = (state.page - 1) * state.pageSize;
@@ -1444,6 +1512,7 @@
         state.devices = Array.isArray(rows[0]) ? rows[0] : [];
         state.events = rows[1] && Array.isArray(rows[1].events) ? rows[1].events : [];
         state.conflicts = Array.isArray(rows[2]) ? rows[2] : [];
+        if (!state.recordOwner) state.recordEvents = null;
         if (!state.seriesTouched) {
           state.seriesType = chooseSeriesType(state.events);
           $("series-type").value = state.seriesType;
@@ -1455,9 +1524,16 @@
         state.updatedAt = new Date();
         if (!quiet) { state.rq = null; state.recon = null; }
         state.loading = false;
-        renderAll();
-        if (!quiet && state.view === "research") ensureRQ();
-        if (!quiet && state.view === "reconcile") ensureRecon();
+        var owned = state.recordOwner
+          ? api("/api/v1/dashboard/events?owner=" + encodeURIComponent(state.recordOwner))
+          : Promise.resolve(null);
+        return owned.then(function (data) {
+          if (gen !== state.refreshGen) return;
+          if (data) state.recordEvents = data.events || [];
+          renderAll();
+          if (!quiet && state.view === "research") ensureRQ();
+          if (!quiet && state.view === "reconcile") ensureRecon();
+        });
       }).catch(function (err) { if (gen === state.refreshGen && !quiet) showError(err); }).then(function () { if (!quiet) setLoading(false); });
     }
     function modalOpen() {
@@ -1832,6 +1908,11 @@
       renderChart();
     });
     ["filter-type", "filter-device", "filter-range"].forEach(function (id) { $(id).addEventListener("change", function () { state.page = 1; renderRecords(); }); });
+    $("filter-account").addEventListener("change", function () {
+      state.recordOwner = $("filter-account").value;
+      state.page = 1;
+      reloadAccountEvents().then(function () { renderRecords(); }).catch(showError);
+    });
     $("prev").addEventListener("click", function () { if (state.page > 1) { state.page--; renderRecords(); } });
     $("next").addEventListener("click", function () { state.page++; renderRecords(); });
     $("drawer-close").addEventListener("click", function () { $("drawer").hidden = true; });

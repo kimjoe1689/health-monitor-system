@@ -67,5 +67,9 @@ describe("collected readings keep the account", () => {
     expect((await call("POST", "/api/v1/devices/phone-own/events", { event: phoneEvent, payload_hash: phoneHash.hash }, phoneToken)).status).toBe(201);
     const again = await call("GET", "/api/v1/dashboard/events", undefined, admin);
     expect(again.text).toContain(`"owner_username":"doctor2"`);
+    const one = await call("GET", "/api/v1/dashboard/events?owner=doctor1", undefined, admin);
+    expect(one.status, one.text).toBe(200);
+    expect(one.text).toContain(`"owner_username":"doctor1"`);
+    expect(one.text).not.toContain(`"owner_username":"doctor2"`);
   });
 });
