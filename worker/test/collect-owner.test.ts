@@ -67,6 +67,16 @@ describe("collected readings keep the account", () => {
     expect((await call("POST", "/api/v1/devices/phone-own/events", { event: phoneEvent, payload_hash: phoneHash.hash }, phoneToken)).status).toBe(201);
     const again = await call("GET", "/api/v1/dashboard/events", undefined, admin);
     expect(again.text).toContain(`"owner_username":"doctor2"`);
+    const bound = await call("POST", "/api/v1/auth/google/bind", {
+      username: "doctor1",
+      password: "qwe123",
+      id_token: "test.doctor.one@gmail.com",
+    });
+    expect(bound.status, bound.text).toBe(200);
+    expect(bound.text).toContain("doctor.one@gmail.com");
+    const googleLogin = await call("POST", "/api/v1/auth/google", { id_token: "test.doctor.one@gmail.com" });
+    expect(googleLogin.status, googleLogin.text).toBe(200);
+    expect(googleLogin.text).toContain(`"audience":"client"`);
     const one = await call("GET", "/api/v1/dashboard/events?owner=doctor1", undefined, admin);
     expect(one.status, one.text).toBe(200);
     expect(one.text).toContain(`"owner_username":"doctor1"`);

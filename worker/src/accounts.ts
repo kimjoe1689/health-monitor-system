@@ -129,6 +129,55 @@ export async function loginAppUserByUsername(
   return user ? { token, user: { ...user, username: name } } : null;
 }
 
+export async function loginAppUserByVerifiedEmail(
+  db: D1Database,
+  email: string,
+  ttlMs: number,
+): Promise<{ token: string; user: AppUser } | null> {
+  const row = await db.prepare("SELECT id, status FROM app_users WHERE email = ?").bind(email).first<{ id: number; status: string }>();
+  if (!row || row.status !== "active") return null;
+  return openAppSession(db, row.id, email, ttlMs);
+}
+
+export async function bindGoogleToUsername(
+  db: D1Database,
+  username: string,
+  password: string,
+  email: string,
+  ttlMs: number,
+): Promise<{ token: string; user: AppUser } | "missing" | "conflict"> {
+  const row = await db
+    .prepare("SELECT id, email, password_hash, status FROM app_users WHERE username = ?")
+    .bind(username.trim())
+    .first<{ id: number; email: string; password_hash: string; status: string }>();
+  if (!row || row.status !== "active" || !(await verifyPassword(password, row.password_hash))) return "missing";
+  const current = row.email.toLowerCase();
+  if (current !== "" && !current.endsWith("@local.invalid") && current !== email) return "conflict";
+  const other = await db.prepare("SELECT id FROM app_users WHERE email = ? AND id <> ?").bind(email, row.id).first();
+  if (other) return "conflict";
+  const now = nowNano();
+  try {
+    await db.prepare("UPDATE app_users SET email = ?, auth_provider = 'google_oauth', updated_at = ? WHERE id = ?").bind(email, now, row.id).run();
+  } catch (err) {
+    if (isUniqueError(err)) return "conflict";
+    throw err;
+  }
+  const session = await openAppSession(db, row.id, email, ttlMs);
+  return session ?? "missing";
+}
+
+async function openAppSession(db: D1Database, id: number, email: string, ttlMs: number): Promise<{ token: string; user: AppUser } | null> {
+  const token = randomToken();
+  const now = nowNano();
+  const expires = nowNano(new Date(Date.now() + ttlMs));
+  await db.batch([
+    db.prepare("UPDATE app_users SET last_login_at = ?, updated_at = ? WHERE id = ?").bind(now, now, id),
+    db.prepare("INSERT INTO app_sessions(token_hash, app_user_id, expires_at) VALUES (?, ?, ?)").bind(await sha256Hex(token), id, expires),
+  ]);
+  const user = await appUserByEmail(db, email);
+  return user ? { token, user } : null;
+}
+
 export async function appUserByToken(db: D1Database, token: string): Promise<AppUser | null> {
   const row = await db
     .prepare(

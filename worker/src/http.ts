@@ -25,6 +25,8 @@ import {
   isUniqueError,
   loginAppUser,
   loginAppUserByUsername,
+  loginAppUserByVerifiedEmail,
+  bindGoogleToUsername,
   normalizeGoogleEmail,
   publicUser,
   registerAppUser,
@@ -188,6 +190,48 @@ app.post("/api/v1/auth/register", async (c) => {
     if (isUniqueError(err)) return json(409, { error: "email already registered" });
     return failure(err, "register failed");
   }
+});
+
+app.post("/api/v1/auth/google", async (c) => {
+  const body = await readJSON(c.req.raw);
+  if (!body.ok) return json(400, { error: "invalid JSON" });
+  const verified = await verifiedGoogleEmail(c.env, typeof body.value.id_token === "string" ? body.value.id_token : "");
+  if (!verified.email) return json(verified.status ?? 401, { error: verified.error ?? "google id token is not accepted" });
+  const session = await loginAppUserByVerifiedEmail(c.env.DB, verified.email, SESSION_TTL_MS);
+  if (!session) return json(404, { error: "account not bound", email: verified.email });
+  const user = publicUser(session.user);
+  return json(200, {
+    token: session.token,
+    email: user.email,
+    display_name: session.user.display_name,
+    role: session.user.role,
+    roles: session.user.roles ?? [session.user.role],
+    audience: "client",
+    user,
+  });
+});
+
+app.post("/api/v1/auth/google/bind", async (c) => {
+  const body = await readJSON(c.req.raw);
+  if (!body.ok) return json(400, { error: "invalid JSON" });
+  const verified = await verifiedGoogleEmail(c.env, typeof body.value.id_token === "string" ? body.value.id_token : "");
+  if (!verified.email) return json(verified.status ?? 401, { error: verified.error ?? "google id token is not accepted" });
+  const username = typeof body.value.username === "string" ? body.value.username : "";
+  const password = typeof body.value.password === "string" ? body.value.password : "";
+  const session = await bindGoogleToUsername(c.env.DB, username, password, verified.email, SESSION_TTL_MS);
+  if (session === "missing") return json(401, { error: "invalid credentials" });
+  if (session === "conflict") return json(409, { error: "email already registered" });
+  const user = publicUser(session.user);
+  return json(200, {
+    token: session.token,
+    username: username.trim(),
+    email: user.email,
+    display_name: session.user.display_name,
+    role: session.user.role,
+    roles: session.user.roles ?? [session.user.role],
+    audience: "client",
+    user,
+  });
 });
 
 app.post("/api/v1/admin/login", async (c) => {
@@ -1508,4 +1552,23 @@ async function reports(db: D1Database): Promise<{ rq1: RQ1; rq2: RQ2; rq3: Retur
     rq3: summarizeRQ3(tally.stored, tally.duplicates, tally.conflicts),
     rq4: summarizeRQ4(found.events),
   };
+}
+
+async function verifiedGoogleEmail(env: Env, token: string): Promise<{ email?: string; error?: string; status?: number }> {
+  const value = token.trim();
+  if (env.TEST_MIGRATIONS && value.startsWith("test.")) {
+    const normalized = normalizeGoogleEmail(value.slice("test.".length));
+    return normalized.email ? { email: normalized.email } : { error: normalized.error, status: 400 };
+  }
+  const settings = await readGoogle(env.DB);
+  if (!settings.google_login_enabled) return { error: "google sign-in is off", status: 400 };
+  const response = await fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(value));
+  if (!response.ok) return { error: "google id token is not accepted", status: 401 };
+  const claims = (await response.json()) as { aud?: string; email?: string; email_verified?: string | boolean };
+  const allowed = [settings.google_web_client_id, settings.google_android_client_id, settings.google_ios_client_id].filter((id) => id.trim() !== "");
+  if (!claims.aud || !allowed.includes(claims.aud) || (claims.email_verified !== "true" && claims.email_verified !== true)) {
+    return { error: "google id token is not accepted", status: 401 };
+  }
+  const normalized = normalizeGoogleEmail(claims.email ?? "");
+  return normalized.email ? { email: normalized.email } : { error: normalized.error ?? "email must be a Gmail address", status: 400 };
 }

@@ -154,6 +154,98 @@ func visibleEmail(email string) string {
 	return email
 }
 
+// LoginVerifiedEmail opens a session after the caller has checked a Google identity.
+func (s *Store) LoginVerifiedEmail(ctx context.Context, email string, ttl time.Duration) (string, AppUser, error) {
+	var id int64
+	var status string
+	err := s.read.QueryRowContext(ctx, `SELECT id, status FROM app_users WHERE email = ?`, email).Scan(&id, &status)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && status != "active") {
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return "", AppUser{}, err
+		}
+		return "", AppUser{}, ErrNotFound
+	}
+	if err != nil {
+		return "", AppUser{}, err
+	}
+	return s.openAppSession(ctx, id, ttl)
+}
+
+// BindGoogleToUsername attaches a verified Gmail address to an existing username account.
+func (s *Store) BindGoogleToUsername(ctx context.Context, username, password, email string, ttl time.Duration) (string, AppUser, error) {
+	var id int64
+	var stored, status, current string
+	err := s.read.QueryRowContext(ctx, `SELECT id, email, password_hash, status FROM app_users WHERE username = ?`, strings.TrimSpace(username)).Scan(&id, &current, &stored, &status)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", AppUser{}, ErrNotFound
+	}
+	if err != nil {
+		return "", AppUser{}, err
+	}
+	ok, err := account.VerifyPassword(password, stored)
+	if err != nil {
+		return "", AppUser{}, err
+	}
+	if !ok || status != "active" {
+		return "", AppUser{}, ErrNotFound
+	}
+	currentLower := strings.ToLower(current)
+	if currentLower != "" && !strings.HasSuffix(currentLower, "@local.invalid") && currentLower != email {
+		return "", AppUser{}, ErrConflict
+	}
+	var other int64
+	err = s.read.QueryRowContext(ctx, `SELECT id FROM app_users WHERE email = ? AND id <> ?`, email, id).Scan(&other)
+	if err == nil {
+		return "", AppUser{}, ErrConflict
+	}
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return "", AppUser{}, err
+	}
+	now := time.Now().UTC().Format(time.RFC3339Nano)
+	if err := s.writeTx(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `UPDATE app_users SET email = ?, auth_provider = 'google_oauth', updated_at = ? WHERE id = ?`, email, now, id)
+		return err
+	}); err != nil {
+		if isUnique(err) {
+			return "", AppUser{}, ErrConflict
+		}
+		return "", AppUser{}, err
+	}
+	token, user, err := s.openAppSession(ctx, id, ttl)
+	if err != nil {
+		return "", AppUser{}, err
+	}
+	user.Email = email
+	return token, user, nil
+}
+
+func (s *Store) openAppSession(ctx context.Context, id int64, ttl time.Duration) (string, AppUser, error) {
+	token, tokenHash, err := newToken()
+	if err != nil {
+		return "", AppUser{}, err
+	}
+	now := time.Now().UTC()
+	expires := now.Add(ttl)
+	var user AppUser
+	err = s.writeTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `UPDATE app_users SET last_login_at = ?, updated_at = ? WHERE id = ?`,
+			now.Format(time.RFC3339Nano), now.Format(time.RFC3339Nano), id); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO app_sessions(token_hash, app_user_id, expires_at) VALUES (?, ?, ?)`,
+			tokenHash, id, expires.Format(time.RFC3339Nano)); err != nil {
+			return err
+		}
+		user, err = appUserByID(ctx, tx, id)
+		return err
+	})
+	if err != nil {
+		return "", AppUser{}, err
+	}
+	user.Email = visibleEmail(user.Email)
+	return token, user, nil
+}
+
 // HasConsoleUsername reports whether a staff username exists.
 func (s *Store) HasConsoleUsername(ctx context.Context, username string) (bool, error) {
 	var id int64

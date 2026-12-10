@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:bylwapp/account/account_client.dart';
 import 'package:bylwapp/account/account_store.dart';
+import 'package:bylwapp/account/google_account.dart';
 import 'package:bylwapp/account/google_email.dart';
 import 'package:bylwapp/l10n/l10n.dart';
 
@@ -11,11 +12,13 @@ class AccountScreen extends StatefulWidget {
     required this.client,
     required this.store,
     this.onChanged,
+    this.pickGoogleAccount = pickDeviceGoogleAccount,
   });
 
   final AccountClient client;
   final AccountStore store;
   final VoidCallback? onChanged;
+  final GoogleAccountPicker pickGoogleAccount;
 
   @override
   State<AccountScreen> createState() => _AccountScreenState();
@@ -30,6 +33,7 @@ class _AccountScreenState extends State<AccountScreen> {
   var _busy = false;
   String? _error;
   String? _google;
+  GoogleAuthConfig? _googleConfig;
 
   @override
   void initState() {
@@ -43,6 +47,7 @@ class _AccountScreenState extends State<AccountScreen> {
       if (!mounted) return;
       final l = context.l10n;
       setState(() {
+        _googleConfig = config;
         _google = config.enabled ? l.googleSignInOn : l.googleSignInOff;
       });
     } catch (_) {}
@@ -88,9 +93,7 @@ class _AccountScreenState extends State<AccountScreen> {
               email: _email.text.trim(),
               password: _password.text,
             );
-      await widget.store.write(session);
-      widget.onChanged?.call();
-      if (mounted) Navigator.of(context).maybePop();
+      await _accept(session);
     } on AccountException catch (error) {
       if (!mounted) return;
       setState(() => _error = _message(l, error));
@@ -100,6 +103,112 @@ class _AccountScreenState extends State<AccountScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _accept(AccountSession session) async {
+    await widget.store.write(session);
+    widget.onChanged?.call();
+    if (mounted) Navigator.of(context).maybePop();
+  }
+
+  Future<void> _googleSignIn() async {
+    final l = context.l10n;
+    final config = _googleConfig;
+    if (config == null || !config.enabled) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final picked = await widget.pickGoogleAccount(config);
+      if (!mounted) return;
+      if (picked == null) {
+        setState(() => _error = l.accountGoogleFailed);
+        return;
+      }
+      try {
+        await _accept(await widget.client.loginWithGoogle(idToken: picked.idToken));
+      } on AccountException catch (error) {
+        if (error.statusCode != 404 || !mounted) {
+          setState(() => _error = _message(l, error));
+          return;
+        }
+        final bound = await _bindExisting(l, picked.idToken, picked.email);
+        if (bound != null) await _accept(bound);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _error = l.accountGoogleFailed);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<AccountSession?> _bindExisting(AppLocalizations l, String idToken, String email) async {
+    final username = TextEditingController();
+    final password = TextEditingController();
+    final bound = await showDialog<AccountSession>(
+      context: context,
+      builder: (context) {
+        String? dialogError;
+        var busy = false;
+        return StatefulBuilder(
+          builder: (context, setLocal) {
+            return AlertDialog(
+              title: Text(l.accountGoogleBindTitle),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l.accountGoogleBindText),
+                  const SizedBox(height: 8),
+                  Text(email),
+                  TextField(
+                    controller: username,
+                    decoration: InputDecoration(labelText: l.accountLoginIdentity),
+                  ),
+                  TextField(
+                    controller: password,
+                    obscureText: true,
+                    decoration: InputDecoration(labelText: l.accountPassword),
+                  ),
+                  if (dialogError != null) Text(dialogError!),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: busy ? null : () => Navigator.pop(context),
+                  child: Text(l.accountGoogleCancel),
+                ),
+                FilledButton(
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          setLocal(() => busy = true);
+                          try {
+                            final session = await widget.client.bindGoogle(
+                              username: username.text.trim(),
+                              password: password.text,
+                              idToken: idToken,
+                            );
+                            if (context.mounted) Navigator.pop(context, session);
+                          } on AccountException catch (error) {
+                            setLocal(() {
+                              busy = false;
+                              dialogError = _message(l, error);
+                            });
+                          }
+                        },
+                  child: Text(l.accountBind),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    username.dispose();
+    password.dispose();
+    return bound;
   }
 
   String _message(AppLocalizations l, AccountException error) {
@@ -142,9 +251,14 @@ class _AccountScreenState extends State<AccountScreen> {
             child: TextField(
               key: const ValueKey('account-email'),
               controller: _email,
-              keyboardType: TextInputType.emailAddress,
+              keyboardType: _registering
+                  ? TextInputType.emailAddress
+                  : TextInputType.text,
               autocorrect: false,
-              decoration: InputDecoration(labelText: l.accountEmail),
+              decoration: InputDecoration(
+                labelText: _registering ? l.accountEmail : l.accountLoginIdentity,
+                helperText: _registering ? null : l.accountLoginHint,
+              ),
             ),
           ),
           if (_registering) ...[
@@ -197,6 +311,13 @@ class _AccountScreenState extends State<AccountScreen> {
               _registering ? l.accountSubmitRegister : l.accountSubmitLogin,
             ),
           ),
+          if (!_registering && _googleConfig != null && _googleConfig!.enabled) ...[
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: _busy ? null : _googleSignIn,
+              child: Text(l.accountGoogle),
+            ),
+          ],
           if (_google != null)
             Text(_google!, key: const ValueKey('google-config')),
           TextButton(

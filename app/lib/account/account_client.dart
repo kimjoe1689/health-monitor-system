@@ -5,10 +5,11 @@ import 'package:http/http.dart' as http;
 import 'package:bylwapp/account/google_email.dart';
 
 class AccountException implements Exception {
-  AccountException(this.message, {this.statusCode});
+  AccountException(this.message, {this.statusCode, this.email});
 
   final String message;
   final int? statusCode;
+  final String? email;
 }
 
 class AccountSession {
@@ -109,6 +110,22 @@ class AccountClient {
     return _post('/api/v1/auth/login', body, expectUser: false);
   }
 
+  Future<AccountSession> loginWithGoogle({required String idToken}) {
+    return _post('/api/v1/auth/google', {'id_token': idToken}, expectUser: false);
+  }
+
+  Future<AccountSession> bindGoogle({
+    required String username,
+    required String password,
+    required String idToken,
+  }) {
+    return _post('/api/v1/auth/google/bind', {
+      'username': username,
+      'password': password,
+      'id_token': idToken,
+    }, expectUser: false);
+  }
+
   Future<AccountSession> _post(
     String path,
     Map<String, String> body, {
@@ -135,6 +152,7 @@ class AccountClient {
       throw AccountException(
         json['error']?.toString() ?? 'request failed',
         statusCode: response.statusCode,
+        email: json['email']?.toString(),
       );
     }
     final user = json['user'];

@@ -74,6 +74,8 @@ func New(st *store.Store, staleAfter time.Duration, opts ...Option) http.Handler
 		r.Head("/", web.Handler())
 		r.Post("/api/v1/auth/register", h.registerAccount)
 		r.Post("/api/v1/auth/login", h.login)
+		r.Post("/api/v1/auth/google", h.loginGoogle)
+		r.Post("/api/v1/auth/google/bind", h.bindGoogle)
 		r.Post("/api/v1/admin/login", h.adminLogin)
 		r.Get("/api/v1/auth/me", h.accountMe)
 		r.Put("/api/v1/doctor/profile", h.saveDoctorProfile)
