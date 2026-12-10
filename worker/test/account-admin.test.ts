@@ -107,4 +107,33 @@ describe("account administration", () => {
     }, token);
     expect(missingEmail.status, missingEmail.text).toBe(400);
   });
+
+  it("saves a six-character password and keeps an unbound client email", async () => {
+    let login = await call("POST", "/api/v1/admin/login", { username: "admin", password: "admin-pass-1" });
+    if (login.status !== 200) login = await call("POST", "/api/v1/admin/login", { username: "admin", password: "Admin-pass-99" });
+    expect(login.status, login.text).toBe(200);
+    const admin = (login.json as { token: string }).token;
+    const users = await call("GET", "/api/v1/admin/users", undefined, admin);
+    expect(users.status, users.text).toBe(200);
+    const created = await call("POST", "/api/v1/admin/accounts", {
+      kind: "console", username: "desk2", roles: ["caregiver"], password: "qwe123",
+    }, admin);
+    expect(created.status, created.text).toBe(201);
+    const consoleID = (created.json as { account: { id: number } }).account.id;
+    const saved = await call("PUT", `/api/v1/admin/accounts/console/${consoleID}`, {
+      email: "", roles: ["caregiver"], password: "qwe123",
+    }, admin);
+    expect(saved.status, saved.text).toBe(200);
+    expect((await call("POST", "/api/v1/admin/login", { username: "desk2", password: "qwe123" })).status).toBe(200);
+    const tooShort = await call("PUT", `/api/v1/admin/accounts/console/${consoleID}`, {
+      email: "", roles: ["caregiver"], password: "abc12",
+    }, admin);
+    expect(tooShort.status, tooShort.text).toBe(400);
+    const patient = (users.json as { users: { kind: string; id: number; display_name: string }[] }).users.find((user) => user.display_name === "病人1");
+    const kept = await call("PUT", `/api/v1/admin/accounts/client/${patient?.id}`, {
+      email: "", roles: ["patient"], password: "qwe123",
+    }, admin);
+    expect(kept.status, kept.text).toBe(200);
+    expect((await call("POST", "/api/v1/auth/login", { username: "patient1", password: "qwe123" })).status).toBe(200);
+  });
 });

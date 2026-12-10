@@ -29,11 +29,12 @@ const (
 var googleEmail = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9._%+-]{0,62}[a-z0-9])?@(gmail\.com|googlemail\.com)$`)
 
 var (
-	ErrEmailRequired = errors.New("email is required")
-	ErrEmailInvalid  = errors.New("email must be a Gmail address")
-	ErrRole          = errors.New("role is not allowed")
-	ErrPassword      = errors.New("password must be at least 8 characters")
-	ErrIDToken       = errors.New("google id token is not accepted offline")
+	ErrEmailRequired   = errors.New("email is required")
+	ErrEmailInvalid    = errors.New("email must be a Gmail address")
+	ErrRole            = errors.New("role is not allowed")
+	ErrPassword        = errors.New("password must be at least 8 characters")
+	ErrManagedPassword = errors.New("password must be at least 6 characters")
+	ErrIDToken         = errors.New("google id token is not accepted offline")
 )
 
 // NormalizeGoogleEmail trims and lowercases a Gmail or Googlemail address.

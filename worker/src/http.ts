@@ -961,6 +961,7 @@ app.post("/api/v1/admin/accounts", async (c) => {
     String(body.value.password ?? ""),
   );
   if (saved.error === "email") return json(400, { error: "email must be a Gmail address" });
+  if (saved.error === "password") return json(400, { error: "password must be at least 6 characters" });
   if (saved.error === "rejected" || saved.error === "missing") return json(409, { error: "account update was rejected" });
   return json(201, { account: saved.account });
 });
@@ -987,6 +988,7 @@ app.put("/api/v1/admin/accounts/:kind/:id", async (c) => {
   const saved = await updateManaged(c.env.DB, c.req.param("kind"), Number(c.req.param("id")), email, roles, password);
   if (saved.error === "missing") return json(404, { error: "account not found" });
   if (saved.error === "email") return json(400, { error: "email must be a Gmail address" });
+  if (saved.error === "password") return json(400, { error: "password must be at least 6 characters" });
   if (saved.error === "rejected") return json(409, { error: "account update was rejected" });
   return json(200, { account: saved.account });
 });

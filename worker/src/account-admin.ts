@@ -102,10 +102,10 @@ export async function createManaged(
   displayName: string,
   roles: string[],
   password: string,
-): Promise<{ error?: "missing" | "rejected" | "email"; account?: ManagedAccount }> {
+): Promise<{ error?: "missing" | "rejected" | "email" | "password"; account?: ManagedAccount }> {
   const clean = cleanRoles(kind, roles);
   if (!clean) return { error: "rejected" };
-  if (password.length < 8) return { error: "rejected" };
+  if (password.length < 6) return { error: "password" };
   username = username.trim();
   let bound = email.trim();
   if (bound) {
@@ -200,10 +200,10 @@ export async function updateManaged(
   email: string | undefined,
   roles: string[],
   password: string,
-): Promise<{ error?: "missing" | "rejected" | "email"; account?: ManagedAccount }> {
+): Promise<{ error?: "missing" | "rejected" | "email" | "password"; account?: ManagedAccount }> {
   const clean = cleanRoles(kind, roles);
   if (!clean) return { error: "rejected" };
-  if (password && password.length < 8) return { error: "rejected" };
+  if (password && password.length < 6) return { error: "password" };
   let bound = "";
   if (email !== undefined) {
     bound = email.trim();
@@ -212,7 +212,8 @@ export async function updateManaged(
       if (!normalized.email) return { error: "email" };
       bound = normalized.email;
     } else if (kind === "client") {
-      return { error: "rejected" };
+      email = undefined;
+      bound = "";
     }
   }
   if (kind === "console") {

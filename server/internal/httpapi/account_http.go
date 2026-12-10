@@ -163,7 +163,7 @@ func (h *handler) createManagedAccount(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "account update was rejected")
 		return
 	}
-	if errors.Is(err, account.ErrEmailInvalid) || errors.Is(err, account.ErrEmailRequired) || errors.Is(err, account.ErrPassword) {
+	if errors.Is(err, account.ErrEmailInvalid) || errors.Is(err, account.ErrEmailRequired) || errors.Is(err, account.ErrPassword) || errors.Is(err, account.ErrManagedPassword) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -198,7 +198,7 @@ func (h *handler) updateManagedAccount(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "account update was rejected")
 		return
 	}
-	if errors.Is(err, account.ErrEmailInvalid) || errors.Is(err, account.ErrEmailRequired) || errors.Is(err, account.ErrPassword) {
+	if errors.Is(err, account.ErrEmailInvalid) || errors.Is(err, account.ErrEmailRequired) || errors.Is(err, account.ErrPassword) || errors.Is(err, account.ErrManagedPassword) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}

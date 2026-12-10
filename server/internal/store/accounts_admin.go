@@ -118,8 +118,8 @@ func (s *Store) CreateManagedAccount(ctx context.Context, kind, username, email,
 	if err != nil {
 		return ManagedAccount{}, err
 	}
-	if len(password) < 8 {
-		return ManagedAccount{}, ErrConflict
+	if len(password) < 6 {
+		return ManagedAccount{}, account.ErrManagedPassword
 	}
 	username = strings.TrimSpace(username)
 	displayName = strings.TrimSpace(displayName)
@@ -177,7 +177,7 @@ func (s *Store) CreateManagedAccount(ctx context.Context, kind, username, email,
 		if len(displayName) > 80 {
 			displayName = displayName[:80]
 		}
-		hash, err := account.HashPassword(password)
+		hash, err := account.HashShortPassword(password)
 		if err != nil {
 			return err
 		}
@@ -226,8 +226,8 @@ func (s *Store) UpdateManagedAccount(ctx context.Context, kind string, id int64,
 	if err != nil {
 		return ManagedAccount{}, err
 	}
-	if password != "" && len(password) < 8 {
-		return ManagedAccount{}, ErrConflict
+	if password != "" && len(password) < 6 {
+		return ManagedAccount{}, account.ErrManagedPassword
 	}
 	var bound string
 	if email != nil {
@@ -454,10 +454,10 @@ func (s *Store) updateClient(ctx context.Context, tx *sql.Tx, id int64, email *s
 		return err
 	}
 	primary := primaryRole("client", roles)
+	if email != nil && bound == "" {
+		email = nil
+	}
 	if email != nil {
-		if bound == "" {
-			return ErrConflict
-		}
 		if _, err := tx.ExecContext(ctx, `UPDATE app_users SET email = ?, role = ?, updated_at = ? WHERE id = ?`, bound, primary, time.Now().UTC().Format(time.RFC3339Nano), id); err != nil {
 			if isUnique(err) {
 				return ErrConflict
@@ -468,7 +468,7 @@ func (s *Store) updateClient(ctx context.Context, tx *sql.Tx, id int64, email *s
 		return err
 	}
 	if password != "" {
-		hash, err := account.HashPassword(password)
+		hash, err := account.HashShortPassword(password)
 		if err != nil {
 			return err
 		}
@@ -595,7 +595,7 @@ func syncConsoleLink(ctx context.Context, tx *sql.Tx, consoleID int64, email, di
 	if !linked {
 		hash := ""
 		if password != "" {
-			hash, err = account.HashPassword(password)
+			hash, err = account.HashShortPassword(password)
 			if err != nil {
 				return err
 			}
@@ -636,7 +636,7 @@ func syncConsoleLink(ctx context.Context, tx *sql.Tx, consoleID int64, email, di
 		return err
 	}
 	if linked && password != "" {
-		hash, err := account.HashPassword(password)
+		hash, err := account.HashShortPassword(password)
 		if err != nil {
 			return err
 		}
