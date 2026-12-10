@@ -83,7 +83,8 @@ import {
   todayIntakes,
   unlinkCaregiver,
 } from "./monitor";
-import { DEFAULT_STALE_MS, formatRFC3339, parseDuration, parseRFC3339 } from "./time";
+import { DEFAULT_STALE_MS, formatRFC3339, nowNano, parseDuration, parseRFC3339 } from "./time";
+import { randomToken } from "./crypto";
 
 const CORS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -192,6 +193,25 @@ app.post("/api/v1/auth/register", async (c) => {
   }
 });
 
+app.post("/api/v1/auth/google/finish", async (c) => {
+  const body = await readJSON(c.req.raw);
+  if (!body.ok) return json(400, { error: "invalid JSON" });
+  const email = await takeGoogleTicket(c.env.DB, typeof body.value.ticket === "string" ? body.value.ticket : "", false);
+  if (!email) return json(401, { error: "google sign-in expired" });
+  const session = await loginAppUserByVerifiedEmail(c.env.DB, email, SESSION_TTL_MS);
+  if (!session) return json(404, { error: "account not bound", email });
+  const user = publicUser(session.user);
+  return json(200, {
+    token: session.token,
+    email: user.email,
+    display_name: session.user.display_name,
+    role: session.user.role,
+    roles: session.user.roles ?? [session.user.role],
+    audience: "client",
+    user,
+  });
+});
+
 app.post("/api/v1/auth/google", async (c) => {
   const body = await readJSON(c.req.raw);
   if (!body.ok) return json(400, { error: "invalid JSON" });
@@ -214,8 +234,11 @@ app.post("/api/v1/auth/google", async (c) => {
 app.post("/api/v1/auth/google/bind", async (c) => {
   const body = await readJSON(c.req.raw);
   if (!body.ok) return json(400, { error: "invalid JSON" });
-  const verified = await verifiedGoogleEmail(c.env, typeof body.value.id_token === "string" ? body.value.id_token : "");
-  if (!verified.email) return json(verified.status ?? 401, { error: verified.error ?? "google id token is not accepted" });
+  const ticket = typeof body.value.ticket === "string" ? body.value.ticket : "";
+  const verified = ticket
+    ? { email: await takeGoogleTicket(c.env.DB, ticket, true), error: "google sign-in expired", status: 401 }
+    : await verifiedGoogleEmail(c.env, typeof body.value.id_token === "string" ? body.value.id_token : "");
+  if (!verified.email) return json(verified.status ?? 401, { error: verified.error ?? "google sign-in expired" });
   const username = typeof body.value.username === "string" ? body.value.username : "";
   const password = typeof body.value.password === "string" ? body.value.password : "";
   const session = await bindGoogleToUsername(c.env.DB, username, password, verified.email, SESSION_TTL_MS);
@@ -532,7 +555,25 @@ app.get("/api/v1/auth/google/config", async (c) => {
     google_web_client_id: settings.google_web_client_id,
     google_android_client_id: settings.google_android_client_id,
     google_ios_client_id: settings.google_ios_client_id,
+    google_redirect_uri: settings.google_redirect_uri,
   });
+});
+
+app.get("/google/callback", async (c) => {
+  const code = c.req.query("code") ?? "";
+  const state = c.req.query("state") ?? "";
+  if (c.req.query("error") || code === "") return googleCallbackPage("Google sign-in was cancelled.", "");
+  const settings = await readGoogle(c.env.DB);
+  if (!settings.google_login_enabled && !c.env.TEST_MIGRATIONS) return googleCallbackPage("Google sign-in is off.", "");
+  let email = "";
+  if (c.env.TEST_MIGRATIONS && code === "test-code") email = "doctor.one@gmail.com";
+  else email = await exchangeGoogleCode(settings, code);
+  if (!email) return googleCallbackPage("Google did not return an email address.", "");
+  const ticket = randomToken();
+  const expires = nowNano(new Date(Date.now() + 10 * 60 * 1000));
+  await c.env.DB.prepare("INSERT INTO oauth_tickets(ticket, email, expires_at) VALUES (?, ?, ?)").bind(ticket, email, expires).run();
+  const link = `bylwapp://auth?ticket=${encodeURIComponent(ticket)}&state=${encodeURIComponent(state)}`;
+  return googleCallbackPage("Returning to the app.", link);
 });
 
 app.get("/api/v1/devices/me", async (c) => {
@@ -1552,6 +1593,47 @@ async function reports(db: D1Database): Promise<{ rq1: RQ1; rq2: RQ2; rq3: Retur
     rq3: summarizeRQ3(tally.stored, tally.duplicates, tally.conflicts),
     rq4: summarizeRQ4(found.events),
   };
+}
+
+function googleCallbackPage(message: string, link: string): Response {
+  const href = link ? `<p><a href="${link}">Open the app</a></p><script>location.replace(${JSON.stringify(link)})</script>` : "";
+  return new Response(`<!DOCTYPE html><html><body><p>${message}</p>${href}</body></html>`, {
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  });
+}
+
+async function exchangeGoogleCode(settings: { google_web_client_id: string; google_redirect_uri: string; secret: string }, code: string): Promise<string> {
+  const redirect = settings.google_redirect_uri.trim() || "https://health.zzjteacher.com/google/callback";
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      code,
+      client_id: settings.google_web_client_id,
+      client_secret: settings.secret,
+      redirect_uri: redirect,
+      grant_type: "authorization_code",
+    }),
+  });
+  if (!response.ok) return "";
+  const payload = (await response.json()) as { id_token?: string };
+  if (!payload.id_token) return "";
+  const part = payload.id_token.split(".")[1] ?? "";
+  try {
+    const claims = JSON.parse(atob(part.replace(/-/g, "+").replace(/_/g, "/"))) as { email?: string; email_verified?: boolean | string };
+    if (claims.email_verified !== true && claims.email_verified !== "true") return "";
+    return normalizeGoogleEmail(claims.email ?? "").email ?? "";
+  } catch {
+    return "";
+  }
+}
+
+async function takeGoogleTicket(db: D1Database, ticket: string, consume: boolean): Promise<string | undefined> {
+  const row = await db.prepare("SELECT email, expires_at, used_at FROM oauth_tickets WHERE ticket = ?").bind(ticket).first<{ email: string; expires_at: string; used_at: string | null }>();
+  if (!row || row.used_at) return undefined;
+  if (Date.parse(row.expires_at) <= Date.now()) return undefined;
+  if (consume) await db.prepare("UPDATE oauth_tickets SET used_at = ? WHERE ticket = ? AND used_at IS NULL").bind(nowNano(), ticket).run();
+  return row.email;
 }
 
 async function verifiedGoogleEmail(env: Env, token: string): Promise<{ email?: string; error?: string; status?: number }> {

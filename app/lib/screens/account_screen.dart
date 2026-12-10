@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:app_links/app_links.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:bylwapp/account/account_client.dart';
@@ -12,13 +15,11 @@ class AccountScreen extends StatefulWidget {
     required this.client,
     required this.store,
     this.onChanged,
-    this.pickGoogleAccount = pickDeviceGoogleAccount,
   });
 
   final AccountClient client;
   final AccountStore store;
   final VoidCallback? onChanged;
-  final GoogleAccountPicker pickGoogleAccount;
 
   @override
   State<AccountScreen> createState() => _AccountScreenState();
@@ -34,11 +35,14 @@ class _AccountScreenState extends State<AccountScreen> {
   String? _error;
   String? _google;
   GoogleAuthConfig? _googleConfig;
+  String? _googleState;
+  StreamSubscription<Uri>? _googleLinks;
 
   @override
   void initState() {
     super.initState();
     _loadGoogle();
+    _listenForGoogle();
   }
 
   Future<void> _loadGoogle() async {
@@ -53,8 +57,47 @@ class _AccountScreenState extends State<AccountScreen> {
     } catch (_) {}
   }
 
+  Future<void> _listenForGoogle() async {
+    try {
+      final links = AppLinks();
+      _googleLinks = links.uriLinkStream.listen(_onGoogleLink, onError: (_) {});
+      final initial = await links.getInitialLink();
+      if (initial != null) await _onGoogleLink(initial);
+    } catch (_) {}
+  }
+
+  Future<void> _onGoogleLink(Uri uri) async {
+    if (!mounted || uri.scheme != 'bylwapp' || uri.host != 'auth') return;
+    final state = uri.queryParameters['state'];
+    if (_googleState != null && state != _googleState) return;
+    final ticket = uri.queryParameters['ticket'] ?? '';
+    if (ticket.isEmpty) return;
+    _googleState = null;
+    final l = context.l10n;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await _accept(await widget.client.finishGoogle(ticket: ticket));
+    } on AccountException catch (error) {
+      if (!mounted) return;
+      if (error.statusCode != 404) {
+        setState(() => _error = _message(l, error));
+        return;
+      }
+      final bound = await _bindExisting(l, email: error.email ?? '', ticket: ticket);
+      if (bound != null) await _accept(bound);
+    } catch (_) {
+      if (mounted) setState(() => _error = l.accountGoogleFailed);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   void dispose() {
+    _googleLinks?.cancel();
     _email.dispose();
     _name.dispose();
     _password.dispose();
@@ -114,36 +157,23 @@ class _AccountScreenState extends State<AccountScreen> {
   Future<void> _googleSignIn() async {
     final l = context.l10n;
     final config = _googleConfig;
-    if (config == null || !config.enabled) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final picked = await widget.pickGoogleAccount(config);
-      if (!mounted) return;
-      if (picked == null) {
-        setState(() => _error = l.accountGoogleFailed);
-        return;
-      }
-      try {
-        await _accept(await widget.client.loginWithGoogle(idToken: picked.idToken));
-      } on AccountException catch (error) {
-        if (error.statusCode != 404 || !mounted) {
-          setState(() => _error = _message(l, error));
-          return;
-        }
-        final bound = await _bindExisting(l, picked.idToken, picked.email);
-        if (bound != null) await _accept(bound);
-      }
-    } catch (_) {
-      if (mounted) setState(() => _error = l.accountGoogleFailed);
-    } finally {
-      if (mounted) setState(() => _busy = false);
+    if (config == null || !config.enabled || config.webClientId.isEmpty) {
+      setState(() => _error = l.googleSignInOff);
+      return;
     }
+    final state = newGoogleState();
+    _googleState = state;
+    final opened = await openGoogleSignIn(config, state);
+    if (!mounted) return;
+    if (!opened) setState(() => _error = l.accountGoogleFailed);
   }
 
-  Future<AccountSession?> _bindExisting(AppLocalizations l, String idToken, String email) async {
+  Future<AccountSession?> _bindExisting(
+    AppLocalizations l, {
+    String? idToken,
+    String? ticket,
+    required String email,
+  }) async {
     final username = TextEditingController();
     final password = TextEditingController();
     final bound = await showDialog<AccountSession>(
@@ -189,6 +219,7 @@ class _AccountScreenState extends State<AccountScreen> {
                               username: username.text.trim(),
                               password: password.text,
                               idToken: idToken,
+                              ticket: ticket,
                             );
                             if (context.mounted) Navigator.pop(context, session);
                           } on AccountException catch (error) {

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:bylwapp/account/account_client.dart';
 import 'package:bylwapp/account/account_store.dart';
+import 'package:bylwapp/account/google_account.dart';
 import 'package:bylwapp/account/google_email.dart';
 import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/screens/account_screen.dart';
@@ -19,6 +20,20 @@ void main() {
     expect(normalizeGoogleEmail('a..b@gmail.com'), isNull);
     expect(loginAccountName(' Patient 1 '), 'patient1');
     expect(loginAccountName('Doctor2'), 'doctor2');
+    final uri = googleAuthUri(
+      const GoogleAuthConfig(
+        enabled: true,
+        webClientId: 'web.apps.googleusercontent.com',
+        androidClientId: '',
+        iosClientId: '',
+        redirectUri: 'https://health.zzjteacher.com/google/callback',
+      ),
+      'state-1',
+    );
+    expect(uri.host, 'accounts.google.com');
+    expect(uri.queryParameters['prompt'], 'select_account');
+    expect(uri.queryParameters['redirect_uri'], 'https://health.zzjteacher.com/google/callback');
+    expect(uri.queryParameters['client_id'], 'web.apps.googleusercontent.com');
     expect(accountRoles, ['patient', 'doctor', 'caregiver']);
   });
 

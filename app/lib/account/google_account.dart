@@ -1,21 +1,35 @@
-import 'package:google_sign_in/google_sign_in.dart';
+import 'dart:math';
+
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:bylwapp/account/account_client.dart';
 
-/// The Google account already signed in on this phone, plus its ID token.
-typedef GoogleAccount = ({String email, String idToken});
+const defaultGoogleRedirect = 'https://health.zzjteacher.com/google/callback';
 
-typedef GoogleAccountPicker = Future<GoogleAccount?> Function(GoogleAuthConfig config);
+/// Opens Google's own page. `prompt=select_account` shows the account chooser
+/// when a Google session already exists, and the login page otherwise.
+Uri googleAuthUri(GoogleAuthConfig config, String state) {
+  final redirect = config.redirectUri.trim().isEmpty
+      ? defaultGoogleRedirect
+      : config.redirectUri.trim();
+  return Uri.https('accounts.google.com', '/o/oauth2/v2/auth', {
+    'client_id': config.webClientId,
+    'redirect_uri': redirect,
+    'response_type': 'code',
+    'scope': 'openid email profile',
+    'prompt': 'select_account',
+    'state': state,
+  });
+}
 
-Future<GoogleAccount?> pickDeviceGoogleAccount(GoogleAuthConfig config) async {
-  final signIn = GoogleSignIn(
-    scopes: const ['email'],
-    serverClientId: config.webClientId.isEmpty ? null : config.webClientId,
+String newGoogleState() {
+  final bytes = List<int>.generate(16, (_) => Random.secure().nextInt(256));
+  return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+}
+
+Future<bool> openGoogleSignIn(GoogleAuthConfig config, String state) {
+  return launchUrl(
+    googleAuthUri(config, state),
+    mode: LaunchMode.externalApplication,
   );
-  final account = await signIn.signIn();
-  if (account == null) return null;
-  final auth = await account.authentication;
-  final token = auth.idToken;
-  if (token == null || token.isEmpty) return null;
-  return (email: account.email, idToken: token);
 }

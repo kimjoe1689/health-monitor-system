@@ -36,12 +36,14 @@ class GoogleAuthConfig {
     required this.webClientId,
     required this.androidClientId,
     required this.iosClientId,
+    required this.redirectUri,
   });
 
   final bool enabled;
   final String webClientId;
   final String androidClientId;
   final String iosClientId;
+  final String redirectUri;
 }
 
 class AccountClient {
@@ -90,6 +92,7 @@ class AccountClient {
       webClientId: json['google_web_client_id']?.toString() ?? '',
       androidClientId: json['google_android_client_id']?.toString() ?? '',
       iosClientId: json['google_ios_client_id']?.toString() ?? '',
+      redirectUri: json['google_redirect_uri']?.toString() ?? '',
     );
   }
 
@@ -114,15 +117,21 @@ class AccountClient {
     return _post('/api/v1/auth/google', {'id_token': idToken}, expectUser: false);
   }
 
+  Future<AccountSession> finishGoogle({required String ticket}) {
+    return _post('/api/v1/auth/google/finish', {'ticket': ticket}, expectUser: false);
+  }
+
   Future<AccountSession> bindGoogle({
     required String username,
     required String password,
-    required String idToken,
+    String? idToken,
+    String? ticket,
   }) {
     return _post('/api/v1/auth/google/bind', {
       'username': username,
       'password': password,
-      'id_token': idToken,
+      'id_token': ?idToken,
+      'ticket': ?ticket,
     }, expectUser: false);
   }
 

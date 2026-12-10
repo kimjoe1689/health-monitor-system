@@ -236,4 +236,11 @@ CREATE TABLE IF NOT EXISTS account_links (
 ALTER TABLE app_users ADD COLUMN username TEXT;
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_app_users_username ON app_users(username) WHERE username IS NOT NULL AND username <> '';
+
+CREATE TABLE IF NOT EXISTS oauth_tickets (
+    ticket TEXT PRIMARY KEY,
+    email TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used_at TEXT
+);
 `

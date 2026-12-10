@@ -22,6 +22,7 @@ func (h *handler) publicGoogleConfig(w http.ResponseWriter, r *http.Request) {
 		"google_web_client_id":     settings.WebClientID,
 		"google_android_client_id": settings.AndroidClient,
 		"google_ios_client_id":     settings.IOSClient,
+		"google_redirect_uri":      settings.RedirectURI,
 	})
 }
 
