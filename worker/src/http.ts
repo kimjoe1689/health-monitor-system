@@ -7,6 +7,7 @@ import {
   doctorPatients,
   listPrescriptions,
   loadProfile,
+  requireClinical,
   requireRole,
   reviewDoctor,
   saveCredential,
@@ -382,7 +383,7 @@ app.get("/api/v1/patient/prescriptions", async (c) => {
 });
 
 app.post("/api/v1/patient/devices/:device_id/bind", async (c) => {
-  const actor = await requireRole(c.env.DB, bearer(c.req.raw), "patient");
+  const actor = await requireClinical(c.env.DB, bearer(c.req.raw));
   if (actor === "401") return json(401, { error: "login required" });
   if (actor === "403") return json(403, { error: "role required" });
   const bound = await bindDevice(c.env.DB, actor.id, c.req.param("device_id"));
@@ -945,6 +946,27 @@ app.get("/api/v1/admin/users", async (c) => {
   return json(200, { users, limit, offset });
 });
 
+app.post("/api/v1/admin/devices/:device_id/owner", async (c) => {
+  const user = await requireAdmin(c);
+  if (user instanceof Response) return user;
+  const body = await readJSON(c.req.raw);
+  if (!body.ok) return json(400, { error: "invalid JSON" });
+  const kind = String(body.value.kind ?? "");
+  let ownerID = Number(body.value.id ?? 0);
+  if (kind === "console") {
+    const link = await c.env.DB.prepare("SELECT app_user_id FROM account_links WHERE console_user_id = ?").bind(ownerID).first<{ app_user_id: number }>();
+    if (!link) return json(400, { error: "account has no app profile" });
+    ownerID = link.app_user_id;
+  } else if (kind !== "client" || !Number.isInteger(ownerID) || ownerID <= 0) {
+    return json(400, { error: "account is required" });
+  }
+  const account = await c.env.DB.prepare("SELECT id FROM app_users WHERE id = ?").bind(ownerID).first();
+  if (!account) return json(404, { error: "account not found" });
+  const bound = await bindDevice(c.env.DB, ownerID, c.req.param("device_id"));
+  if (bound === "missing") return json(404, { error: "device not found" });
+  return json(200, { status: "bound" });
+});
+
 app.post("/api/v1/admin/accounts", async (c) => {
   const user = await requireAdmin(c);
   if (user instanceof Response) return user;
@@ -1381,12 +1403,15 @@ function parseCSV(text: string): string[][] | null {
 
 function storedEventJSON(row: StoredRow): Ordered {
   const event = JSON.parse(row.canonical_json) as MeasureEvent;
-  return new Ordered([
+  const fields: Array<[string, unknown]> = [
     ["event", eventStruct(event)],
     ["payload_hash", row.payload_hash],
     ["canonical_json", row.canonical_json],
     ["server_received_at", row.server_received_at],
-  ]);
+  ];
+  if (row.owner_username) fields.push(["owner_username", row.owner_username]);
+  if (row.owner_name) fields.push(["owner_name", row.owner_name]);
+  return new Ordered(fields);
 }
 
 function eventStruct(event: MeasureEvent): Ordered {

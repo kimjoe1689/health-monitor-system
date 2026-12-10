@@ -20,6 +20,8 @@ export interface StoredRow {
   canonical_json: string;
   payload_hash: string;
   server_received_at: string;
+  owner_username?: string;
+  owner_name?: string;
 }
 
 export interface DeviceStatus {
@@ -276,8 +278,8 @@ export async function ingest(db: D1Database, event: MeasureEvent, hash: string, 
       .prepare(
         `INSERT INTO events(device_id, event_id, payload_hash, canonical_json, server_received_at,
           measurement_type, unit, sensor_address, sensor_kind, sensor_model, monotonic_us,
-          wall_time_utc, clock_state, operating_state, values_json)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          wall_time_utc, clock_state, operating_state, values_json, owner_user_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT owner_user_id FROM devices WHERE device_id = ?))
          ON CONFLICT(device_id, event_id) DO NOTHING`,
       )
       .bind(
@@ -296,6 +298,7 @@ export async function ingest(db: D1Database, event: MeasureEvent, hash: string, 
         event.clock_state,
         event.operating_state,
         encode(event.values),
+        event.device_id,
       ),
     db
       .prepare(
@@ -339,8 +342,11 @@ export async function listEvents(db: D1Database, limit: number): Promise<StoredR
   const capped = limit <= 0 || limit > 500 ? 100 : limit;
   const rows = await db
     .prepare(
-      `SELECT canonical_json, payload_hash, server_received_at
-       FROM events ORDER BY server_received_at DESC, event_id DESC LIMIT ?`,
+      `SELECT e.canonical_json, e.payload_hash, e.server_received_at,
+              COALESCE(u.username, '') AS owner_username, COALESCE(u.display_name, '') AS owner_name
+       FROM events e
+       LEFT JOIN app_users u ON u.id = e.owner_user_id
+       ORDER BY e.server_received_at DESC, e.event_id DESC LIMIT ?`,
     )
     .bind(capped)
     .all<StoredRow>();

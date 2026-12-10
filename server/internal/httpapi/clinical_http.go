@@ -16,6 +16,45 @@ import (
 
 const credentialBodyBytes = 3 << 20
 
+func clinicalRole(user store.AppUser) bool {
+	return user.HasRole("patient") || user.HasRole("doctor") || user.HasRole("caregiver")
+}
+
+func (h *handler) requireClinical(w http.ResponseWriter, r *http.Request) (store.AppUser, bool) {
+	token := bearer(r)
+	if token == "" {
+		writeError(w, http.StatusUnauthorized, "login required")
+		return store.AppUser{}, false
+	}
+	user, err := h.store.AppUserByToken(r.Context(), token)
+	if err == nil {
+		if clinicalRole(user) {
+			return user, true
+		}
+		writeError(w, http.StatusForbidden, "role required")
+		return store.AppUser{}, false
+	}
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
+		h.storeError(w, r, err, "session lookup failed")
+		return store.AppUser{}, false
+	}
+	staff, staffErr := h.store.UserByToken(r.Context(), token)
+	if errors.Is(staffErr, store.ErrNotFound) {
+		writeError(w, http.StatusUnauthorized, "login required")
+		return store.AppUser{}, false
+	}
+	if staffErr != nil {
+		h.storeError(w, r, staffErr, "session lookup failed")
+		return store.AppUser{}, false
+	}
+	linked, err := h.store.LinkedAppUser(r.Context(), staff.ID)
+	if err != nil || linked.Status != "active" || !clinicalRole(linked) {
+		writeError(w, http.StatusUnauthorized, "login required")
+		return store.AppUser{}, false
+	}
+	return linked, true
+}
+
 func (h *handler) requireAppRole(w http.ResponseWriter, r *http.Request, role string) (store.AppUser, bool) {
 	token := bearer(r)
 	if token == "" {

@@ -70,11 +70,51 @@ func publicGoogle(settings store.GoogleSettings) map[string]any {
 }
 
 func (h *handler) bindDevice(w http.ResponseWriter, r *http.Request) {
-	user, ok := h.requireAppRole(w, r, "patient")
+	user, ok := h.requireClinical(w, r)
 	if !ok {
 		return
 	}
 	err := h.store.BindDevice(r.Context(), user.ID, chi.URLParam(r, "device_id"))
+	if errors.Is(err, store.ErrNotFound) {
+		writeError(w, http.StatusNotFound, "device not found")
+		return
+	}
+	if err != nil {
+		h.storeError(w, r, err, "bind device failed")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "bound"})
+}
+
+func (h *handler) assignDeviceOwner(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Kind string `json:"kind"`
+		ID   int64  `json:"id"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	ownerID := body.ID
+	if body.Kind == "console" {
+		linked, err := h.store.LinkedAppUser(r.Context(), body.ID)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "account has no app profile")
+			return
+		}
+		ownerID = linked.ID
+	} else if body.Kind != "client" || ownerID <= 0 {
+		writeError(w, http.StatusBadRequest, "account is required")
+		return
+	}
+	if _, err := h.store.AppUserByID(r.Context(), ownerID); err != nil {
+		if errors.Is(err, store.ErrNotFound) {
+			writeError(w, http.StatusNotFound, "account not found")
+			return
+		}
+		h.storeError(w, r, err, "account lookup failed")
+		return
+	}
+	err := h.store.BindDevice(r.Context(), ownerID, chi.URLParam(r, "device_id"))
 	if errors.Is(err, store.ErrNotFound) {
 		writeError(w, http.StatusNotFound, "device not found")
 		return

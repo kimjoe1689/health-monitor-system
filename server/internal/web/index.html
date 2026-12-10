@@ -380,6 +380,17 @@
             <div id="users-table"></div>
           </section>
         </section>
+        <div id="owner-modal" class="modal" role="dialog" aria-modal="true" hidden>
+          <div class="modal-card">
+            <h2 data-i18n="ble.ownerTitle"></h2>
+            <p class="sub" data-i18n="ble.ownerText"></p>
+            <div id="owner-list" style="text-align:start;max-height:240px;overflow:auto"></div>
+            <div class="modal-actions">
+              <button class="primary" id="owner-connect" type="button" style="width:auto" data-i18n="ble.connect"></button>
+              <button class="ghost" id="owner-close" type="button" data-i18n="common.close"></button>
+            </div>
+          </div>
+        </div>
         <div id="account-modal" class="modal" role="dialog" aria-modal="true" hidden>
           <div class="modal-card">
             <h2 id="account-modal-title" data-i18n="users.edit"></h2>
@@ -1256,10 +1267,11 @@
       var host = $("records");
       host.replaceChildren();
       if (!slice.length) { host.append(empty(t("records.emptyTitle"), t("records.emptyText"))); }
-      else host.append(table([t("col.time"), t("col.device"), t("col.content"), t("col.opState")], slice.map(function (item) {
+      else host.append(table([t("col.time"), t("col.account"), t("col.device"), t("col.content"), t("col.opState")], slice.map(function (item) {
         var event = item.event || {};
         var when = item.server_received_at ? t("time.relAbs", { rel: relative(item.server_received_at), abs: shanghai(new Date(item.server_received_at)) }) : t("time.unknown");
-        return { cells: [when, mono(event.device_id || ""), humanValue(event), opLabel(event.operating_state)], onClick: function () { openDrawer(item); } };
+        var owner = item.owner_username || item.owner_name ? accountName({ username: item.owner_username || "", display_name: item.owner_name || "", email: "" }) : "—";
+        return { cells: [when, owner, mono(event.device_id || ""), humanValue(event), opLabel(event.operating_state)], onClick: function () { openDrawer(item); } };
       })));
       $("page-label").textContent = rows.length ? t("pager.label", { page: state.page, pages: pages, total: rows.length }) : t("pager.none");
       $("prev").disabled = state.page <= 1;
@@ -1444,7 +1456,7 @@
       }).catch(function (err) { if (gen === state.refreshGen && !quiet) showError(err); }).then(function () { if (!quiet) setLoading(false); });
     }
     function modalOpen() {
-      return ["account-modal", "doctor-modal", "pair-modal"].some(function (id) {
+      return ["account-modal", "doctor-modal", "pair-modal", "owner-modal"].some(function (id) {
         var node = $(id);
         return node && !node.hidden;
       });
@@ -1508,7 +1520,7 @@
     document.querySelectorAll("[data-lang-select]").forEach(function (select) {
       select.addEventListener("change", function () { setLocale(select.value === "system" ? "" : select.value, true); });
     });
-    var bleState = { deviceId: "", token: "", sessionId: "", seq: 0, started: 0, peripheral: null, queue: null, live: {}, log: [] };
+    var bleState = { deviceId: "", token: "", sessionId: "", seq: 0, started: 0, peripheral: null, queue: null, live: {}, log: [], accounts: [], owner: null, ownerKey: "" };
     function bleCreds() {
       try { return JSON.parse(localStorage.getItem("bylw_web_ble") || "null"); } catch (e) { return null; }
     }
@@ -1523,6 +1535,8 @@
         if ($("account-password") && $("account-eye")) $("account-eye").textContent = $("account-password").type === "text" ? t("login.hidePassword") : t("login.showPassword");
       }
       if (bleState && bleState.statusKey) bleStatus(bleState.statusKey);
+      var ownerDialog = $("owner-modal");
+      if (ownerDialog && !ownerDialog.hidden && typeof paintOwners === "function") paintOwners();
       if (typeof renderBle === "function") renderBle();
     }
     function renderBle() {
@@ -1674,18 +1688,67 @@
         });
       }).catch(function () { return null; });
     }
+    function paintOwners() {
+      var host = $("owner-list");
+      if (!host) return;
+      host.replaceChildren();
+      var rows = bleState.accounts || [];
+      if (!rows.length) { host.append(empty(t("ble.ownerEmpty"), "")); return; }
+      rows.forEach(function (user) {
+        var label = document.createElement("label");
+        var input = document.createElement("input");
+        input.type = "radio";
+        input.name = "ble-owner";
+        input.value = user.kind + ":" + user.id;
+        if (bleState.ownerKey === input.value) input.checked = true;
+        var who = document.createElement("bdi");
+        who.dir = "ltr";
+        who.textContent = (user.username || user.email || "") + " · " + accountName(user);
+        label.style.display = "flex";
+        label.style.gap = "8px";
+        label.style.alignItems = "center";
+        label.style.margin = "8px 0";
+        label.append(input, who, document.createTextNode(" · " + roleLabel(user.role)));
+        host.append(label);
+      });
+    }
+    function openOwnerPicker() {
+      api("/api/v1/admin/users").then(function (data) {
+        bleState.accounts = data.users || [];
+        paintOwners();
+        $("owner-modal").hidden = false;
+      }).catch(showError);
+    }
     function connectBle() {
       if (!window.BylwCollector) { bleStatus("ble.syncFailed"); return; }
       if (!navigator.bluetooth) { bleStatus("ble.unsupported"); return; }
       if (!window.isSecureContext) { bleStatus("ble.needHttps"); return; }
+      openOwnerPicker();
+    }
+    function startOwnedBle() {
+      var chosen = document.querySelector("#owner-list input:checked");
+      if (!chosen) return;
+      var parts = chosen.value.split(":");
+      var account = (bleState.accounts || []).filter(function (user) { return user.kind + ":" + user.id === chosen.value; })[0];
+      if (!account) return;
+      bleState.ownerKey = chosen.value;
+      bleState.owner = account;
+      $("owner-modal").hidden = true;
       bleStatus("ble.connecting");
       navigator.bluetooth.requestDevice(BylwCollector.bluetoothRequest()).then(function (device) {
         bleState.peripheral = device;
         device.addEventListener("gattserverdisconnected", function () { bleStatus("ble.disconnected"); });
-        return ensureBleDevice().then(function () { return device.gatt.connect(); }).then(function (server) {
+        return ensureBleDevice().then(function () {
+          return api("/api/v1/admin/devices/" + encodeURIComponent(bleState.deviceId) + "/owner", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ kind: parts[0], id: Number(parts[1]) })
+          });
+        }).then(function () { return device.gatt.connect(); }).then(function (server) {
           bleState.sessionId = BylwCollector.sanitizeToken("sess-" + Date.now().toString(16), "sess-web");
           bleState.started = performance.now();
-          $("ble-device").textContent = (device.name || "Bluetooth") + " · " + bleState.deviceId;
+          var ownerLabel = bleState.owner ? accountName(bleState.owner) : "";
+          $("ble-device").textContent = (device.name || "Bluetooth") + " · " + bleState.deviceId + (ownerLabel ? " · " + ownerLabel : "");
           bleStatus("ble.connected");
           return Promise.all([
             listenBle(server, device, "heart_rate", "heart_rate_measurement", "heart_rate"),
@@ -1705,6 +1768,8 @@
       bleStatus("ble.disconnected");
     }
     $("ble-connect").addEventListener("click", connectBle);
+    $("owner-connect").addEventListener("click", startOwnedBle);
+    $("owner-close").addEventListener("click", function () { $("owner-modal").hidden = true; });
     $("ble-disconnect").addEventListener("click", disconnectBle);
     $("login-eye").addEventListener("click", function () { toggleSecret($("login-eye"), $("login-password")); });
     $("account-eye").addEventListener("click", function () { toggleSecret($("account-eye"), $("account-password")); });

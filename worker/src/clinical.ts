@@ -61,6 +61,17 @@ function mapProfile(row: Record<string, unknown> | null, license = ""): Profile 
   };
 }
 
+export async function requireClinical(db: D1Database, token: string): Promise<{ id: number; role: string } | "401" | "403"> {
+  if (!token) return "401";
+  let denied: "401" | "403" = "403";
+  for (const role of ["patient", "doctor", "caregiver"]) {
+    const actor = await requireRole(db, token, role);
+    if (actor !== "401" && actor !== "403") return actor;
+    if (actor === "401") denied = "401";
+  }
+  return denied;
+}
+
 export async function requireRole(db: D1Database, token: string, role: string): Promise<{ id: number; role: string } | "401" | "403"> {
   if (!token) return "401";
   const user = await appUserByToken(db, token);

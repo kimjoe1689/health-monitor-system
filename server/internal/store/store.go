@@ -58,6 +58,8 @@ type StoredEvent struct {
 	PayloadHash      string       `json:"payload_hash"`
 	CanonicalJSON    string       `json:"canonical_json"`
 	ServerReceivedAt time.Time    `json:"server_received_at"`
+	OwnerUsername    string       `json:"owner_username,omitempty"`
+	OwnerName        string       `json:"owner_name,omitempty"`
 }
 
 type IngestOutcome struct {
@@ -440,12 +442,12 @@ func (s *Store) Ingest(ctx context.Context, event schema.Event, hash, canonical 
 		res, err := tx.ExecContext(ctx, `
 			INSERT INTO events(device_id, event_id, payload_hash, canonical_json, server_received_at,
 				measurement_type, unit, sensor_address, sensor_kind, sensor_model, monotonic_us,
-				wall_time_utc, clock_state, operating_state, values_json)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+				wall_time_utc, clock_state, operating_state, values_json, owner_user_id)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT owner_user_id FROM devices WHERE device_id = ?))
 			ON CONFLICT(device_id, event_id) DO NOTHING`,
 			event.DeviceID, event.EventID, hash, canonical, received,
 			event.MeasurementType, event.Unit, event.SensorAddress, event.SensorKind, event.SensorModel,
-			event.MonotonicUS, nullable(event.WallTimeUTC), event.ClockState, event.OperatingState, mustValues(event.Values))
+			event.MonotonicUS, nullable(event.WallTimeUTC), event.ClockState, event.OperatingState, mustValues(event.Values), event.DeviceID)
 		if err != nil {
 			return err
 		}
@@ -505,13 +507,32 @@ func (s *Store) ListEvents(ctx context.Context, limit int) ([]StoredEvent, error
 		limit = 100
 	}
 	rows, err := s.read.QueryContext(ctx, `
-		SELECT canonical_json, payload_hash, server_received_at
-		FROM events ORDER BY server_received_at DESC, event_id DESC LIMIT ?`, limit)
+		SELECT e.canonical_json, e.payload_hash, e.server_received_at,
+		       COALESCE(u.username, ''), COALESCE(u.display_name, '')
+		FROM events e
+		LEFT JOIN app_users u ON u.id = e.owner_user_id
+		ORDER BY e.server_received_at DESC, e.event_id DESC LIMIT ?`, limit)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	return scanEvents(rows)
+	out := []StoredEvent{}
+	for rows.Next() {
+		var body, hash, received, username, name string
+		if err := rows.Scan(&body, &hash, &received, &username, &name); err != nil {
+			return nil, err
+		}
+		var event schema.Event
+		if err := json.Unmarshal([]byte(body), &event); err != nil {
+			return nil, err
+		}
+		at, _ := time.Parse(time.RFC3339Nano, received)
+		out = append(out, StoredEvent{
+			Event: event, PayloadHash: hash, CanonicalJSON: body, ServerReceivedAt: at,
+			OwnerUsername: username, OwnerName: name,
+		})
+	}
+	return out, rows.Err()
 }
 
 func (s *Store) ListAllEvents(ctx context.Context) ([]StoredEvent, error) {
