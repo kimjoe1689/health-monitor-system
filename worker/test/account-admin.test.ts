@@ -136,4 +136,31 @@ describe("account administration", () => {
     expect(kept.status, kept.text).toBe(200);
     expect((await call("POST", "/api/v1/auth/login", { username: "patient1", password: "qwe123" })).status).toBe(200);
   });
+
+  it("lists usernames and lets an edit change one", async () => {
+    let login = await call("POST", "/api/v1/admin/login", { username: "admin", password: "admin-pass-1" });
+    if (login.status !== 200) login = await call("POST", "/api/v1/admin/login", { username: "admin", password: "Admin-pass-99" });
+    expect(login.status, login.text).toBe(200);
+    const admin = (login.json as { token: string }).token;
+    const users = await call("GET", "/api/v1/admin/users", undefined, admin);
+    expect(users.status, users.text).toBe(200);
+    const rows = (users.json as { users: { kind: string; id: number; username: string }[] }).users;
+    expect(rows.find((user) => user.username === "doctor1")?.kind).toBe("client");
+    expect(rows.find((user) => user.username === "admin")?.kind).toBe("console");
+    const doctor = rows.find((user) => user.username === "doctor1");
+    const renamed = await call("PUT", `/api/v1/admin/accounts/client/${doctor?.id}`, {
+      username: "doctor1b", roles: ["doctor"], email: "",
+    }, admin);
+    expect(renamed.status, renamed.text).toBe(200);
+    expect(renamed.text).toContain(`"username":"doctor1b"`);
+    expect((await call("POST", "/api/v1/auth/login", { username: "doctor1b", password: "qwe123" })).status).toBe(200);
+    const clash = await call("PUT", `/api/v1/admin/accounts/client/${doctor?.id}`, {
+      username: "admin", roles: ["doctor"], email: "",
+    }, admin);
+    expect(clash.status, clash.text).toBe(409);
+    const bad = await call("PUT", `/api/v1/admin/accounts/client/${doctor?.id}`, {
+      username: "bad name", roles: ["doctor"], email: "",
+    }, admin);
+    expect(bad.status, bad.text).toBe(400);
+  });
 });

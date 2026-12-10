@@ -34,6 +34,7 @@ var (
 	ErrRole            = errors.New("role is not allowed")
 	ErrPassword        = errors.New("password must be at least 8 characters")
 	ErrManagedPassword = errors.New("password must be at least 6 characters")
+	ErrUsername        = errors.New("username must be 1-80 letters, digits, dots, underscores, or hyphens")
 	ErrIDToken         = errors.New("google id token is not accepted offline")
 )
 

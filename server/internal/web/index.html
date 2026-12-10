@@ -1003,7 +1003,8 @@
       $("account-modal-title").textContent = t("users.edit");
       $("account-modal-who").textContent = (user.username || user.email || "") + " · " + (user.kind || "");
       $("account-kind-field").hidden = true;
-      $("account-username-field").hidden = true;
+      $("account-username-field").hidden = false;
+      $("account-username").value = user.username || "";
       $("account-name-field").hidden = true;
       $("account-email").value = user.email || "";
       $("account-password").value = "";
@@ -1034,7 +1035,9 @@
         }).catch(showError);
         return;
       }
-      var body = { roles: roles, password: $("account-password").value };
+      var nextUsername = $("account-username").value.trim();
+      var renamedSelf = accountEditing.kind === "console" && accountEditing.username === state.username;
+      var body = { roles: roles, password: $("account-password").value, username: nextUsername };
       if (unbind) body.email = "";
       else body.email = $("account-email").value.trim();
       api("/api/v1/admin/accounts/" + encodeURIComponent(accountEditing.kind) + "/" + encodeURIComponent(accountEditing.id), {
@@ -1042,6 +1045,11 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body)
       }).then(function () {
+        if (renamedSelf && nextUsername) {
+          state.username = nextUsername;
+          try { sessionStorage.setItem("bylw_user", nextUsername); } catch (e) { /* private mode */ }
+          paintUser();
+        }
         $("account-modal").hidden = true;
         loadUsers();
       }).catch(showError);
@@ -1070,10 +1078,13 @@
         var rows = data.users || [];
         host.replaceChildren();
         if (!rows.length) { host.append(empty(t("users.emptyTitle"), t("users.emptyText"))); return; }
-        host.append(table([t("users.colKind"), t("users.colEmail"), t("users.colName"), t("users.colRole"), t("users.colStatus"), t("users.actions")], rows.map(function (user) {
+        host.append(table([t("users.colKind"), t("users.username"), t("users.colEmail"), t("users.colName"), t("users.colRole"), t("users.colStatus"), t("users.actions")], rows.map(function (user) {
+          var login = document.createElement("bdi");
+          login.dir = "ltr";
+          login.textContent = user.username || "";
           var mail = document.createElement("bdi");
           mail.dir = "ltr";
-          mail.textContent = user.email || user.username || "";
+          mail.textContent = user.email || "";
           var roles = user.roles && user.roles.length ? user.roles : [user.role];
           var roleText = roles.map(roleLabel).join(", ");
           var status = user.status === "disabled" ? t("users.statusDisabled") : t("users.statusActive");
@@ -1090,7 +1101,7 @@
           toggle.textContent = user.status === "disabled" ? t("users.enable") : t("users.disable");
           toggle.addEventListener("click", function () { setAccountStatus(user); });
           actions.append(edit, toggle);
-          return { cells: [user.kind === "console" ? t("users.kindConsole") : t("users.kindClient"), mail, accountName(user), roleText, status, actions] };
+          return { cells: [user.kind === "console" ? t("users.kindConsole") : t("users.kindClient"), login, mail, accountName(user), roleText, status, actions] };
         })));
       }).catch(function (err) { if (gen === usersGen && !quiet) adminLoadError(err, host, "users"); });
     }
@@ -1705,7 +1716,7 @@
     $("account-close").addEventListener("click", function () { $("account-modal").hidden = true; });
     $("users-add").addEventListener("click", openNewAccount);
     $("account-kind").addEventListener("change", function () {
-      $("account-username-field").hidden = $("account-kind").value !== "console";
+      $("account-username-field").hidden = false;
       var selected = Array.prototype.map.call($("account-roles").querySelectorAll("input:checked"), function (input) { return input.value; });
       paintRoles($("account-kind").value, selected);
     });

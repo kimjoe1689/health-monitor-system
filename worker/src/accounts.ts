@@ -17,7 +17,7 @@ export type AppUser = {
 };
 
 const COLS =
-  "id, email, auth_provider, display_name, role, status, created_at, updated_at, last_login_at";
+  "id, email, auth_provider, display_name, role, status, created_at, updated_at, last_login_at, COALESCE(username, '') AS username";
 
 const GOOGLE = /^[a-z0-9](?:[a-z0-9._%+-]{0,62}[a-z0-9])?@(gmail\.com|googlemail\.com)$/;
 
@@ -154,7 +154,7 @@ export async function searchAppUsers(db: D1Database, email: string, role: string
   const rows = await db
     .prepare(
       `SELECT ${COLS} FROM app_users
-       WHERE (?1 = '' OR instr(lower(email), lower(?1)) > 0)
+       WHERE (?1 = '' OR instr(lower(email), lower(?1)) > 0 OR instr(lower(COALESCE(username, '')), lower(?1)) > 0)
          AND id NOT IN (SELECT app_user_id FROM account_links)
          AND (?2 = '' OR role = ?2 OR id IN (SELECT account_id FROM account_roles WHERE account_kind = 'client' AND role = ?2))
        ORDER BY id LIMIT ?3 OFFSET ?4`,

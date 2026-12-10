@@ -26,9 +26,10 @@ type AppUser struct {
 	LastLoginAt  *time.Time `json:"last_login_at"`
 	DeviceCount  int        `json:"device_count"`
 	PasswordHash string     `json:"-"`
+	Username     string     `json:"username,omitempty"`
 }
 
-const appUserCols = `id, email, auth_provider, display_name, role, status, created_at, updated_at, last_login_at`
+const appUserCols = `id, email, auth_provider, display_name, role, status, created_at, updated_at, last_login_at, COALESCE(username, '')`
 
 // RegisterAppUser inserts one account. A duplicate email is ErrConflict.
 func (s *Store) RegisterAppUser(ctx context.Context, email, displayName, role, password, provider string) (AppUser, error) {
@@ -242,11 +243,11 @@ func (s *Store) SearchAppUsers(ctx context.Context, email, role string, limit, o
 	}
 	rows, err := s.read.QueryContext(ctx, `
 		SELECT `+appUserCols+` FROM app_users
-		WHERE (? = '' OR instr(lower(email), lower(?)) > 0)
+		WHERE (? = '' OR instr(lower(email), lower(?)) > 0 OR instr(lower(COALESCE(username, '')), lower(?)) > 0)
 		  AND id NOT IN (SELECT app_user_id FROM account_links)
 		  AND (? = '' OR role = ? OR id IN (SELECT account_id FROM account_roles WHERE account_kind = 'client' AND role = ?))
 		ORDER BY id
-		LIMIT ? OFFSET ?`, strings.ToLower(strings.TrimSpace(email)), strings.ToLower(strings.TrimSpace(email)), role, role, role, limit, offset)
+		LIMIT ? OFFSET ?`, strings.ToLower(strings.TrimSpace(email)), strings.ToLower(strings.TrimSpace(email)), strings.ToLower(strings.TrimSpace(email)), role, role, role, limit, offset)
 	if err != nil {
 		return nil, err
 	}
@@ -359,7 +360,7 @@ func scanAppUser(row rowScanner) (AppUser, error) {
 	var user AppUser
 	var created, updated string
 	var last sql.NullString
-	err := row.Scan(&user.ID, &user.Email, &user.AuthProvider, &user.DisplayName, &user.Role, &user.Status, &created, &updated, &last)
+	err := row.Scan(&user.ID, &user.Email, &user.AuthProvider, &user.DisplayName, &user.Role, &user.Status, &created, &updated, &last, &user.Username)
 	if err != nil {
 		return AppUser{}, err
 	}

@@ -90,3 +90,56 @@ func TestManagedSaveAcceptsSixCharacterPassword(t *testing.T) {
 		t.Fatal("patient login failed after save")
 	}
 }
+
+func TestAdminCanRenameUsername(t *testing.T) {
+	srv, st := testServer(t)
+	if err := st.SeedDemoAccounts(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	admin := login(t, srv, "admin", "admin-pass-1")
+	list := do(t, srv, http.MethodGet, "/api/v1/admin/users", nil, admin)
+	var page struct {
+		Users []struct {
+			Kind     string `json:"kind"`
+			ID       int64  `json:"id"`
+			Username string `json:"username"`
+		} `json:"users"`
+	}
+	decodeBody(t, list, &page)
+	var doctorID int64
+	for _, user := range page.Users {
+		if user.Username == "admin" && user.Kind != "console" {
+			t.Fatalf("admin kind %s", user.Kind)
+		}
+		if user.Username == "doctor1" {
+			if user.Kind != "client" {
+				t.Fatalf("doctor kind %s", user.Kind)
+			}
+			doctorID = user.ID
+		}
+	}
+	if doctorID == 0 {
+		t.Fatalf("doctor1 missing: %s", list.Body.String())
+	}
+	renamed := do(t, srv, http.MethodPut, "/api/v1/admin/accounts/client/"+strconv.FormatInt(doctorID, 10), map[string]any{
+		"username": "doctor1b", "roles": []string{"doctor"}, "email": "",
+	}, admin)
+	if renamed.Code != http.StatusOK || !strings.Contains(renamed.Body.String(), `"username":"doctor1b"`) {
+		t.Fatalf("rename %d %s", renamed.Code, renamed.Body.String())
+	}
+	if do(t, srv, http.MethodPost, "/api/v1/auth/login", map[string]string{"username": "doctor1b", "password": "qwe123"}, "").Code != http.StatusOK {
+		t.Fatal("renamed doctor cannot sign in")
+	}
+	clash := do(t, srv, http.MethodPut, "/api/v1/admin/accounts/client/"+strconv.FormatInt(doctorID, 10), map[string]any{
+		"username": "admin", "roles": []string{"doctor"}, "email": "",
+	}, admin)
+	if clash.Code != http.StatusConflict {
+		t.Fatalf("clash %d %s", clash.Code, clash.Body.String())
+	}
+	bad := do(t, srv, http.MethodPut, "/api/v1/admin/accounts/client/"+strconv.FormatInt(doctorID, 10), map[string]any{
+		"username": "bad name", "roles": []string{"doctor"}, "email": "",
+	}, admin)
+	if bad.Code != http.StatusBadRequest {
+		t.Fatalf("bad username %d %s", bad.Code, bad.Body.String())
+	}
+}

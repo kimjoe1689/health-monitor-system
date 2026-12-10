@@ -103,7 +103,7 @@ func (s *Store) consoleAccounts(ctx context.Context, email, role string) ([]Mana
 
 func clientManaged(user AppUser) ManagedAccount {
 	return ManagedAccount{
-		Kind: "client", ID: user.ID, Email: user.Email, DisplayName: user.DisplayName,
+		Kind: "client", ID: user.ID, Username: user.Username, Email: user.Email, DisplayName: user.DisplayName,
 		Role: user.Role, Roles: rolesOr(user.Roles, user.Role), Status: user.Status,
 		CreatedAt: user.CreatedAt, LastLoginAt: user.LastLoginAt,
 	}
@@ -132,18 +132,23 @@ func (s *Store) CreateManagedAccount(ctx context.Context, kind, username, email,
 	}
 	if kind == "console" {
 		if !validUsername(username) {
-			return ManagedAccount{}, ErrConflict
+			return ManagedAccount{}, account.ErrUsername
 		}
 		if mustLink(clean) && bound == "" {
 			return ManagedAccount{}, account.ErrEmailRequired
 		}
 	} else if bound == "" {
 		return ManagedAccount{}, account.ErrEmailRequired
+	} else if username != "" && !validUsername(username) {
+		return ManagedAccount{}, account.ErrUsername
 	}
 	var id int64
 	err = s.writeTx(ctx, func(tx *sql.Tx) error {
 		primary := primaryRole(kind, clean)
 		if kind == "console" {
+			if err := usernameAvailable(ctx, tx, "console", 0, username); err != nil {
+				return err
+			}
 			var stored any
 			if bound == "" {
 				stored = nil
@@ -182,9 +187,16 @@ func (s *Store) CreateManagedAccount(ctx context.Context, kind, username, email,
 			return err
 		}
 		now := time.Now().UTC().Format(time.RFC3339Nano)
+		if err := usernameAvailable(ctx, tx, "client", 0, username); err != nil {
+			return err
+		}
+		var storedName any
+		if username != "" {
+			storedName = username
+		}
 		res, err := tx.ExecContext(ctx, `
-			INSERT INTO app_users(email, auth_provider, display_name, role, password_hash, status, created_at, updated_at)
-			VALUES (?, 'google_email', ?, ?, ?, 'active', ?, ?)`, bound, displayName, primary, hash, now, now)
+			INSERT INTO app_users(email, username, auth_provider, display_name, role, password_hash, status, created_at, updated_at)
+			VALUES (?, ?, 'google_email', ?, ?, ?, 'active', ?, ?)`, bound, storedName, displayName, primary, hash, now, now)
 		if err != nil {
 			if isUnique(err) {
 				return ErrConflict
@@ -203,6 +215,52 @@ func (s *Store) CreateManagedAccount(ctx context.Context, kind, username, email,
 	return s.managedByID(ctx, kind, id)
 }
 
+func assignUsername(ctx context.Context, tx *sql.Tx, kind string, id int64, username *string) error {
+	if username == nil {
+		return nil
+	}
+	name := strings.TrimSpace(*username)
+	if err := usernameAvailable(ctx, tx, kind, id, name); err != nil {
+		return err
+	}
+	if kind == "console" {
+		_, err := tx.ExecContext(ctx, `UPDATE users SET username = ? WHERE id = ?`, name, id)
+		return err
+	}
+	var stored any
+	if name != "" {
+		stored = name
+	}
+	_, err := tx.ExecContext(ctx, `UPDATE app_users SET username = ? WHERE id = ?`, stored, id)
+	return err
+}
+
+func usernameAvailable(ctx context.Context, tx *sql.Tx, kind string, id int64, name string) error {
+	if name == "" {
+		if kind == "console" {
+			return account.ErrUsername
+		}
+		return nil
+	}
+	if !validUsername(name) {
+		return account.ErrUsername
+	}
+	var taken int
+	err := tx.QueryRowContext(ctx, `
+		SELECT COUNT(1) FROM (
+			SELECT id FROM users WHERE username = ? AND NOT (? = 'console' AND id = ?)
+			UNION ALL
+			SELECT id FROM app_users WHERE username = ? AND NOT (? = 'client' AND id = ?)
+		)`, name, kind, id, name, kind, id).Scan(&taken)
+	if err != nil {
+		return err
+	}
+	if taken > 0 {
+		return ErrConflict
+	}
+	return nil
+}
+
 func validUsername(value string) bool {
 	if len(value) < 1 || len(value) > 80 {
 		return false
@@ -218,7 +276,7 @@ func validUsername(value string) bool {
 }
 
 // UpdateManagedAccount replaces roles, optionally binds or clears email, and optionally sets a password.
-func (s *Store) UpdateManagedAccount(ctx context.Context, kind string, id int64, email *string, roles []string, password string) (ManagedAccount, error) {
+func (s *Store) UpdateManagedAccount(ctx context.Context, kind string, id int64, email *string, username *string, roles []string, password string) (ManagedAccount, error) {
 	if kind != "console" && kind != "client" {
 		return ManagedAccount{}, ErrNotFound
 	}
@@ -241,9 +299,9 @@ func (s *Store) UpdateManagedAccount(ctx context.Context, kind string, id int64,
 	}
 	err = s.writeTx(ctx, func(tx *sql.Tx) error {
 		if kind == "console" {
-			return s.updateConsole(ctx, tx, id, email, bound, clean, password)
+			return s.updateConsole(ctx, tx, id, email, username, bound, clean, password)
 		}
-		return s.updateClient(ctx, tx, id, email, bound, clean, password)
+		return s.updateClient(ctx, tx, id, email, username, bound, clean, password)
 	})
 	if err != nil {
 		return ManagedAccount{}, err
@@ -378,7 +436,7 @@ func (s *Store) SetManagedAccountStatus(ctx context.Context, kind string, id int
 	return s.managedByID(ctx, kind, id)
 }
 
-func (s *Store) updateConsole(ctx context.Context, tx *sql.Tx, id int64, email *string, bound string, roles []string, password string) error {
+func (s *Store) updateConsole(ctx context.Context, tx *sql.Tx, id int64, email, usernameIn *string, bound string, roles []string, password string) error {
 	var username, currentEmail string
 	if err := tx.QueryRowContext(ctx, `SELECT username, COALESCE(email, '') FROM users WHERE id = ?`, id).Scan(&username, &currentEmail); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -388,6 +446,12 @@ func (s *Store) updateConsole(ctx context.Context, tx *sql.Tx, id int64, email *
 	}
 	if err := s.keepLastAdmin(ctx, tx, "console", id, roles); err != nil {
 		return err
+	}
+	if err := assignUsername(ctx, tx, "console", id, usernameIn); err != nil {
+		return err
+	}
+	if usernameIn != nil {
+		username = strings.TrimSpace(*usernameIn)
 	}
 	effective := currentEmail
 	if email != nil {
@@ -442,9 +506,12 @@ func (s *Store) updateConsole(ctx context.Context, tx *sql.Tx, id int64, email *
 	return syncConsoleLink(ctx, tx, id, effective, username, password, roles)
 }
 
-func (s *Store) updateClient(ctx context.Context, tx *sql.Tx, id int64, email *string, bound string, roles []string, password string) error {
+func (s *Store) updateClient(ctx context.Context, tx *sql.Tx, id int64, email, usernameIn *string, bound string, roles []string, password string) error {
 	var current string
 	if err := s.keepLastAdmin(ctx, tx, "client", id, roles); err != nil {
+		return err
+	}
+	if err := assignUsername(ctx, tx, "client", id, usernameIn); err != nil {
 		return err
 	}
 	if err := tx.QueryRowContext(ctx, `SELECT email FROM app_users WHERE id = ?`, id).Scan(&current); err != nil {

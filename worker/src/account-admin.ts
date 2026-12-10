@@ -79,11 +79,15 @@ export async function searchManaged(db: D1Database, email: string, role: string,
   return out.slice(offset, offset + limit);
 }
 
+function validAccountUsername(value: string): boolean {
+  return /^[A-Za-z0-9._-]{1,80}$/.test(value);
+}
+
 function clientAccount(user: AppUser): ManagedAccount {
   return {
     kind: "client",
     id: user.id,
-    username: "",
+    username: user.username || "",
     email: user.email,
     display_name: user.display_name,
     role: user.role,
@@ -102,7 +106,7 @@ export async function createManaged(
   displayName: string,
   roles: string[],
   password: string,
-): Promise<{ error?: "missing" | "rejected" | "email" | "password"; account?: ManagedAccount }> {
+): Promise<{ error?: "missing" | "rejected" | "email" | "password" | "username"; account?: ManagedAccount }> {
   const clean = cleanRoles(kind, roles);
   if (!clean) return { error: "rejected" };
   if (password.length < 6) return { error: "password" };
@@ -114,7 +118,7 @@ export async function createManaged(
     bound = normalized.email;
   }
   if (kind === "console") {
-    if (!/^[A-Za-z0-9._-]{1,80}$/.test(username)) return { error: "rejected" };
+    if (!validAccountUsername(username)) return { error: "username" };
     if (mustLink(clean) && !bound) return { error: "email" };
     const createdAt = nowNano();
     const roleSQL = clean.map(() => "SELECT ? AS role").join(" UNION ALL ");
@@ -155,15 +159,16 @@ export async function createManaged(
   }
   if (kind !== "client") return { error: "missing" };
   if (!bound) return { error: "email" };
+  if (username && !validAccountUsername(username)) return { error: "username" };
   const name = (displayName.trim() || bound.split("@")[0]).slice(0, 80);
   const createdAt = nowNano();
   const roleSQL = clean.map(() => "SELECT ? AS role").join(" UNION ALL ");
   try {
     const inserted = await db.batch([
       db
-        .prepare(`INSERT INTO app_users(email, auth_provider, display_name, role, password_hash, status, created_at, updated_at)
-          VALUES (?, 'google_email', ?, ?, ?, 'active', ?, ?)`)
-        .bind(bound, name, primary(kind, clean), await hashPassword(password), createdAt, createdAt),
+        .prepare(`INSERT INTO app_users(email, username, auth_provider, display_name, role, password_hash, status, created_at, updated_at)
+          VALUES (?, ?, 'google_email', ?, ?, ?, 'active', ?, ?)`)
+        .bind(bound, username || null, name, primary(kind, clean), await hashPassword(password), createdAt, createdAt),
       db
         .prepare(
           `INSERT INTO account_roles(account_kind, account_id, role)
@@ -177,7 +182,7 @@ export async function createManaged(
       account: {
         kind: "client",
         id,
-        username: "",
+        username,
         email: bound,
         display_name: name,
         role: primary(kind, clean),
@@ -198,9 +203,10 @@ export async function updateManaged(
   kind: string,
   id: number,
   email: string | undefined,
+  username: string | undefined,
   roles: string[],
   password: string,
-): Promise<{ error?: "missing" | "rejected" | "email" | "password"; account?: ManagedAccount }> {
+): Promise<{ error?: "missing" | "rejected" | "email" | "password" | "username"; account?: ManagedAccount }> {
   const clean = cleanRoles(kind, roles);
   if (!clean) return { error: "rejected" };
   if (password && password.length < 6) return { error: "password" };
@@ -232,6 +238,14 @@ export async function updateManaged(
     }
     const current = await db.prepare("SELECT username, COALESCE(email, '') AS email FROM users WHERE id = ?").bind(id).first<{ username: string; email: string }>();
     if (!current) return { error: "missing" };
+    let nextUsername = current.username;
+    if (username !== undefined) {
+      nextUsername = username.trim();
+      if (!validAccountUsername(nextUsername)) return { error: "username" };
+      const taken = await usernameTaken(db, nextUsername, id, 0);
+      if (taken) return { error: "rejected" };
+      await db.prepare("UPDATE users SET username = ? WHERE id = ?").bind(nextUsername, id).run();
+    }
     const effective = email !== undefined ? bound : current.email;
     if (mustLink(clean) && !effective) return { error: "email" };
     if (bound) {
@@ -252,13 +266,24 @@ export async function updateManaged(
       await db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").bind(await hashPassword(password), id).run();
     }
     await replaceRoles(db, kind, id, clean);
-    const linkError = await ensureConsoleLink(db, id, effective, current.username, password, clean);
+    const linkError = await ensureConsoleLink(db, id, effective, nextUsername, password, clean);
     if (linkError) return { error: linkError };
     const accounts = await searchManaged(db, "", "", "console", 100, 0);
     return { account: accounts.find((item) => item.id === id) };
   }
   const client = await db.prepare("SELECT id FROM app_users WHERE id = ?").bind(id).first();
   if (!client) return { error: "missing" };
+  if (username !== undefined) {
+    const nextUsername = username.trim();
+    if (nextUsername && !validAccountUsername(nextUsername)) return { error: "username" };
+    if (nextUsername && (await usernameTaken(db, nextUsername, 0, id))) return { error: "rejected" };
+    try {
+      await db.prepare("UPDATE app_users SET username = ? WHERE id = ?").bind(nextUsername || null, id).run();
+    } catch (err) {
+      if (String(err).toLowerCase().includes("unique")) return { error: "rejected" };
+      throw err;
+    }
+  }
   const next = primary(kind, clean);
   const now = nowNano();
   if (email !== undefined) {
@@ -341,6 +366,13 @@ async function ensureConsoleLink(
   }
   await replaceRoles(db, "client", link.id, roles);
   return undefined;
+}
+
+async function usernameTaken(db: D1Database, name: string, consoleID: number, clientID: number): Promise<boolean> {
+  const staff = await db.prepare("SELECT id FROM users WHERE username = ? AND id <> ?").bind(name, consoleID).first();
+  if (staff) return true;
+  const app = await db.prepare("SELECT id FROM app_users WHERE username = ? AND id <> ?").bind(name, clientID).first();
+  return Boolean(app);
 }
 
 async function replaceRoles(db: D1Database, kind: string, id: number, roles: string[]): Promise<void> {

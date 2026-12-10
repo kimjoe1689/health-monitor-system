@@ -961,6 +961,7 @@ app.post("/api/v1/admin/accounts", async (c) => {
     String(body.value.password ?? ""),
   );
   if (saved.error === "email") return json(400, { error: "email must be a Gmail address" });
+  if (saved.error === "username") return json(400, { error: "username must be 1-80 letters, digits, dots, underscores, or hyphens" });
   if (saved.error === "password") return json(400, { error: "password must be at least 6 characters" });
   if (saved.error === "rejected" || saved.error === "missing") return json(409, { error: "account update was rejected" });
   return json(201, { account: saved.account });
@@ -984,10 +985,12 @@ app.put("/api/v1/admin/accounts/:kind/:id", async (c) => {
   if (!body.ok) return json(400, { error: "invalid JSON" });
   const roles = Array.isArray(body.value.roles) ? body.value.roles.map((role) => String(role)) : [];
   const email = Object.prototype.hasOwnProperty.call(body.value, "email") ? String(body.value.email ?? "") : undefined;
+  const username = Object.prototype.hasOwnProperty.call(body.value, "username") ? String(body.value.username ?? "") : undefined;
   const password = typeof body.value.password === "string" ? body.value.password : "";
-  const saved = await updateManaged(c.env.DB, c.req.param("kind"), Number(c.req.param("id")), email, roles, password);
+  const saved = await updateManaged(c.env.DB, c.req.param("kind"), Number(c.req.param("id")), email, username, roles, password);
   if (saved.error === "missing") return json(404, { error: "account not found" });
   if (saved.error === "email") return json(400, { error: "email must be a Gmail address" });
+  if (saved.error === "username") return json(400, { error: "username must be 1-80 letters, digits, dots, underscores, or hyphens" });
   if (saved.error === "password") return json(400, { error: "password must be at least 6 characters" });
   if (saved.error === "rejected") return json(409, { error: "account update was rejected" });
   return json(200, { account: saved.account });

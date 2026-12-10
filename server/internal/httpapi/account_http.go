@@ -163,7 +163,7 @@ func (h *handler) createManagedAccount(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "account update was rejected")
 		return
 	}
-	if errors.Is(err, account.ErrEmailInvalid) || errors.Is(err, account.ErrEmailRequired) || errors.Is(err, account.ErrPassword) || errors.Is(err, account.ErrManagedPassword) {
+	if errors.Is(err, account.ErrEmailInvalid) || errors.Is(err, account.ErrEmailRequired) || errors.Is(err, account.ErrPassword) || errors.Is(err, account.ErrManagedPassword) || errors.Is(err, account.ErrUsername) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -183,13 +183,14 @@ func (h *handler) updateManagedAccount(w http.ResponseWriter, r *http.Request) {
 	}
 	var body struct {
 		Email    *string  `json:"email"`
+		Username *string  `json:"username"`
 		Roles    []string `json:"roles"`
 		Password string   `json:"password"`
 	}
 	if !decode(w, r, &body) {
 		return
 	}
-	item, err := h.store.UpdateManagedAccount(r.Context(), kind, id, body.Email, body.Roles, body.Password)
+	item, err := h.store.UpdateManagedAccount(r.Context(), kind, id, body.Email, body.Username, body.Roles, body.Password)
 	if errors.Is(err, store.ErrNotFound) {
 		writeError(w, http.StatusNotFound, "account not found")
 		return
@@ -198,7 +199,7 @@ func (h *handler) updateManagedAccount(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "account update was rejected")
 		return
 	}
-	if errors.Is(err, account.ErrEmailInvalid) || errors.Is(err, account.ErrEmailRequired) || errors.Is(err, account.ErrPassword) || errors.Is(err, account.ErrManagedPassword) {
+	if errors.Is(err, account.ErrEmailInvalid) || errors.Is(err, account.ErrEmailRequired) || errors.Is(err, account.ErrPassword) || errors.Is(err, account.ErrManagedPassword) || errors.Is(err, account.ErrUsername) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
