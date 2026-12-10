@@ -19,7 +19,8 @@
   }
 
   function autoRefreshView(view) {
-    if (view === "settings" || view === "exports" || view === "collect") return "";
+    // Research and reconciliation reread the whole event history. Refresh them on open, not every 5 seconds.
+    if (view === "settings" || view === "exports" || view === "collect" || view === "research" || view === "reconcile") return "";
     return view || "overview";
   }
 

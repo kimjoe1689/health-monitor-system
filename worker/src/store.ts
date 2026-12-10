@@ -341,17 +341,35 @@ export async function getEvent(db: D1Database, deviceID: string, eventID: string
 export async function listEvents(db: D1Database, limit: number, owner = ""): Promise<StoredRow[]> {
   const capped = limit <= 0 || limit > 500 ? 100 : limit;
   const name = owner.trim().toLowerCase();
-  const rows = await db
-    .prepare(
-      `SELECT e.canonical_json, e.payload_hash, e.server_received_at,
-              COALESCE(u.username, '') AS owner_username, COALESCE(u.display_name, '') AS owner_name
-       FROM events e
-       LEFT JOIN app_users u ON u.id = e.owner_user_id
-       WHERE (? = '' OR lower(COALESCE(u.username, '')) = ?)
-       ORDER BY e.server_received_at DESC, e.event_id DESC LIMIT ?`,
-    )
-    .bind(name, name, capped)
-    .all<StoredRow>();
+  // Limit before joining so an empty owner filter reads the newest rows, not the whole table.
+  const rows = name
+    ? await db
+        .prepare(
+          `SELECT e.canonical_json, e.payload_hash, e.server_received_at,
+                  u.username AS owner_username, COALESCE(u.display_name, '') AS owner_name
+           FROM app_users u
+           JOIN events e ON e.owner_user_id = u.id
+           WHERE lower(u.username) = ?
+           ORDER BY e.server_received_at DESC, e.event_id DESC
+           LIMIT ?`,
+        )
+        .bind(name, capped)
+        .all<StoredRow>()
+    : await db
+        .prepare(
+          `SELECT e.canonical_json, e.payload_hash, e.server_received_at,
+                  COALESCE(u.username, '') AS owner_username, COALESCE(u.display_name, '') AS owner_name
+           FROM (
+             SELECT canonical_json, payload_hash, server_received_at, owner_user_id, event_id
+             FROM events
+             ORDER BY server_received_at DESC, event_id DESC
+             LIMIT ?
+           ) e
+           LEFT JOIN app_users u ON u.id = e.owner_user_id
+           ORDER BY e.server_received_at DESC, e.event_id DESC`,
+        )
+        .bind(capped)
+        .all<StoredRow>();
   return rows.results;
 }
 
@@ -367,65 +385,58 @@ export async function listAllEvents(db: D1Database): Promise<StoredRow[]> {
 
 export async function deviceStatuses(db: D1Database, staleMs: number): Promise<DeviceStatus[]> {
   const devices = await db.prepare("SELECT device_id, name FROM devices ORDER BY device_id").all<{ device_id: string; name: string }>();
-  const out: DeviceStatus[] = [];
-  for (const device of devices.results) {
-    const status: DeviceStatus = {
+  const latest = await db
+    .prepare(
+      `SELECT device_id, server_received_at, operating_state, sensor_address, sensor_kind, sensor_model, event_count
+       FROM (
+         SELECT device_id, server_received_at, operating_state, sensor_address, sensor_kind, sensor_model,
+                COUNT(1) OVER (PARTITION BY device_id) AS event_count,
+                ROW_NUMBER() OVER (PARTITION BY device_id ORDER BY server_received_at DESC, event_id DESC) AS rn
+         FROM events
+       )
+       WHERE rn = 1`,
+    )
+    .all<{
+      device_id: string;
+      server_received_at: string;
+      operating_state: string;
+      sensor_address: string;
+      sensor_kind: string;
+      sensor_model: string;
+      event_count: number;
+    }>();
+  const logs = await db
+    .prepare(
+      `SELECT device_id, result, COUNT(1) AS n
+       FROM ingest_log
+       WHERE result IN ('conflict', 'duplicate')
+       GROUP BY device_id, result`,
+    )
+    .all<{ device_id: string; result: string; n: number }>();
+  const byDevice = new Map(latest.results.map((row) => [row.device_id, row]));
+  const conflicts = new Map<string, number>();
+  const duplicates = new Map<string, number>();
+  for (const row of logs.results) {
+    const bucket = row.result === "conflict" ? conflicts : duplicates;
+    bucket.set(row.device_id, num(row.n));
+  }
+  return devices.results.map((device) => {
+    const row = byDevice.get(device.device_id);
+    const at = row ? parseGoTime(row.server_received_at) : null;
+    return {
       device_id: device.device_id,
       name: device.name,
-      last_received_at: null,
-      stale: true,
-      operating_state: "",
-      sensor_address: "",
-      sensor_kind: "",
-      sensor_model: "",
-      open_conflicts: 0,
-      duplicate_acks: 0,
-      event_count: 0,
+      last_received_at: row?.server_received_at ?? null,
+      stale: !at || Date.now() - at.getTime() > staleMs,
+      operating_state: row?.operating_state ?? "",
+      sensor_address: row?.sensor_address ?? "",
+      sensor_kind: row?.sensor_kind ?? "",
+      sensor_model: row?.sensor_model ?? "",
+      open_conflicts: conflicts.get(device.device_id) ?? 0,
+      duplicate_acks: duplicates.get(device.device_id) ?? 0,
+      event_count: num(row?.event_count),
     };
-    const latest = await db
-      .prepare(
-        `SELECT server_received_at, operating_state, sensor_address, sensor_kind, sensor_model
-         FROM events WHERE device_id = ? ORDER BY server_received_at DESC LIMIT 1`,
-      )
-      .bind(device.device_id)
-      .first<{
-        server_received_at: string;
-        operating_state: string;
-        sensor_address: string;
-        sensor_kind: string;
-        sensor_model: string;
-      }>();
-    if (latest) {
-      status.last_received_at = latest.server_received_at;
-      const at = parseGoTime(latest.server_received_at);
-      status.stale = !at || Date.now() - at.getTime() > staleMs;
-      status.operating_state = latest.operating_state;
-      status.sensor_address = latest.sensor_address;
-      status.sensor_kind = latest.sensor_kind;
-      status.sensor_model = latest.sensor_model;
-    }
-    status.event_count = num(
-      (await db.prepare("SELECT COUNT(1) AS n FROM events WHERE device_id = ?").bind(device.device_id).first<{ n: number }>())?.n,
-    );
-    status.open_conflicts = num(
-      (
-        await db
-          .prepare("SELECT COUNT(1) AS n FROM ingest_log WHERE device_id = ? AND result = 'conflict'")
-          .bind(device.device_id)
-          .first<{ n: number }>()
-      )?.n,
-    );
-    status.duplicate_acks = num(
-      (
-        await db
-          .prepare("SELECT COUNT(1) AS n FROM ingest_log WHERE device_id = ? AND result = 'duplicate'")
-          .bind(device.device_id)
-          .first<{ n: number }>()
-      )?.n,
-    );
-    out.push(status);
-  }
-  return out;
+  });
 }
 
 export function deviceStatusJSON(status: DeviceStatus): Ordered {

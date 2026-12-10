@@ -717,13 +717,22 @@ app.get("/api/v1/dashboard/events", async (c) => {
   });
 });
 
+const deviceCache = new Map<string, { at: number; body: string }>();
+
 app.get("/api/v1/dashboard/devices", async (c) => {
   const user = await requireUser(c);
   if (user instanceof Response) {
     return user;
   }
-  const items = await deviceStatuses(c.env.DB, staleAfter(c.env));
-  return json(200, items.map(deviceStatusJSON));
+  const staleMs = staleAfter(c.env);
+  const cached = deviceCache.get(String(staleMs));
+  if (cached && Date.now() - cached.at < 3 * 60 * 1000) {
+    return new Response(cached.body, { headers: { ...CORS, "Content-Type": "application/json; charset=utf-8" } });
+  }
+  const items = await deviceStatuses(c.env.DB, staleMs);
+  const body = jsonBody(items.map(deviceStatusJSON));
+  deviceCache.set(String(staleMs), { at: Date.now(), body });
+  return new Response(body, { headers: { ...CORS, "Content-Type": "application/json; charset=utf-8" } });
 });
 
 app.get("/api/v1/dashboard/conflicts", async (c) => {
@@ -831,7 +840,7 @@ app.get("/api/v1/exports/rq1.json", async (c) => {
   if (user instanceof Response) {
     return user;
   }
-  const report = await reports(c.env.DB);
+  const report = await loadReports(c.env.DB);
   return json(200, rq1JSON(report.rq1));
 });
 
@@ -840,7 +849,7 @@ app.get("/api/v1/exports/rq2.json", async (c) => {
   if (user instanceof Response) {
     return user;
   }
-  const report = await reports(c.env.DB);
+  const report = await loadReports(c.env.DB);
   return json(200, rq2JSON(report.rq2));
 });
 
@@ -849,7 +858,7 @@ app.get("/api/v1/exports/rq3.json", async (c) => {
   if (user instanceof Response) {
     return user;
   }
-  const report = await reports(c.env.DB);
+  const report = await loadReports(c.env.DB);
   return json(200, rq3JSON(report.rq3));
 });
 
@@ -858,7 +867,7 @@ app.get("/api/v1/exports/rq4.json", async (c) => {
   if (user instanceof Response) {
     return user;
   }
-  const report = await reports(c.env.DB);
+  const report = await loadReports(c.env.DB);
   return json(200, rq4JSON(report.rq4));
 });
 
@@ -1593,6 +1602,17 @@ async function reports(db: D1Database): Promise<{ rq1: RQ1; rq2: RQ2; rq3: Retur
     rq3: summarizeRQ3(tally.stored, tally.duplicates, tally.conflicts),
     rq4: summarizeRQ4(found.events),
   };
+}
+
+let reportFlight: Promise<{ rq1: RQ1; rq2: RQ2; rq3: ReturnType<typeof summarizeRQ3>; rq4: RQ4 }> | null = null;
+
+function loadReports(db: D1Database): Promise<{ rq1: RQ1; rq2: RQ2; rq3: ReturnType<typeof summarizeRQ3>; rq4: RQ4 }> {
+  if (!reportFlight) {
+    reportFlight = reports(db).finally(() => {
+      reportFlight = null;
+    });
+  }
+  return reportFlight;
 }
 
 function googleCallbackPage(message: string, link: string): Response {

@@ -2,6 +2,20 @@ import { ENSURE_SQL } from "./ensure-sql";
 import { seedTestAccounts } from "./test-accounts";
 
 const pending = new WeakMap<D1Database, Promise<void>>();
+const readLimitUntil = new WeakMap<D1Database, number>();
+
+export class D1ReadLimit extends Error {
+  constructor(message = "d1 read limit") {
+    super(message);
+    this.name = "D1ReadLimit";
+  }
+}
+
+export function isReadLimit(err: unknown): boolean {
+  if (err instanceof D1ReadLimit) return true;
+  const text = String(err).toLowerCase();
+  return text.includes("row read limit") || text.includes("read quota") || text.includes("exceeded d1");
+}
 
 function statements(sql: string): string[] {
   return sql
@@ -28,6 +42,7 @@ async function apply(db: D1Database): Promise<void> {
     try {
       await db.prepare(statement).run();
     } catch (err) {
+      if (isReadLimit(err)) throw new D1ReadLimit(String(err));
       if (benign(err)) continue;
       console.log(JSON.stringify({ level: "error", msg: "ensureSchema statement failed", statement: statement.slice(0, 120), err: String(err) }));
       failed = err;
@@ -35,11 +50,19 @@ async function apply(db: D1Database): Promise<void> {
   }
   // A database that already serves traffic must stay up if one additive
   // statement is rejected. A brand-new database still fails closed.
-  if (failed && !(await coreTablesReady(db))) throw failed;
-  if (await coreTablesReady(db)) {
+  let ready = false;
+  try {
+    ready = await coreTablesReady(db);
+  } catch (err) {
+    if (isReadLimit(err)) throw new D1ReadLimit(String(err));
+    throw err;
+  }
+  if (failed && !ready) throw failed;
+  if (ready) {
     try {
       await seedTestAccounts(db);
     } catch (err) {
+      if (isReadLimit(err)) throw new D1ReadLimit(String(err));
       console.log(JSON.stringify({ level: "error", msg: "test accounts were not seeded", err: String(err) }));
     }
   }
@@ -47,10 +70,13 @@ async function apply(db: D1Database): Promise<void> {
 
 /** One shared promise per database so concurrent first requests do not race DDL. */
 export function ensureSchema(db: D1Database): Promise<void> {
+  const paused = readLimitUntil.get(db) ?? 0;
+  if (paused > Date.now()) return Promise.reject(new D1ReadLimit());
   let job = pending.get(db);
   if (!job) {
     job = apply(db).catch((err) => {
       pending.delete(db);
+      if (isReadLimit(err)) readLimitUntil.set(db, Date.now() + 60_000);
       throw err;
     });
     pending.set(db, job);

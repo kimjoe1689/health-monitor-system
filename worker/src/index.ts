@@ -1,4 +1,4 @@
-import { ensureSchema } from "./ensure-schema";
+import { ensureSchema, isReadLimit } from "./ensure-schema";
 import app from "./http";
 
 export default {
@@ -11,6 +11,15 @@ export default {
       try {
         await ensureSchema(env.DB);
       } catch (err) {
+        if (isReadLimit(err)) {
+          console.log(JSON.stringify({ level: "warn", msg: "d1 read limit", err: String(err) }));
+          // The console page itself does not query D1. Keep it available while reads are paused.
+          if (request.method === "GET" && url.pathname === "/") return app.fetch(request, env, ctx);
+          return new Response(JSON.stringify({ error: "d1 read limit" }), {
+            status: 503,
+            headers: { "Content-Type": "application/json; charset=utf-8", "Retry-After": "60" },
+          });
+        }
         console.log(JSON.stringify({ level: "error", msg: "schema guard failed", err: String(err) }));
         return new Response(JSON.stringify({ error: "schema unavailable" }), {
           status: 503,

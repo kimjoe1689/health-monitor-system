@@ -60,7 +60,8 @@ describe("monitor, google settings, and dose check-in", () => {
     const pub = await call("GET", "/api/v1/auth/google/config");
     expect(pub.status).toBe(200);
     expect(pub.text).not.toContain(secret);
-    expect(pub.text).not.toContain("redirect");
+    expect(pub.text).not.toContain("https://example.test/oauth");
+    expect(pub.text).toContain("google_redirect_uri");
     expect((pub.json as { enabled: boolean; google_web_client_id: string }).enabled).toBe(true);
     expect((pub.json as { google_web_client_id: string }).google_web_client_id).toBe("web-id");
   });

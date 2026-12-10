@@ -203,6 +203,7 @@ CREATE INDEX IF NOT EXISTS idx_intake_patient ON prescription_intakes(patient_us
 
 ALTER TABLE devices ADD COLUMN owner_user_id INTEGER;
 ALTER TABLE events ADD COLUMN owner_user_id INTEGER;
+CREATE INDEX IF NOT EXISTS idx_events_owner_received ON events(owner_user_id, server_received_at DESC);
 ALTER TABLE prescriptions ADD COLUMN reference_event_id TEXT NOT NULL DEFAULT '';
 ALTER TABLE prescriptions ADD COLUMN reference_note TEXT NOT NULL DEFAULT '';
 
