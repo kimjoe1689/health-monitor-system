@@ -232,6 +232,18 @@ func TestCollectorScript(t *testing.T) {
 	}
 }
 
+func TestDemoAccountNamesFollowLocale(t *testing.T) {
+	page, err := Page()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, needle := range []string{"function accountName", "医生1", "看护者2", "accountName(user)"} {
+		if !bytes.Contains(page, []byte(needle)) {
+			t.Fatalf("admin page missing %s", needle)
+		}
+	}
+}
+
 // The Worker serves a generated copy of this page; it must stay in sync.
 func TestWorkerAdminPageInSync(t *testing.T) {
 	raw, err := os.ReadFile("../../../worker/src/admin-page.ts")

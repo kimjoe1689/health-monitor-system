@@ -928,6 +928,20 @@
       if (role === "caregiver") return t("role.caregiver");
       return role || "";
     }
+    function accountName(user) {
+      var source = (user.username || "").trim();
+      if (!source && user.email && /@local\.invalid$/i.test(user.email)) source = user.email.split("@")[0];
+      var match = /^(doctor|patient|caregiver)([12])$/i.exec(source);
+      if (!match && user.display_name) {
+        var known = { "医生1": ["doctor", "1"], "医生2": ["doctor", "2"], "病人1": ["patient", "1"], "病人2": ["patient", "2"], "看护者1": ["caregiver", "1"], "看护者2": ["caregiver", "2"] };
+        var hit = known[user.display_name];
+        if (hit) match = [user.display_name, hit[0], hit[1]];
+      }
+      if (!match) return user.display_name || user.username || "";
+      var label = roleLabel(match[1].toLowerCase());
+      var gap = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(label) ? "" : " ";
+      return label + gap + match[2];
+    }
     function toggleSecret(button, input) {
       var show = input.type === "password";
       input.type = show ? "text" : "password";
@@ -1076,7 +1090,7 @@
           toggle.textContent = user.status === "disabled" ? t("users.enable") : t("users.disable");
           toggle.addEventListener("click", function () { setAccountStatus(user); });
           actions.append(edit, toggle);
-          return { cells: [user.kind === "console" ? t("users.kindConsole") : t("users.kindClient"), mail, user.display_name || user.username || "", roleText, status, actions] };
+          return { cells: [user.kind === "console" ? t("users.kindConsole") : t("users.kindClient"), mail, accountName(user), roleText, status, actions] };
         })));
       }).catch(function (err) { if (gen === usersGen && !quiet) adminLoadError(err, host, "users"); });
     }
