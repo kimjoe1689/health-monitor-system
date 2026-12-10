@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-const defaultServerBaseUrl = 'https://bylw-api.zzjteacher.com';
+const defaultServerBaseUrl = 'https://health.zzjteacher.com';
+const retiredServerBaseUrl = 'https://bylw-api.zzjteacher.com';
 
 abstract class SettingsStore {
   Future<String> getServerBaseUrl();
@@ -216,7 +217,14 @@ class SharedPreferencesSettingsStore implements SettingsStore {
 
   @override
   Future<String> getServerBaseUrl() async {
-    return _prefs.getString(key) ?? defaultServerBaseUrl;
+    final stored = _prefs.getString(key);
+    if (stored == null || stored.trim().isEmpty) return defaultServerBaseUrl;
+    if (Uri.tryParse(stored.trim())?.host ==
+        Uri.parse(retiredServerBaseUrl).host) {
+      await _prefs.setString(key, defaultServerBaseUrl);
+      return defaultServerBaseUrl;
+    }
+    return stored;
   }
 
   @override

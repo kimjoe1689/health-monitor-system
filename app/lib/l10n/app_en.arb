@@ -684,7 +684,7 @@
   "accountSwitchToRegister": "Create an account",
   "accountEmailTaken": "This address is already registered",
   "accountRoleRejected": "That role is not allowed",
-  "accountAuthFailed": "Wrong address or password",
+  "accountAuthFailed": "Wrong account or password",
   "accountNetwork": "Network unavailable",
   "accountSignedIn": "{email} · {role}",
   "accountSignOut": "Sign out",

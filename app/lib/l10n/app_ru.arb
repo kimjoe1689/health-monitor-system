@@ -317,7 +317,7 @@
   "accountSwitchToRegister": "Создать аккаунт",
   "accountEmailTaken": "Этот адрес уже зарегистрирован",
   "accountRoleRejected": "Эта роль недоступна",
-  "accountAuthFailed": "Неверный адрес или пароль",
+  "accountAuthFailed": "Неверный аккаунт или пароль",
   "accountNetwork": "Сеть недоступна",
   "accountSignedIn": "{email} · {role}",
   "accountSignOut": "Выйти",

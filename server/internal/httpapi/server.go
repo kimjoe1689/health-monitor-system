@@ -333,7 +333,7 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 		token, user, err := h.store.LoginAppUserByUsername(r.Context(), username, body.Password, 12*time.Hour)
 		if err == nil {
 			writeJSON(w, http.StatusOK, map[string]any{
-				"token": token, "username": username, "email": user.Email, "display_name": user.DisplayName,
+				"token": token, "username": user.Username, "email": user.Email, "display_name": user.DisplayName,
 				"role": user.Role, "roles": user.Roles, "audience": "client", "user": publicAppUser(user),
 			})
 			return

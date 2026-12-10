@@ -17,6 +17,8 @@ void main() {
     expect(normalizeGoogleEmail('ada@googlemail.com'), 'ada@googlemail.com');
     expect(normalizeGoogleEmail('ada@example.com'), isNull);
     expect(normalizeGoogleEmail('a..b@gmail.com'), isNull);
+    expect(loginAccountName(' Patient 1 '), 'patient1');
+    expect(loginAccountName('Doctor2'), 'doctor2');
     expect(accountRoles, ['patient', 'doctor', 'caregiver']);
   });
 

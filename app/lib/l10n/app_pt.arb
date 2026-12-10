@@ -317,7 +317,7 @@
   "accountSwitchToRegister": "Criar uma conta",
   "accountEmailTaken": "Este endereço já está registado",
   "accountRoleRejected": "Essa função não é permitida",
-  "accountAuthFailed": "Endereço ou palavra-passe incorretos",
+  "accountAuthFailed": "Conta ou palavra-passe incorreta",
   "accountNetwork": "Rede indisponível",
   "accountSignedIn": "{email} · {role}",
   "accountSignOut": "Sair",

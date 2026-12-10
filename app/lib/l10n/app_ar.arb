@@ -317,7 +317,7 @@
   "accountSwitchToRegister": "إنشاء حساب",
   "accountEmailTaken": "هذا البريد مسجّل بالفعل",
   "accountRoleRejected": "هذا الدور غير مسموح",
-  "accountAuthFailed": "البريد أو كلمة المرور غير صحيحة",
+  "accountAuthFailed": "الحساب أو كلمة المرور غير صحيحة",
   "accountNetwork": "الشبكة غير متاحة",
   "accountSignedIn": "{email} · {role}",
   "accountSignOut": "خروج",

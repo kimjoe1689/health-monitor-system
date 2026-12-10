@@ -107,7 +107,7 @@ func (s *Store) LoginAppUser(ctx context.Context, email, password string, ttl ti
 func (s *Store) LoginAppUserByUsername(ctx context.Context, username, password string, ttl time.Duration) (string, AppUser, error) {
 	var stored, status, email string
 	var id int64
-	err := s.read.QueryRowContext(ctx, `SELECT id, email, password_hash, status FROM app_users WHERE username = ?`, strings.TrimSpace(username)).Scan(&id, &email, &stored, &status)
+	err := s.read.QueryRowContext(ctx, `SELECT id, email, password_hash, status FROM app_users WHERE username = ?`, loginAccountName(username)).Scan(&id, &email, &stored, &status)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", AppUser{}, ErrNotFound
 	}
@@ -147,6 +147,16 @@ func (s *Store) LoginAppUserByUsername(ctx context.Context, username, password s
 	return token, user, nil
 }
 
+func loginAccountName(raw string) string {
+	compact := strings.ToLower(strings.Join(strings.Fields(raw), ""))
+	switch compact {
+	case "doctor1", "doctor2", "patient1", "patient2", "caregiver1", "caregiver2":
+		return compact
+	default:
+		return strings.TrimSpace(raw)
+	}
+}
+
 func visibleEmail(email string) string {
 	if strings.HasSuffix(strings.ToLower(email), "@local.invalid") {
 		return ""
@@ -175,7 +185,7 @@ func (s *Store) LoginVerifiedEmail(ctx context.Context, email string, ttl time.D
 func (s *Store) BindGoogleToUsername(ctx context.Context, username, password, email string, ttl time.Duration) (string, AppUser, error) {
 	var id int64
 	var stored, status, current string
-	err := s.read.QueryRowContext(ctx, `SELECT id, email, password_hash, status FROM app_users WHERE username = ?`, strings.TrimSpace(username)).Scan(&id, &current, &stored, &status)
+	err := s.read.QueryRowContext(ctx, `SELECT id, email, password_hash, status FROM app_users WHERE username = ?`, loginAccountName(username)).Scan(&id, &current, &stored, &status)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", AppUser{}, ErrNotFound
 	}

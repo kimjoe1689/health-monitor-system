@@ -105,7 +105,7 @@ class AccountClient {
     if (gmail != null) {
       body['email'] = gmail;
     } else {
-      body['username'] = email.trim();
+      body['username'] = loginAccountName(email);
     }
     return _post('/api/v1/auth/login', body, expectUser: false);
   }

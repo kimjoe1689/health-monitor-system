@@ -317,7 +317,7 @@
   "accountSwitchToRegister": "계정 만들기",
   "accountEmailTaken": "이미 등록된 주소입니다",
   "accountRoleRejected": "이 역할은 선택할 수 없습니다",
-  "accountAuthFailed": "주소 또는 비밀번호가 올바르지 않습니다",
+  "accountAuthFailed": "계정 또는 비밀번호가 올바르지 않습니다",
   "accountNetwork": "네트워크를 사용할 수 없습니다",
   "accountSignedIn": "{email} · {role}",
   "accountSignOut": "로그아웃",

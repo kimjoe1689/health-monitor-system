@@ -129,9 +129,9 @@ Console sign-in and app accounts are separate. When the database has no user yet
 
 ## Cloudflare Workers
 
-接口和 Go 后台一致，Flutter 不用改请求格式。默认地址是 `https://bylw-api.zzjteacher.com`，设置里可以改回局域网的 Go 后台。管理员在网页里生成 6 位配对码，采集端 `POST /api/v1/devices/pair` 换设备令牌（10 分钟、一次有效）。没有对照数据时，RQ 导出仍然是 `not_evaluable`。
+接口和 Go 后台一致，Flutter 不用改请求格式。默认地址是 `https://health.zzjteacher.com`，设置里可以改回局域网的 Go 后台。管理员在网页里生成 6 位配对码，采集端 `POST /api/v1/devices/pair` 换设备令牌（10 分钟、一次有效）。没有对照数据时，RQ 导出仍然是 `not_evaluable`。
 
-The API matches the Go server, so Flutter does not change its request format. The default address is `https://bylw-api.zzjteacher.com`. Settings can point back at a LAN Go server. An administrator creates a 6-digit pairing code in the web page. The collector exchanges it with `POST /api/v1/devices/pair` for a device token (10 minutes, single use). Without ground truth, RQ exports stay `not_evaluable`.
+The API matches the Go server, so Flutter does not change its request format. The default address is `https://health.zzjteacher.com`. Settings can point back at a LAN Go server. An administrator creates a 6-digit pairing code in the web page. The collector exchanges it with `POST /api/v1/devices/pair` for a device token (10 minutes, single use). Without ground truth, RQ exports stay `not_evaluable`.
 
 本地检查：
 
@@ -162,8 +162,8 @@ flutter run
   The home-screen Sync button and auto-sync both use `SyncWorker`. Pending journal events are posted one by one to `POST /api/v1/devices/{id}/events`. An unknown outcome such as a timeout is read back by `event_id` before a resend. 503, 429, and a dropped network retry with exponential backoff and jitter (honoring `Retry-After`). A 4xx rejection is not retried. The old `/api/sync` upload is gone.
 - 本机 SQLite（日志、测量、戒指报文）开 WAL 和 `busy_timeout`，蓝牙回调、同步和界面读取可以同时进行。
   Local SQLite (journal, measurements, ring packets) uses WAL and `busy_timeout`, so Bluetooth callbacks, sync, and the UI can read at the same time.
-- 设置页保存服务器根地址，默认 `https://bylw-api.zzjteacher.com`。设置里仍可改成电脑上 Go 后台的局域网地址，例如 `http://192.168.1.20:8080`。`http` 和 `https` 都可以。
-  Settings stores the server root. The default is `https://bylw-api.zzjteacher.com`. It can be changed to a LAN Go server, for example `http://192.168.1.20:8080`. Both `http` and `https` work.
+- 设置页保存服务器根地址，默认 `https://health.zzjteacher.com`。设置里仍可改成电脑上 Go 后台的局域网地址，例如 `http://192.168.1.20:8080`。`http` 和 `https` 都可以。
+  Settings stores the server root. The default is `https://health.zzjteacher.com`. It can be changed to a LAN Go server, for example `http://192.168.1.20:8080`. Both `http` and `https` work.
 - 扫描页连接设备。血压计可以对时，戒指可以拉历史。R09/R05 同步前会先写体温记录开关。
   The scan page connects devices. The blood-pressure monitor can be time-set. The ring can pull history. R09/R05 writes the temperature-recording switch before sync.
 - 设置页可切换界面语言，立即生效并记住选择；“跟随系统”按系统语言列表挑第一个支持的语言，找不到时用英语。应用内账号用 Gmail 登录，不使用后台的用户名。

@@ -25,6 +25,10 @@ func TestDemoAccountsSignInWithoutEmail(t *testing.T) {
 			t.Fatalf("%s %d %s", item.username, res.Code, res.Body.String())
 		}
 	}
+	named := do(t, srv, http.MethodPost, "/api/v1/auth/login", map[string]string{"username": "Patient 1", "password": "qwe123"}, "")
+	if named.Code != http.StatusOK || !strings.Contains(named.Body.String(), `"username":"patient1"`) {
+		t.Fatalf("display name login %d %s", named.Code, named.Body.String())
+	}
 	staff := do(t, srv, http.MethodPost, "/api/v1/auth/login", map[string]string{"username": "admin", "password": "admin-pass-1"}, "")
 	if staff.Code != http.StatusBadRequest || !strings.Contains(staff.Body.String(), "console sign-in is separate") {
 		t.Fatalf("staff %d %s", staff.Code, staff.Body.String())

@@ -317,7 +317,7 @@
   "accountSwitchToRegister": "Crear una cuenta",
   "accountEmailTaken": "Este correo ya está registrado",
   "accountRoleRejected": "Ese rol no está permitido",
-  "accountAuthFailed": "Correo o contraseña incorrectos",
+  "accountAuthFailed": "Cuenta o contraseña incorrecta",
   "accountNetwork": "Red no disponible",
   "accountSignedIn": "{email} · {role}",
   "accountSignOut": "Salir",

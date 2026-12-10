@@ -9,7 +9,7 @@ import 'package:bylwapp/settings/settings_store.dart';
 
 void main() {
   test('default server is the workers https host', () {
-    expect(defaultServerBaseUrl, 'https://bylw-api.zzjteacher.com');
+    expect(defaultServerBaseUrl, 'https://health.zzjteacher.com');
     expect(isHttpUrl(defaultServerBaseUrl), isTrue);
   });
 

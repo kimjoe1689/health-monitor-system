@@ -317,7 +317,7 @@
   "accountSwitchToRegister": "创建账号",
   "accountEmailTaken": "这个邮箱已经注册",
   "accountRoleRejected": "不能选择这个角色",
-  "accountAuthFailed": "邮箱或密码不正确",
+  "accountAuthFailed": "账号或密码不正确",
   "accountNetwork": "网络不可用",
   "accountSignedIn": "{email} · {role}",
   "accountSignOut": "退出登录",

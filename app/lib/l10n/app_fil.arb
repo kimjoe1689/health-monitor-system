@@ -317,7 +317,7 @@
   "accountSwitchToRegister": "Gumawa ng account",
   "accountEmailTaken": "Nakarehistro na ang address na ito",
   "accountRoleRejected": "Hindi pinapayagan ang tungkuling ito",
-  "accountAuthFailed": "Maling address o password",
+  "accountAuthFailed": "Maling account o password",
   "accountNetwork": "Walang network",
   "accountSignedIn": "{email} · {role}",
   "accountSignOut": "Mag-sign out",

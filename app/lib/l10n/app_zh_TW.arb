@@ -317,7 +317,7 @@
   "accountSwitchToRegister": "建立帳號",
   "accountEmailTaken": "這個信箱已經註冊",
   "accountRoleRejected": "不能選擇這個角色",
-  "accountAuthFailed": "信箱或密碼不正確",
+  "accountAuthFailed": "帳號或密碼不正確",
   "accountNetwork": "網路無法使用",
   "accountSignedIn": "{email} · {role}",
   "accountSignOut": "登出",

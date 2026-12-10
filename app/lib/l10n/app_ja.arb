@@ -317,7 +317,7 @@
   "accountSwitchToRegister": "アカウントを作成",
   "accountEmailTaken": "このアドレスは登録済みです",
   "accountRoleRejected": "この役割は選べません",
-  "accountAuthFailed": "アドレスまたはパスワードが違います",
+  "accountAuthFailed": "アカウントまたはパスワードが違います",
   "accountNetwork": "ネットワークに接続できません",
   "accountSignedIn": "{email} · {role}",
   "accountSignOut": "ログアウト",

@@ -269,7 +269,7 @@ app.post("/api/v1/auth/login", async (c) => {
       const user = publicUser(named.user);
       return json(200, {
         token: named.token,
-        username,
+        username: named.user.username || username,
         email: user.email,
         display_name: named.user.display_name,
         role: named.user.role,

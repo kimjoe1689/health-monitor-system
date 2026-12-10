@@ -317,7 +317,7 @@
   "accountSwitchToRegister": "खाता बनाएँ",
   "accountEmailTaken": "यह पता पहले से पंजीकृत है",
   "accountRoleRejected": "यह भूमिका नहीं चुन सकते",
-  "accountAuthFailed": "पता या पासवर्ड गलत है",
+  "accountAuthFailed": "खाता या पासवर्ड गलत है",
   "accountNetwork": "नेटवर्क उपलब्ध नहीं",
   "accountSignedIn": "{email} · {role}",
   "accountSignOut": "बाहर निकलें",

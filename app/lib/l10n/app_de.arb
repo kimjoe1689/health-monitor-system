@@ -317,7 +317,7 @@
   "accountSwitchToRegister": "Konto erstellen",
   "accountEmailTaken": "Diese Adresse ist schon registriert",
   "accountRoleRejected": "Diese Rolle ist nicht erlaubt",
-  "accountAuthFailed": "Adresse oder Passwort falsch",
+  "accountAuthFailed": "Konto oder Passwort falsch",
   "accountNetwork": "Netz nicht erreichbar",
   "accountSignedIn": "{email} · {role}",
   "accountSignOut": "Abmelden",

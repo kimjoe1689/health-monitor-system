@@ -21,6 +21,12 @@ const COLS =
 
 const GOOGLE = /^[a-z0-9](?:[a-z0-9._%+-]{0,62}[a-z0-9])?@(gmail\.com|googlemail\.com)$/;
 
+export function loginAccountName(raw: string): string {
+  const compact = raw.trim().replace(/\s+/g, "").toLowerCase();
+  if (/^(doctor|patient|caregiver)[12]$/.test(compact)) return compact;
+  return raw.trim();
+}
+
 export function normalizeGoogleEmail(raw: string): { email?: string; error?: string } {
   const email = raw.trim().toLowerCase();
   if (!email) return { error: "email is required" };
@@ -110,7 +116,7 @@ export async function loginAppUserByUsername(
   password: string,
   ttlMs: number,
 ): Promise<{ token: string; user: AppUser } | null> {
-  const name = username.trim();
+  const name = loginAccountName(username);
   const row = await db
     .prepare("SELECT id, email, password_hash, status FROM app_users WHERE username = ?")
     .bind(name)
