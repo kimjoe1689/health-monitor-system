@@ -43,8 +43,8 @@ jobs:
       - name: Store the package for the console download
         run: |
           mkdir -p worker/public/download
-          cp app/build/app/outputs/flutter-apk/app-release.apk worker/public/download/bylwapp.apk
-          git add worker/public/download/bylwapp.apk
+          cp app/build/app/outputs/flutter-apk/app-release.apk worker/public/download/healthApp.apk
+          git add worker/public/download/healthApp.apk
           if git diff --cached --quiet; then
             echo "package unchanged"
             exit 0

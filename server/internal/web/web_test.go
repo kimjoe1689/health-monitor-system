@@ -237,7 +237,7 @@ func TestDemoAccountNamesFollowLocale(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, needle := range []string{"function accountName", "医生1", "看护者2", "accountName(user)", "/download/bylwapp.apk", "login.download", "filter-account", "records.summary"} {
+	for _, needle := range []string{"function accountName", "医生1", "看护者2", "accountName(user)", "/download/healthApp.apk", "login.download", "filter-account", "records.summary"} {
 		if !bytes.Contains(page, []byte(needle)) {
 			t.Fatalf("admin page missing %s", needle)
 		}
