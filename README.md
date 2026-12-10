@@ -8,8 +8,8 @@ health-monitor-system is a Bluetooth health-data application. The repository has
   Go admin console. It receives measurements uploaded by clients and shows them in the browser. Kept for a local or LAN deployment.
 - `worker/`：同一套 HTTP 接口的 Cloudflare Workers + D1 实现，按免费套餐部署。
   The same HTTP API on Cloudflare Workers + D1, sized for the free tier.
-- `app/`：Flutter 客户端，连接血压计、心率带和智能戒指，把数据记在本机 SQLite，再上传到后台。
-  Flutter client. It connects to a blood-pressure monitor, a heart-rate strap, and a smart ring, stores data in local SQLite, then uploads it.
+- `app/`：Flutter 客户端，安装后的名称是 healthApp，包名仍是 `com.bylwapp.bylwapp`。它连接血压计、心率带和智能戒指，把数据记在本机 SQLite，再上传到后台。
+  Flutter client. The installed name is healthApp. The package id stays `com.bylwapp.bylwapp`. It connects to a blood-pressure monitor, a heart-rate strap, and a smart ring, stores data in local SQLite, then uploads it.
 
 业务目前就是这三类测量。设备型号可以替换，协议解析和存储字段是按标准蓝牙剖面以及 QRing 戒指明文协议写的。
 
@@ -18,12 +18,15 @@ The product currently covers those three measurements. Device models can be swap
 ## 仓库结构 / Repository layout
 
 ```text
-bylwapp/
-├── app/          Flutter 客户端（Android、iOS） / Flutter client (Android, iOS)
+health-monitor-system/
+├── app/          Flutter 客户端 healthApp（Android、iOS） / Flutter client healthApp (Android, iOS)
 ├── server/       Go 管理后台（本地 / 局域网） / Go admin console (local / LAN)
 ├── worker/       同一套 API 的 Cloudflare Workers + D1 实现 / Same API on Workers + D1
 ├── Makefile      转到上面几个子项目的常用命令 / Shortcuts into the projects above
-└── .github/workflows/ci.yml
+└── .github/workflows/
+    ├── ci.yml            测试 / tests
+    ├── android-apk.yml   main 上的客户端改动会重打 64 位安装包 / rebuilds the 64-bit APK when the client changes on main
+    └── android-release.yml  推送 v* 标签时发布按 ABI 拆分的 APK / publishes split APKs when a v* tag is pushed
 ```
 
 ## 架构 / Architecture
@@ -47,8 +50,8 @@ Go API（chi + SQLite）或 Workers API（Hono + D1）
 Go API (chi + SQLite) or Workers API (Hono + D1)
         │
         ▼
-浏览器管理页  /   以及电脑浏览器的蓝牙采集
-Browser admin page at / , plus Bluetooth collection in a desktop browser
+浏览器管理页  /   电脑浏览器的蓝牙采集（读数记到所选账号）
+Browser admin page at / , plus desktop Bluetooth collection (readings belong to the chosen account)
 ```
 
 论文里的四项研究问题对应的功能和导出见 [docs/rq-mapping.md](docs/rq-mapping.md)，组件对照见 [docs/architecture.md](docs/architecture.md)。没有真实记录时，RQ 导出的比率是 `not_evaluable`，程序不会编造结果。
@@ -73,9 +76,9 @@ The client picks a driver from the advertised name and service UUID:
 
 A ring packet is 16 bytes. The last byte is the checksum of the payload before it. SpO2, sleep, and temperature use big-data v2 with CRC-16/MODBUS. The implementation follows Gadgetbridge's protocol behavior. Upstream source was not copied into this repository.
 
-电脑上的 Chrome 或 Edge 也可以采集。管理页「蓝牙采集」用 Web Bluetooth 读取标准心率和血压剖面，再按同一条事件契约上传。需要 HTTPS 或 localhost。
+电脑上的 Chrome 或 Edge 也可以采集。管理页「蓝牙采集」用 Web Bluetooth 读取血压计、心率带和 Smart Ring，再按同一条事件契约上传。连接前要选择读数属于哪个账号。客户端同步则记在当前登录的病人、医生或看护者账号上。需要 HTTPS 或 localhost。
 
-A desktop Chrome or Edge browser can collect too. The admin page's Bluetooth collect view uses Web Bluetooth for the standard heart-rate and blood-pressure profiles, then uploads through the same event contract. It needs HTTPS or localhost.
+A desktop Chrome or Edge browser can collect too. The admin page's Bluetooth collect view uses Web Bluetooth for the blood-pressure monitor, heart-rate strap, and Smart Ring, then uploads through the same event contract. The operator chooses the account before connecting. A sync from the client is stored for the signed-in patient, doctor, or caregiver. It needs HTTPS or localhost.
 
 ## 环境 / Environment
 
@@ -123,15 +126,31 @@ CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o bin/bylw-server ./cmd/server
 
 Startup applies the migrations in `server/internal/migrate/sql`. A later start does not replay a script already recorded in `schema_migrations`.
 
-Go 后台登录和管理员账号是分开的。库里还没有用户时，用 `BYLW_BOOTSTRAP_ADMIN_USER` 和至少 8 位的 `BYLW_BOOTSTRAP_ADMIN_PASSWORD` 创建第一个管理员。后台登录是 `POST /api/v1/admin/login`（用户名）。客户端 Gmail 登录是 `POST /api/v1/auth/login`（邮箱），两边的令牌不能互用。公网部署用下面的 Workers，不要把这个进程直接暴露出去。
+Go 后台登录和管理员账号是分开的。库里还没有用户时，用 `BYLW_BOOTSTRAP_ADMIN_USER` 和至少 8 位的 `BYLW_BOOTSTRAP_ADMIN_PASSWORD` 创建第一个管理员。后台登录是 `POST /api/v1/admin/login`（管理员用户名）。客户端登录是 `POST /api/v1/auth/login`：没有绑定 Gmail 时用用户名和密码，已绑定则用 Gmail 和密码。两边的令牌不能互用。公网部署用下面的 Workers，不要把这个进程直接暴露出去。
 
-Console sign-in and app accounts are separate. When the database has no user yet, `BYLW_BOOTSTRAP_ADMIN_USER` and a `BYLW_BOOTSTRAP_ADMIN_PASSWORD` of at least 8 characters create the first administrator. The console signs in with `POST /api/v1/admin/login` (username). The client signs in with `POST /api/v1/auth/login` (Gmail). Tokens from one side cannot be used on the other. For a public deployment use the Workers below. Do not expose this process directly.
+Console sign-in and app accounts are separate. When the database has no user yet, `BYLW_BOOTSTRAP_ADMIN_USER` and a `BYLW_BOOTSTRAP_ADMIN_PASSWORD` of at least 8 characters create the first administrator. The console signs in with `POST /api/v1/admin/login` (administrator username). The client signs in with `POST /api/v1/auth/login`: a username and password when no Gmail is bound, or the Gmail and password when one is. Tokens from one side cannot be used on the other. For a public deployment use the Workers below. Do not expose this process directly.
+
+## 公网入口 / Public entry
+
+| 用途 / Use | 地址 / Address |
+| --- | --- |
+| 管理后台 / Admin console | <https://health.zzjteacher.com> |
+| 客户端默认服务器 / Default client server | `https://health.zzjteacher.com` |
+| Android 安装包（仅 64 位 ARM） / Android package (64-bit ARM only) | <https://health.zzjteacher.com/download/healthApp.apk> |
+
+仓库里的安装包是 `worker/public/download/healthApp.apk`。`app/` 有改动并推到 `main` 时，`.github/workflows/android-apk.yml` 会重打这个 64 位包并提交回去，随后由 Cloudflare 部署。32 位手机不能安装。
+
+The package in the repository is `worker/public/download/healthApp.apk`. When `app/` changes on `main`, `.github/workflows/android-apk.yml` rebuilds that 64-bit package and commits it. Cloudflare then deploys it. 32-bit phones cannot install it.
+
+管理页可以新增和编辑账号，一个账号可以同时拥有管理员、医生、病人、看护者中的任意组合。记录页可以按账号筛选，并显示这个人各项测量的最近一次。预置账号是 `doctor1`、`doctor2`、`patient1`、`patient2`、`caregiver1`、`caregiver2`，密码都是 `qwe123`。`Patient 1` 这类带空格的显示名会按 `patient1` 登录。1 号和 2 号各自组成一组医患看护关系。
+
+The admin page can add and edit accounts. One account can hold any combination of administrator, doctor, patient, and caregiver. Records can be filtered by account and show the latest value of each measurement for that person. Seeded accounts are `doctor1`, `doctor2`, `patient1`, `patient2`, `caregiver1`, and `caregiver2`. The password for each is `qwe123`. A display name such as `Patient 1` signs in as `patient1`. Set 1 and set 2 are each one doctor, one patient, and one caregiver.
 
 ## Cloudflare Workers
 
-接口和 Go 后台一致，Flutter 不用改请求格式。默认地址是 `https://health.zzjteacher.com`，设置里可以改回局域网的 Go 后台。管理员在网页里生成 6 位配对码，采集端 `POST /api/v1/devices/pair` 换设备令牌（10 分钟、一次有效）。没有对照数据时，RQ 导出仍然是 `not_evaluable`。
+接口和 Go 后台一致，Flutter 不用改请求格式。默认地址是 `https://health.zzjteacher.com`，设置里可以改回局域网的 Go 后台。已经保存过旧地址 `https://bylw-api.zzjteacher.com` 的安装会在下次读取设置时改到这个地址。管理员在网页里生成 6 位配对码，采集端 `POST /api/v1/devices/pair` 换设备令牌（10 分钟、一次有效）。RQ2 需要能对上 `device_id` 和 `match_key` 的佩戴、数据缺口或照护逾期对照；没有这类匹配行时召回率和特异度保持 `not_evaluable`，页面不会补成 0%。
 
-The API matches the Go server, so Flutter does not change its request format. The default address is `https://health.zzjteacher.com`. Settings can point back at a LAN Go server. An administrator creates a 6-digit pairing code in the web page. The collector exchanges it with `POST /api/v1/devices/pair` for a device token (10 minutes, single use). Without ground truth, RQ exports stay `not_evaluable`.
+The API matches the Go server, so Flutter does not change its request format. The default address is `https://health.zzjteacher.com`. Settings can point back at a LAN Go server. An install that already saved `https://bylw-api.zzjteacher.com` switches to the new address the next time settings are read. An administrator creates a 6-digit pairing code in the web page. The collector exchanges it with `POST /api/v1/devices/pair` for a device token (10 minutes, single use). RQ2 needs worn, data-gap, or care-attention ground truth that shares `device_id` and `match_key` with a device event. With no such matched rows, recall and specificity stay `not_evaluable`. The page does not fill them in as 0%.
 
 本地检查：
 
@@ -143,9 +162,9 @@ npm ci
 npm test
 ```
 
-部署不在 CI 里做。先创建 D1，把 `worker/wrangler.toml` 里的 `database_id` 换成真实 id，再执行合并后的 schema，设置 secret，最后上传已经打好的单个脚本。详细步骤、API 上传时的 `main_module` 和 bindings 见 [worker/README.md](worker/README.md)。打包产物是 `worker/deploy-bundle/index.js`，schema 是 `worker/deploy-bundle/schema.sql`。
+GitHub Actions 的 `ci.yml` 只跑测试，不部署。推到 `main` 后，由 Cloudflare 按 `worker/wrangler.toml` 部署公开站点。第一次手工部署仍要创建 D1，把 `database_id` 换成真实 id，执行合并后的 schema，并设置 secret。详细步骤见 [worker/README.md](worker/README.md)。打包产物是 `worker/deploy-bundle/index.js`，schema 是 `worker/deploy-bundle/schema.sql`。
 
-Deploy is not part of CI. Create the D1 database, put the real `database_id` in `worker/wrangler.toml`, apply the combined schema, set the secrets, then upload the single bundled script. Steps, plus `main_module` and bindings for an API upload, are in [worker/README.md](worker/README.md). The bundle is `worker/deploy-bundle/index.js`. The schema is `worker/deploy-bundle/schema.sql`.
+The GitHub Actions `ci.yml` runs tests and does not deploy. A push to `main` is what Cloudflare deploys for the public site, using `worker/wrangler.toml`. A first manual deploy still creates the D1 database, puts the real `database_id` in that file, applies the combined schema, and sets the secrets. Steps are in [worker/README.md](worker/README.md). The bundle is `worker/deploy-bundle/index.js`. The schema is `worker/deploy-bundle/schema.sql`.
 
 ## 运行客户端 / Run the client
 
@@ -166,8 +185,10 @@ flutter run
   Settings stores the server root. The default is `https://health.zzjteacher.com`. It can be changed to a LAN Go server, for example `http://192.168.1.20:8080`. Both `http` and `https` work.
 - 扫描页连接设备。血压计可以对时，戒指可以拉历史。R09/R05 同步前会先写体温记录开关。
   The scan page connects devices. The blood-pressure monitor can be time-set. The ring can pull history. R09/R05 writes the temperature-recording switch before sync.
-- 设置页可切换界面语言，立即生效并记住选择；“跟随系统”按系统语言列表挑第一个支持的语言，找不到时用英语。应用内账号用 Gmail 登录，不使用后台的用户名。
-  Settings changes the UI language immediately and remembers it. Follow system picks the first supported language, otherwise English. In-app accounts sign in with Gmail, not the console username.
+- 设置页可切换界面语言，立即生效并记住选择；“跟随系统”按系统语言列表挑第一个支持的语言，找不到时用英语。
+  Settings changes the UI language immediately and remembers it. Follow system picks the first supported language, otherwise English.
+- 登录页在未绑定 Gmail 时用用户名和密码。注册仍要求 Gmail，密码至少 8 位。管理后台开启 Google 登录并填好网页客户端 ID 与回调地址后，客户端的 Google 登录会打开 Google 页面：尚未登录就进入登录页，已经登录则进入账号选择（`prompt=select_account`）。选中的 Gmail 若还没绑定，再输入已有账号的用户名和密码即可绑定。回调地址是设置里的 Redirect URI，默认 `https://health.zzjteacher.com/google/callback`，并且必须和 Google Cloud 里该网页客户端允许的地址一致。
+  The sign-in page uses a username and password when no Gmail is bound. Registration still requires a Gmail address and a password of at least 8 characters. After the console turns Google sign-in on and saves the web client id and redirect URI, the client's Google button opens Google's page: the login page when there is no session, or the account chooser when one already exists (`prompt=select_account`). If that Gmail is not bound yet, the existing username and password attach it. The redirect is the Redirect URI in settings, by default `https://health.zzjteacher.com/google/callback`, and it must match the URI allowed for that web client in Google Cloud.
 
 ## 多语言 / Languages
 
@@ -196,13 +217,17 @@ Go and Workers share paths, status codes, and JSON fields. The early `/api/devic
 | `GET` | `/ready` | 就绪检查，给负载均衡用。数据库可用且迁移完成才是 200；停机排空期间是 503 `draining`。 Readiness for a load balancer. 200 only when the database is usable and migrations are applied. 503 `draining` while shutting down. |
 | `GET` | `/` | 管理页（13 种语言），含电脑蓝牙采集。 Admin page (13 languages), including desktop Bluetooth collection. |
 | `POST` | `/api/v1/admin/login` | 管理后台登录（用户名）。返回 `audience` 为 `console`。 Console sign-in (username). `audience` is `console`. |
-| `POST` | `/api/v1/auth/login` | 客户端 Gmail 登录。返回 `audience` 为 `client`。不能用后台用户名。 Client Gmail sign-in. `audience` is `client`. A console username is rejected. |
+| `POST` | `/api/v1/auth/login` | 客户端登录。未绑定 Gmail 时提交 `username` 和 `password`；已绑定则提交 `email` 和 `password`。返回 `audience` 为 `client`。管理员用户名会被拒绝。 Client sign-in. Send `username` and `password` when no Gmail is bound, or `email` and `password` when one is. `audience` is `client`. An administrator username is rejected. |
+| `GET` | `/google/callback` | Google 授权码回调。成功后跳回 `bylwapp://auth`。 Google authorization-code callback. On success it returns to `bylwapp://auth`. |
+| `POST` | `/api/v1/auth/google/finish` | 用回调票据完成 Google 登录。尚未绑定的 Gmail 返回 404 `account not bound`。 Finish Google sign-in with the callback ticket. An unbound Gmail returns 404 `account not bound`. |
+| `POST` | `/api/v1/auth/google/bind` | 把已验证的 Gmail 绑定到已有用户名账号。 Bind a verified Gmail address to an existing username account. |
 | `POST` | `/api/v1/devices/pair` | 用 6 位配对码换设备令牌。 Exchange a 6-digit pairing code for a device token. |
 | `POST` | `/api/v1/devices/register` | 采集端自助登记。 Collector self-registration. |
 | `GET` | `/api/v1/devices/me` | 当前设备令牌对应的设备。 Device that owns the current device token. |
 | `POST` | `/api/v1/devices/{id}/events` | 上传一条事件（设备令牌）。相同 `event_id` + `payload_hash` 是 duplicate；同 id 不同哈希是 conflict，保留第一份。 Upload one event (device token). The same `event_id` + `payload_hash` is a duplicate. The same id with a different hash is a conflict, and the first copy is kept. |
 | `GET` | `/api/v1/devices/{id}/events/{event_id}` | 读回，用于超时后的对账。 Read-back, used to reconcile after a timeout. |
-| `GET` | `/api/v1/dashboard/events` `devices` `conflicts` `series` | 护理者或管理员。 Caregiver or administrator. |
+| `GET` | `/api/v1/dashboard/events` `devices` `conflicts` `series` | 护理者或管理员。`events` 可用 `owner` 按用户名筛选。 Caregiver or administrator. `events` accepts `owner` to filter by username. |
+| `GET` | `/download/healthApp.apk` | 64 位 Android 安装包。 The 64-bit Android package. |
 | `GET` | `/api/v1/exports/rq1.json` … `rq4.json`，`events.json` `events.csv` `reconciliation.json` | 分母为 0 时 `not_evaluable`。 `not_evaluable` when the denominator is 0. |
 | `GET` `POST` | `/api/v1/ground-truth`，`POST /api/v1/ground-truth/import` | 对照账。 Ground-truth ledger. |
 | `POST` | `/api/v1/admin/users` `devices` `devices/{id}/tokens` `devices/{id}/pairing-codes` | 仅管理员。 Administrator only. |
