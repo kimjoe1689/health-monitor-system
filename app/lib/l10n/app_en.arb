@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appTitle": "bylwapp",
+  "appTitle": "healthApp",
   "languageName": "English",
   "@languageName": {
     "description": "This language's own name, shown in the language picker."
