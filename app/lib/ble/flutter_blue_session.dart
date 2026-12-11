@@ -73,6 +73,7 @@ class FlutterBlueSession implements BleClient {
   bool _bpLoopRunning = false;
   bool _connectInFlight = false;
   String _scanLogKey = '';
+  final Map<String, String> _recognized = {};
   bool _liveRequested = false;
   bool _gestureMark = false;
   bool _hrRunning = false;
@@ -238,18 +239,32 @@ class FlutterBlueSession implements BleClient {
     _scanSub = FlutterBluePlus.scanResults.listen((results) {
       final hits = <BleScanHit>[];
       for (final result in results) {
-        final name = result.advertisementData.advName;
-        final services = result.advertisementData.serviceUuids
+        final adv = result.advertisementData;
+        final name = scanDisplayName(
+          advName: adv.advName,
+          cachedName: result.device.advName,
+          platformName: result.device.platformName,
+        );
+        final services = adv.serviceUuids.map((guid) => guid.str128).toList();
+        final serviceData = adv.serviceData.keys
             .map((guid) => guid.str128)
             .toList();
-        final driver = matchDriver(
+        var driver = identifyScan(
           advertisedName: name,
           serviceUuids: services,
+          serviceDataUuids: serviceData,
+          appearance: adv.appearance,
         );
+        final address = result.device.remoteId.str;
+        if (driver != null) {
+          _recognized[address] = driver.id;
+        } else {
+          driver = driverById(_recognized[address]);
+        }
         hits.add(
           BleScanHit(
             name: name.isEmpty ? appStrings.deviceUnnamed : name,
-            address: result.device.remoteId.str,
+            address: address,
             rssi: result.rssi,
             driverId: driver?.id,
           ),

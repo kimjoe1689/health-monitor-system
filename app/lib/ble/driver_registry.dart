@@ -1,12 +1,31 @@
 import 'package:bylwapp/ble/blood_pressure/bp_driver.dart';
 import 'package:bylwapp/ble/device_driver.dart';
 import 'package:bylwapp/ble/heart_rate/hr_driver.dart';
+import 'package:bylwapp/ble/heart_rate/hr_names.dart';
 import 'package:bylwapp/ble/ring/ring_driver.dart';
 import 'package:bylwapp/ble/ring/ring_sync.dart';
+
+export 'package:bylwapp/ble/heart_rate/hr_names.dart';
 
 const bloodPressureDriver = BloodPressureDriver();
 const heartRateDriver = HeartRateDriver();
 const yawellRingDriver = YawellRingDriver();
+
+/// Prefer the cached device name. One advertising packet often has the local
+/// name, and the next packet has only the service list.
+String scanDisplayName({
+  required String advName,
+  required String cachedName,
+  required String platformName,
+}) {
+  for (final candidate in [advName, cachedName, platformName]) {
+    final trimmed = candidate.trim();
+    if (trimmed.isNotEmpty) {
+      return trimmed;
+    }
+  }
+  return '';
+}
 
 const healthDrivers = <HealthDeviceDriver>[
   bloodPressureDriver,
@@ -28,10 +47,12 @@ HealthDeviceDriver? matchDriver({
   required List<String> serviceUuids,
 }) {
   final name = advertisedName.toUpperCase();
-  if (name.contains('YE680') || name.contains('YUWELL') || advertisedName.contains('血压')) {
+  if (name.contains('YE680') ||
+      name.contains('YUWELL') ||
+      advertisedName.contains('血压')) {
     return bloodPressureDriver;
   }
-  if (name.contains('H303') || name.contains('MAGENE') || name.contains('HRM') || advertisedName.contains('心率')) {
+  if (heartRateName(advertisedName)) {
     return heartRateDriver;
   }
   if (ringNameMatches(advertisedName)) {
@@ -44,6 +65,27 @@ HealthDeviceDriver? matchDriver({
     )) {
       return driver;
     }
+  }
+  return null;
+}
+
+/// H303 may put its name, the Heart Rate service, or the belt appearance in
+/// different packets. Any one of those is enough.
+HealthDeviceDriver? identifyScan({
+  required String advertisedName,
+  required List<String> serviceUuids,
+  List<String> serviceDataUuids = const [],
+  int? appearance,
+}) {
+  final driver = matchDriver(
+    advertisedName: advertisedName,
+    serviceUuids: [...serviceUuids, ...serviceDataUuids],
+  );
+  if (driver != null) {
+    return driver;
+  }
+  if (heartRateAppearance(appearance)) {
+    return heartRateDriver;
   }
   return null;
 }

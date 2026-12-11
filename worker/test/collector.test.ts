@@ -37,6 +37,11 @@ describe("web bluetooth collector", () => {
     expect(services).toContain("de5bf728-d711-4e47-af26-65e3012a5dc7");
     expect(prefixes).toContain("Smart Ring");
     expect(prefixes).toContain("R09");
+    expect(prefixes).toContain("H303");
+    expect(prefixes).toContain("h303");
+    expect(prefixes).toContain("MAGENE");
+    expect(prefixes).toContain("MHR");
+    expect(services).toContain("0000180d-0000-1000-8000-00805f9b34fb");
     expect(collector.isSmartRingName("Smart Ring")).toBe(true);
     expect(collector.isSmartRingName("R02_AB12")).toBe(true);
     expect(collector.isSmartRingName("YE680B")).toBe(false);

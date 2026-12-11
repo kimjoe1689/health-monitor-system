@@ -1,5 +1,6 @@
 import 'package:bylwapp/ble/bytes.dart';
 import 'package:bylwapp/ble/device_driver.dart';
+import 'package:bylwapp/ble/heart_rate/hr_names.dart';
 import 'package:bylwapp/ble/heart_rate/hr_parser.dart';
 import 'package:bylwapp/ble/uuids.dart';
 import 'package:bylwapp/l10n/l10n.dart';
@@ -34,11 +35,7 @@ class HeartRateDriver implements HealthDeviceDriver {
     required String advertisedName,
     required List<String> serviceUuids,
   }) {
-    final name = advertisedName.toUpperCase();
-    if (name.contains('H303') ||
-        name.contains('MAGENE') ||
-        name.contains('HRM') ||
-        advertisedName.contains('心率')) {
+    if (heartRateName(advertisedName)) {
       return true;
     }
     return serviceUuids.map(normalizeUuid).contains(hrServiceUuid);

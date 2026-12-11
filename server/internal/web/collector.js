@@ -62,10 +62,17 @@
       { services: ["blood_pressure"] },
       { services: [RING_SERVICE_V1] },
       { services: [RING_SERVICE_V2] },
+      { services: ["0000180d-0000-1000-8000-00805f9b34fb"] },
       { namePrefix: "YE680" },
       { namePrefix: "Yuwell" },
       { namePrefix: "Magene" },
-      { namePrefix: "H303" }
+      { namePrefix: "magene" },
+      { namePrefix: "MAGENE" },
+      { namePrefix: "H303" },
+      { namePrefix: "h303" },
+      { namePrefix: "HRM" },
+      { namePrefix: "hrm" },
+      { namePrefix: "MHR" }
     ];
     for (var i = 0; i < RING_NAME_PREFIXES.length; i++) filters.push({ namePrefix: RING_NAME_PREFIXES[i] });
     return {
