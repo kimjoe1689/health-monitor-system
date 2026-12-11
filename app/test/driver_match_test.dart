@@ -36,6 +36,12 @@ void main() {
       identifyScan(advertisedName: '58291', serviceUuids: const []),
       isNull,
     );
+    expect(driverForServices([hrServiceUuid])?.id, 'heart_rate');
+    expect(driverForServices(['180d'])?.id, 'heart_rate');
+    expect(
+      driverForServices(['not-a-uuid', hrServiceUuid])?.id,
+      'heart_rate',
+    );
   });
 
   test('a later packet can still show the name from the earlier one', () {

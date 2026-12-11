@@ -304,9 +304,6 @@ class FlutterBlueSession implements BleClient {
     required void Function(HealthMeasurement measurement) onMeasurement,
   }) async {
     final driver = driverById(hit.driverId);
-    if (driver == null) {
-      throw BleUserError(appStrings.errorUnknownProtocol);
-    }
     final already =
         _wantConnected &&
         _device != null &&
@@ -350,7 +347,7 @@ class FlutterBlueSession implements BleClient {
           BleLinkPhase.connected,
           address: hit.address,
           name: hit.name,
-          driverId: driver.id,
+          driverId: driver?.id,
         );
         _arm();
       } else if (state == BluetoothConnectionState.disconnected &&
@@ -359,7 +356,7 @@ class FlutterBlueSession implements BleClient {
           BleLinkPhase.disconnected,
           address: hit.address,
           name: hit.name,
-          driverId: driver.id,
+          driverId: _driver?.id ?? driver?.id,
         );
       }
     });
@@ -456,8 +453,7 @@ class FlutterBlueSession implements BleClient {
     _arming = true;
     try {
       final device = _device;
-      final driver = _driver;
-      if (device == null || driver == null || !_wantConnected) {
+      if (device == null || !_wantConnected) {
         return;
       }
       bylwLog('discover ${device.remoteId.str}');
@@ -466,6 +462,20 @@ class FlutterBlueSession implements BleClient {
         return;
       }
       _services = services;
+      final driver = _driver ??
+          driverForServices(services.map((service) => service.uuid.str128));
+      if (driver == null) {
+        bylwLog('no heart-rate, blood-pressure, or ring service');
+        return;
+      }
+      _driver = driver;
+      _recognized[device.remoteId.str] = driver.id;
+      _emit(
+        BleLinkPhase.connected,
+        address: device.remoteId.str,
+        name: _connectedName,
+        driverId: driver.id,
+      );
       _watched
         ..clear()
         ..addAll(

@@ -86,10 +86,6 @@ class _ScanScreenState extends State<ScanScreen>
 
   Future<void> _connect(BleScanHit hit) async {
     final driver = driverById(hit.driverId);
-    if (driver == null) {
-      _message((l) => l.scanUnsupportedDevice);
-      return;
-    }
     if (widget.devices?.isConnectedTo(hit.address) == true) {
       await _openDetail(hit);
       return;
@@ -107,9 +103,10 @@ class _ScanScreenState extends State<ScanScreen>
           await widget.repository.upsertDevice(
             HealthDevice(
               name: hit.name,
-              kind: driver.kind,
+              kind: driver?.kind ?? measurement.type,
               address: hit.address,
-              model: driver.targetModel,
+              model: driver?.targetModel ??
+                  (measurement.type == 'heart_rate' ? 'Magene H303' : hit.name),
             ),
           );
           await widget.repository.insertMeasurement(hit.address, measurement);
@@ -250,7 +247,7 @@ class _ScanScreenState extends State<ScanScreen>
                   '${hit.address} · ${hit.rssi} dBm · ${driverById(hit.driverId)?.displayName ?? l.scanUnrecognized}',
                 ),
                 trailing: FilledButton.tonal(
-                  onPressed: _busy || hit.driverId == null
+                  onPressed: _busy
                       ? null
                       : () => devices?.isConnectedTo(hit.address) == true
                             ? _openDetail(hit)

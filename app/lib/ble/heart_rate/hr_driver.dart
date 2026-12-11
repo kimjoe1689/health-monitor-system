@@ -38,7 +38,7 @@ class HeartRateDriver implements HealthDeviceDriver {
     if (heartRateName(advertisedName)) {
       return true;
     }
-    return serviceUuids.map(normalizeUuid).contains(hrServiceUuid);
+    return uuidListHas(serviceUuids, hrServiceUuid);
   }
 
   @override

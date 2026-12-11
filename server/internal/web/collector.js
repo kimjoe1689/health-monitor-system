@@ -56,28 +56,19 @@
     return folded === "smart ring" || folded.indexOf("smart ring ") === 0 || folded.indexOf("smartring") === 0 || folded.indexOf("colmi") === 0 || folded.indexOf("qring") === 0 || folded.indexOf("q ring") === 0;
   }
 
+  function isHeartRateName(name) {
+    var text = String(name || "").toUpperCase();
+    var compact = text.replace(/[^A-Z0-9]/g, "");
+    return compact.indexOf("H303") >= 0 || text.indexOf("MAGENE") >= 0 || text.indexOf("HRM") >= 0 || text.indexOf("MHR") === 0;
+  }
+
   function bluetoothRequest() {
-    var filters = [
-      { services: ["heart_rate"] },
-      { services: ["blood_pressure"] },
-      { services: [RING_SERVICE_V1] },
-      { services: [RING_SERVICE_V2] },
-      { services: ["0000180d-0000-1000-8000-00805f9b34fb"] },
-      { namePrefix: "YE680" },
-      { namePrefix: "Yuwell" },
-      { namePrefix: "Magene" },
-      { namePrefix: "magene" },
-      { namePrefix: "MAGENE" },
-      { namePrefix: "H303" },
-      { namePrefix: "h303" },
-      { namePrefix: "HRM" },
-      { namePrefix: "hrm" },
-      { namePrefix: "MHR" }
-    ];
-    for (var i = 0; i < RING_NAME_PREFIXES.length; i++) filters.push({ namePrefix: RING_NAME_PREFIXES[i] });
+    // Chrome applies namePrefix and service filters to the advertising packet only.
+    // H303 often puts "H303" / "Magene" and the Heart Rate UUID in the scan response,
+    // so a filter list hides the strap. Show every nearby device and subscribe after connect.
     return {
-      filters: filters,
-      optionalServices: ["heart_rate", "blood_pressure", "device_information", RING_SERVICE_V1, RING_SERVICE_V2]
+      acceptAllDevices: true,
+      optionalServices: ["heart_rate", "0000180d-0000-1000-8000-00805f9b34fb", "blood_pressure", "device_information", RING_SERVICE_V1, RING_SERVICE_V2, "6e400002-b5a3-f393-e0a9-e50e24dcca9e", "6e400003-b5a3-f393-e0a9-e50e24dcca9e", "de5bf729-d711-4e47-af26-65e3012a5dc7", "de5bf72a-d711-4e47-af26-65e3012a5dc7"]
     };
   }
 
@@ -567,6 +558,7 @@
     autoRefreshView: autoRefreshView,
     matchLocale: matchLocale,
     isSmartRingName: isSmartRingName,
+    isHeartRateName: isHeartRateName,
     bluetoothRequest: bluetoothRequest,
     ringCommand: ringCommand,
     ringSetTime: ringSetTime,

@@ -314,6 +314,5 @@ bool ringNameMatches(String name) {
 }
 
 bool serviceListHas(List<String> uuids, String expected) {
-  final target = normalizeUuid(expected);
-  return uuids.map(normalizeUuid).contains(target);
+  return uuidListHas(uuids, expected);
 }

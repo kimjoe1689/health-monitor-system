@@ -29,19 +29,21 @@ describe("web bluetooth collector", () => {
 
   it("offers the Smart Ring in the browser picker", () => {
     const request = collector.bluetoothRequest();
-    const services = request.filters.flatMap((filter: { services?: string[] }) => filter.services ?? []);
-    const prefixes = request.filters.map((filter: { namePrefix?: string }) => filter.namePrefix);
+    const services = request.optionalServices as string[];
+    expect(request.acceptAllDevices).toBe(true);
+    expect(request.filters).toBeUndefined();
     expect(services).toContain("heart_rate");
     expect(services).toContain("blood_pressure");
     expect(services).toContain("6e40fff0-b5a3-f393-e0a9-e50e24dcca9e");
     expect(services).toContain("de5bf728-d711-4e47-af26-65e3012a5dc7");
-    expect(prefixes).toContain("Smart Ring");
-    expect(prefixes).toContain("R09");
-    expect(prefixes).toContain("H303");
-    expect(prefixes).toContain("h303");
-    expect(prefixes).toContain("MAGENE");
-    expect(prefixes).toContain("MHR");
     expect(services).toContain("0000180d-0000-1000-8000-00805f9b34fb");
+    expect(collector.isHeartRateName("H303")).toBe(true);
+    expect(collector.isHeartRateName("h303")).toBe(true);
+    expect(collector.isHeartRateName("Magene")).toBe(true);
+    expect(collector.isHeartRateName("MAGENE H303")).toBe(true);
+    expect(collector.isHeartRateName("MHR123")).toBe(true);
+    expect(collector.isHeartRateName("strap H303")).toBe(true);
+    expect(collector.isHeartRateName("YE680B")).toBe(false);
     expect(collector.isSmartRingName("Smart Ring")).toBe(true);
     expect(collector.isSmartRingName("R02_AB12")).toBe(true);
     expect(collector.isSmartRingName("YE680B")).toBe(false);

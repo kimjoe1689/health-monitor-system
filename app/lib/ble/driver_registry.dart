@@ -89,3 +89,11 @@ HealthDeviceDriver? identifyScan({
   }
   return null;
 }
+
+/// Used after a connection, when the advertisement did not carry the name.
+HealthDeviceDriver? driverForServices(Iterable<String> serviceUuids) {
+  return matchDriver(
+    advertisedName: '',
+    serviceUuids: serviceUuids.toList(),
+  );
+}

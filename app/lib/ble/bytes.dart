@@ -23,3 +23,19 @@ String normalizeUuid(String input) {
   }
   return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
 }
+
+/// True when [uuids] contains [expected]. A malformed entry is skipped so one
+/// bad advertisement UUID cannot hide the Heart Rate service behind it.
+bool uuidListHas(Iterable<String> uuids, String expected) {
+  final target = normalizeUuid(expected);
+  for (final uuid in uuids) {
+    try {
+      if (normalizeUuid(uuid) == target) {
+        return true;
+      }
+    } on FormatException {
+      continue;
+    }
+  }
+  return false;
+}

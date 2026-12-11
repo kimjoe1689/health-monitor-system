@@ -40,7 +40,7 @@ class BloodPressureDriver implements HealthDeviceDriver {
         advertisedName.contains('血压')) {
       return true;
     }
-    return serviceUuids.map(normalizeUuid).contains(bpServiceUuid);
+    return uuidListHas(serviceUuids, bpServiceUuid);
   }
 
   @override
