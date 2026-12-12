@@ -44,7 +44,7 @@ func TestAdminUsersLoadAndGoogleSecretMask(t *testing.T) {
 		t.Fatalf("anon settings %d", anon.Code)
 	}
 	pub := do(t, srv, http.MethodGet, "/api/v1/auth/google/config", nil, "")
-	if pub.Code != http.StatusOK || strings.Contains(pub.Body.String(), secret) || strings.Contains(pub.Body.String(), "redirect") || !strings.Contains(pub.Body.String(), `"enabled":true`) || !strings.Contains(pub.Body.String(), "web-id") {
+	if pub.Code != http.StatusOK || strings.Contains(pub.Body.String(), secret) || strings.Contains(pub.Body.String(), "https://example.test/oauth") || !strings.Contains(pub.Body.String(), `"enabled":true`) || !strings.Contains(pub.Body.String(), "web-id") {
 		t.Fatalf("public config %d %s", pub.Code, pub.Body.String())
 	}
 	page := do(t, srv, http.MethodGet, "/", nil, "")

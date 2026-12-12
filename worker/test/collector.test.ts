@@ -44,6 +44,14 @@ describe("web bluetooth collector", () => {
     expect(collector.isHeartRateName("MHR123")).toBe(true);
     expect(collector.isHeartRateName("strap H303")).toBe(true);
     expect(collector.isHeartRateName("YE680B")).toBe(false);
+    expect(collector.interpretReading({ measurement_type: "blood_pressure", values: { systolic: 120, diastolic: 80 } }, { ageYears: 70 }).level).toBe("normal");
+    expect(collector.interpretReading({ measurement_type: "blood_pressure", values: { systolic: 188, diastolic: 70 } }, { ageYears: 70 }).level).toBe("critical");
+    expect(collector.interpretReading({ measurement_type: "heart_rate", values: { bpm: 96 } }, { ageYears: 70 }).level).toBe("attention");
+    expect(collector.interpretReading({ measurement_type: "heart_rate", values: { bpm: 96 } }, { ageYears: 40 }).level).toBe("normal");
+    expect(collector.interpretReading({ measurement_type: "spo2", values: { spo2: 88 } }, {}).level).toBe("critical");
+    expect(collector.iso25010().map((item: { id: string }) => item.id)).toEqual([
+      "functional", "performance", "compatibility", "usability", "reliability", "security", "maintainability", "portability",
+    ]);
     expect(collector.isSmartRingName("Smart Ring")).toBe(true);
     expect(collector.isSmartRingName("R02_AB12")).toBe(true);
     expect(collector.isSmartRingName("YE680B")).toBe(false);

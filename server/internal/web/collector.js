@@ -56,6 +56,54 @@
     return folded === "smart ring" || folded.indexOf("smart ring ") === 0 || folded.indexOf("smartring") === 0 || folded.indexOf("colmi") === 0 || folded.indexOf("qring") === 0 || folded.indexOf("q ring") === 0;
   }
 
+  function interpretReading(event, profile) {
+    var values = event && event.values ? event.values : {};
+    var type = event && event.measurement_type;
+    var age = profile && Number(profile.ageYears) > 0 ? Number(profile.ageYears) : 0;
+    var older = age >= 65;
+    var level = "";
+    if (type === "blood_pressure") {
+      var sys = Number(values.systolic);
+      var dia = Number(values.diastolic);
+      if (!isFinite(sys) || !isFinite(dia)) return null;
+      if (sys >= 180 || dia >= 120 || sys < 80) level = "critical";
+      else if (sys >= (older ? 150 : 140) || dia >= 90 || sys < 90) level = "attention";
+      else level = "normal";
+    } else if (type === "heart_rate") {
+      var bpm = Number(values.bpm);
+      if (!isFinite(bpm)) return null;
+      if (bpm < 40 || bpm > 150) level = "critical";
+      else if (bpm < 50 || bpm > (older ? 90 : 100)) level = "attention";
+      else level = "normal";
+    } else if (type === "spo2") {
+      var spo2 = Number(values.spo2);
+      if (!isFinite(spo2)) return null;
+      if (spo2 < 90) level = "critical";
+      else if (spo2 < 95) level = "attention";
+      else level = "normal";
+    } else if (type === "temperature") {
+      var celsius = Number(values.celsius);
+      if (!isFinite(celsius)) return null;
+      if (celsius >= 39.5 || celsius <= 35) level = "critical";
+      else if (celsius >= 37.8 || celsius <= 35.5) level = "attention";
+      else level = "normal";
+    } else return null;
+    return { level: level, recommendation: level };
+  }
+
+  function iso25010() {
+    return [
+      { id: "functional", evidence: "rq1" },
+      { id: "performance", evidence: "events" },
+      { id: "compatibility", evidence: "ble" },
+      { id: "usability", evidence: "rq4" },
+      { id: "reliability", evidence: "rq3" },
+      { id: "security", evidence: "auth" },
+      { id: "maintainability", evidence: "tests" },
+      { id: "portability", evidence: "clients" }
+    ];
+  }
+
   function isHeartRateName(name) {
     var text = String(name || "").toUpperCase();
     var compact = text.replace(/[^A-Z0-9]/g, "");
@@ -559,6 +607,8 @@
     matchLocale: matchLocale,
     isSmartRingName: isSmartRingName,
     isHeartRateName: isHeartRateName,
+    interpretReading: interpretReading,
+    iso25010: iso25010,
     bluetoothRequest: bluetoothRequest,
     ringCommand: ringCommand,
     ringSetTime: ringSetTime,

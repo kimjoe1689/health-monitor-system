@@ -120,6 +120,9 @@
     .badge.ok { background: var(--ok-bg); color: var(--ok); }
     .badge.wait { background: var(--wait-bg); color: var(--wait); }
     .badge.bad { background: var(--bad-bg); color: var(--bad); }
+    .reading-critical { color: var(--bad); font-weight: 700; }
+    .reading-attention { color: var(--wait); font-weight: 650; }
+    .reading-normal { color: var(--ok); }
     .badge.neutral { background: #eef2f1; color: #52615d; }
     .meta { margin-top: 8px; color: var(--muted); font-size: 13px; overflow-wrap: break-word; }
     .table-wrap { width: 100%; overflow-x: auto; }
@@ -314,6 +317,10 @@
         </section>
         <section id="view-research" hidden>
           <p class="integrity" data-i18n="rq.integrity"></p>
+          <section class="panel">
+            <div class="panel-head"><div><h2 data-i18n="iso.title"></h2><p class="sub" data-i18n="iso.note"></p></div></div>
+            <div id="iso" class="rq-stats"></div>
+          </section>
           <div id="rq" class="rq-grid"></div>
         </section>
         <section id="view-reconcile" hidden>
@@ -411,6 +418,15 @@
             </label>
             <label class="field" id="account-username-field"><span data-i18n="users.username"></span><input id="account-username" autocomplete="off" dir="ltr"></label>
             <label class="field" id="account-name-field"><span data-i18n="users.displayName"></span><input id="account-name" autocomplete="off"></label>
+            <label class="field" id="account-age-field"><span data-i18n="profile.age"></span><input id="account-age" inputmode="numeric" autocomplete="off"></label>
+            <label class="field" id="account-sex-field"><span data-i18n="profile.sex"></span>
+              <select id="account-sex">
+                <option value="" data-i18n="profile.sexUnset"></option>
+                <option value="female" data-i18n="profile.female"></option>
+                <option value="male" data-i18n="profile.male"></option>
+                <option value="unspecified" data-i18n="profile.unspecified"></option>
+              </select>
+            </label>
             <label class="field"><span data-i18n="users.emailBind"></span><input id="account-email" dir="ltr" autocomplete="off"></label>
             <div id="account-roles"></div>
             <label class="field secret">
@@ -838,7 +854,7 @@
       document.querySelectorAll("#nav button").forEach(function (button) { button.classList.toggle("active", button.getAttribute("data-view") === name); });
       $("sidebar").classList.remove("open");
       $("backdrop").classList.remove("show");
-      if (name === "research") ensureRQ();
+      if (name === "research") { renderIso(); ensureRQ(); }
       if (name === "reconcile") ensureRecon();
       if (name === "users") loadUsers();
       if (name === "records") ensureAccounts();
@@ -1010,6 +1026,8 @@
       $("account-kind").value = "console";
       $("account-username").value = "";
       $("account-name").value = "";
+      $("account-age-field").hidden = true;
+      $("account-sex-field").hidden = true;
       $("account-email").value = "";
       $("account-password").value = "";
       $("account-password").type = "password";
@@ -1026,6 +1044,10 @@
       $("account-username-field").hidden = false;
       $("account-username").value = user.username || "";
       $("account-name-field").hidden = true;
+      $("account-age-field").hidden = user.kind !== "client";
+      $("account-sex-field").hidden = user.kind !== "client";
+      $("account-age").value = user.age_years ? String(user.age_years) : "";
+      $("account-sex").value = user.sex || "";
       $("account-email").value = user.email || "";
       $("account-password").value = "";
       $("account-password").type = "password";
@@ -1060,6 +1082,10 @@
       var body = { roles: roles, password: $("account-password").value, username: nextUsername };
       if (unbind) body.email = "";
       else body.email = $("account-email").value.trim();
+      if (accountEditing.kind === "client") {
+        body.age_years = $("account-age").value.trim() === "" ? 0 : Number($("account-age").value);
+        body.sex = $("account-sex").value;
+      }
       api("/api/v1/admin/accounts/" + encodeURIComponent(accountEditing.kind) + "/" + encodeURIComponent(accountEditing.id), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -1309,8 +1335,13 @@
       if (title) title.hidden = false;
       types.forEach(function (type) {
         var item = latest[type];
+        var event = item.event || {};
         var card = el("article", "card");
-        card.append(el("div", "label", typeLabel(type)), el("div", "value", humanValue(item.event || {})), el("div", "hint", item.server_received_at ? relative(item.server_received_at) : ""));
+        var reading = readingFor(event, item.owner_username);
+        var value = el("div", "value" + (reading ? " reading-" + reading.level : ""), humanValue(event));
+        card.append(el("div", "label", typeLabel(type)), value);
+        if (reading) card.append(el("div", "hint", t("reading." + reading.level) + " · " + t("reading." + "recommend" + reading.level.charAt(0).toUpperCase() + reading.level.slice(1))));
+        else card.append(el("div", "hint", item.server_received_at ? relative(item.server_received_at) : ""));
         host.append(card);
       });
     }
@@ -1344,11 +1375,31 @@
         var event = item.event || {};
         var when = item.server_received_at ? t("time.relAbs", { rel: relative(item.server_received_at), abs: shanghai(new Date(item.server_received_at)) }) : t("time.unknown");
         var owner = item.owner_username || item.owner_name ? accountName({ username: item.owner_username || "", display_name: item.owner_name || "", email: "" }) : "—";
-        return { cells: [when, owner, mono(event.device_id || ""), humanValue(event), opLabel(event.operating_state)], onClick: function () { openDrawer(item); } };
+        var reading = readingFor(event, item.owner_username);
+        var content = el("span", reading ? "reading-" + reading.level : "", humanValue(event));
+        if (reading) content.title = t("reading." + reading.level);
+        return { cells: [when, owner, mono(event.device_id || ""), content, opLabel(event.operating_state)], onClick: function () { openDrawer(item); } };
       })));
       $("page-label").textContent = rows.length ? t("pager.label", { page: state.page, pages: pages, total: rows.length }) : t("pager.none");
       $("prev").disabled = state.page <= 1;
       $("next").disabled = state.page >= pages;
+    }
+    function profileFor(username) {
+      var name = String(username || "").toLowerCase();
+      var user = (state.accounts || []).filter(function (item) { return String(item.username || "").toLowerCase() === name; })[0];
+      return { ageYears: user && user.age_years ? Number(user.age_years) : 0, sex: user && user.sex ? user.sex : "" };
+    }
+    function readingFor(event, username) {
+      if (!window.BylwCollector || !BylwCollector.interpretReading) return null;
+      return BylwCollector.interpretReading(event, profileFor(username));
+    }
+    function renderIso() {
+      var host = $("iso");
+      if (!host || !window.BylwCollector || !BylwCollector.iso25010) return;
+      host.replaceChildren();
+      BylwCollector.iso25010().forEach(function (item) {
+        host.append(stat(t("iso.notEvaluable"), t("iso." + item.id)));
+      });
     }
     function openDrawer(item) {
       var event = item.event || {};

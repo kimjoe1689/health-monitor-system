@@ -13,6 +13,8 @@ export type ManagedAccount = {
   status: string;
   created_at: string;
   last_login_at: string | null;
+  age_years?: number;
+  sex?: string;
 };
 
 const ALLOWED = new Set(["admin", "caregiver", "patient", "doctor"]);
@@ -76,7 +78,43 @@ export async function searchManaged(db: D1Database, email: string, role: string,
     const users = await searchAppUsers(db, needle, role, 100, 0);
     for (const user of users) out.push(clientAccount(user));
   }
-  return out.slice(offset, offset + limit);
+  const page = out.slice(offset, offset + limit);
+  await attachProfiles(db, page);
+  return page;
+}
+
+export async function savePatientProfile(
+  db: D1Database,
+  id: number,
+  age: number,
+  sex: string,
+): Promise<"age" | "sex" | undefined> {
+  if (!Number.isInteger(age) || age < 0 || age > 130) return "age";
+  if (!["", "female", "male", "unspecified"].includes(sex)) return "sex";
+  await db
+    .prepare(
+      `INSERT INTO patient_profiles(app_user_id, age_years, sex) VALUES (?, ?, ?)
+       ON CONFLICT(app_user_id) DO UPDATE SET age_years = excluded.age_years, sex = excluded.sex`,
+    )
+    .bind(id, age, sex)
+    .run();
+  return undefined;
+}
+
+async function attachProfiles(db: D1Database, accounts: ManagedAccount[]): Promise<void> {
+  const ids = accounts.filter((item) => item.kind === "client").map((item) => item.id);
+  if (!ids.length) return;
+  const rows = await db
+    .prepare(`SELECT app_user_id, age_years, sex FROM patient_profiles WHERE app_user_id IN (${ids.map(() => "?").join(",")})`)
+    .bind(...ids)
+    .all<{ app_user_id: number; age_years: number; sex: string }>();
+  const found = new Map(rows.results.map((row) => [row.app_user_id, row]));
+  for (const account of accounts) {
+    const row = found.get(account.id);
+    if (!row || account.kind !== "client") continue;
+    account.age_years = Number(row.age_years) || 0;
+    account.sex = row.sex || "";
+  }
 }
 
 function validAccountUsername(value: string): boolean {

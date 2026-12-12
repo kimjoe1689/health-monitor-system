@@ -244,4 +244,11 @@ CREATE TABLE IF NOT EXISTS oauth_tickets (
     expires_at TEXT NOT NULL,
     used_at TEXT
 );
+
+-- 0012_patient_profile.sql
+CREATE TABLE IF NOT EXISTS patient_profiles (
+    app_user_id INTEGER PRIMARY KEY,
+    age_years INTEGER NOT NULL DEFAULT 0,
+    sex TEXT NOT NULL DEFAULT ''
+);
 `

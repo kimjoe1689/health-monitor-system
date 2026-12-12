@@ -31,7 +31,7 @@ import {
   publicUser,
   registerAppUser,
 } from "./accounts";
-import { createManaged, searchManaged, setStatus, updateManaged } from "./account-admin";
+import { createManaged, savePatientProfile, searchManaged, setStatus, updateManaged } from "./account-admin";
 import { localizedAdminPage, matchLocale } from "./i18n";
 import { csvLine, encode, jsonBody, Ordered, Raw } from "./json";
 import { summarizeRQ1, summarizeRQ2, summarizeRQ3, summarizeRQ4, type Rate, type RQ1, type RQ2, type RQ4, type SUSResult } from "./metrics";
@@ -1109,6 +1109,14 @@ app.put("/api/v1/admin/accounts/:kind/:id", async (c) => {
   if (saved.error === "username") return json(400, { error: "username must be 1-80 letters, digits, dots, underscores, or hyphens" });
   if (saved.error === "password") return json(400, { error: "password must be at least 6 characters" });
   if (saved.error === "rejected") return json(409, { error: "account update was rejected" });
+  if (c.req.param("kind") === "client" && saved.account && (Object.prototype.hasOwnProperty.call(body.value, "age_years") || Object.prototype.hasOwnProperty.call(body.value, "sex"))) {
+    const age = Object.prototype.hasOwnProperty.call(body.value, "age_years") ? Number(body.value.age_years) : Number(saved.account.age_years ?? 0);
+    const sex = Object.prototype.hasOwnProperty.call(body.value, "sex") ? String(body.value.sex ?? "").trim() : String(saved.account.sex ?? "");
+    const profileError = await savePatientProfile(c.env.DB, saved.account.id, age, sex);
+    if (profileError) return json(400, { error: "profile is invalid" });
+    saved.account.age_years = age;
+    saved.account.sex = sex;
+  }
   return json(200, { account: saved.account });
 });
 

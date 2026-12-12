@@ -23,6 +23,8 @@ type ManagedAccount struct {
 	Status      string     `json:"status"`
 	CreatedAt   time.Time  `json:"created_at"`
 	LastLoginAt *time.Time `json:"last_login_at"`
+	AgeYears    int        `json:"age_years,omitempty"`
+	Sex         string     `json:"sex,omitempty"`
 }
 
 // SearchManagedAccounts lists console and client accounts. role matches any bound role.
@@ -60,7 +62,11 @@ func (s *Store) SearchManagedAccounts(ctx context.Context, email, role, kind str
 	if end > len(out) {
 		end = len(out)
 	}
-	return out[offset:end], nil
+	page := out[offset:end]
+	if err := s.attachProfiles(ctx, page); err != nil {
+		return nil, err
+	}
+	return page, nil
 }
 
 func (s *Store) consoleAccounts(ctx context.Context, email, role string) ([]ManagedAccount, error) {

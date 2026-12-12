@@ -291,6 +291,8 @@ func (h *handler) updateManagedAccount(w http.ResponseWriter, r *http.Request) {
 		Username *string  `json:"username"`
 		Roles    []string `json:"roles"`
 		Password string   `json:"password"`
+		AgeYears *int     `json:"age_years"`
+		Sex      *string  `json:"sex"`
 	}
 	if !decode(w, r, &body) {
 		return
@@ -311,6 +313,26 @@ func (h *handler) updateManagedAccount(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		h.storeError(w, r, err, "account update failed")
 		return
+	}
+	if kind == "client" && (body.AgeYears != nil || body.Sex != nil) {
+		age := item.AgeYears
+		sex := item.Sex
+		if body.AgeYears != nil {
+			age = *body.AgeYears
+		}
+		if body.Sex != nil {
+			sex = strings.TrimSpace(*body.Sex)
+		}
+		if err := h.store.SavePatientProfile(r.Context(), id, age, sex); err != nil {
+			if errors.Is(err, store.ErrConflict) {
+				writeError(w, http.StatusBadRequest, "profile is invalid")
+				return
+			}
+			h.storeError(w, r, err, "profile save failed")
+			return
+		}
+		item.AgeYears = age
+		item.Sex = sex
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"account": item})
 }

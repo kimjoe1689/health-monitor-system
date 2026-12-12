@@ -198,3 +198,40 @@ func TestAdminCanManageConsoleAndClientAccounts(t *testing.T) {
 		t.Fatalf("clinical console account without email %d %s", rejected.Code, rejected.Body.String())
 	}
 }
+
+func TestClientProfileIsStored(t *testing.T) {
+	srv, _ := testServer(t)
+	admin := login(t, srv, "admin", "admin-pass-1")
+	created := registerAccount(t, srv, "elder.profile@gmail.com", "patient-pass", "patient", "Elder", "203.0.113.77:9")
+	if created.Code != http.StatusCreated {
+		t.Fatal(created.Body.String())
+	}
+	var page struct {
+		Users []struct {
+			Kind  string `json:"kind"`
+			ID    int64  `json:"id"`
+			Email string `json:"email"`
+		} `json:"users"`
+	}
+	all := do(t, srv, http.MethodGet, "/api/v1/admin/users", nil, admin)
+	decodeBody(t, all, &page)
+	var clientID int64
+	for _, user := range page.Users {
+		if user.Email == "elder.profile@gmail.com" {
+			clientID = user.ID
+		}
+	}
+	if clientID == 0 {
+		t.Fatal("profile account missing")
+	}
+	saved := do(t, srv, http.MethodPut, "/api/v1/admin/accounts/client/"+strconv.FormatInt(clientID, 10), map[string]any{
+		"roles": []string{"patient"}, "age_years": 72, "sex": "female",
+	}, admin)
+	if saved.Code != http.StatusOK || !strings.Contains(saved.Body.String(), `"age_years":72`) || !strings.Contains(saved.Body.String(), `"sex":"female"`) {
+		t.Fatalf("save profile %d %s", saved.Code, saved.Body.String())
+	}
+	again := do(t, srv, http.MethodGet, "/api/v1/admin/users", nil, admin)
+	if again.Code != http.StatusOK || !strings.Contains(again.Body.String(), `"age_years":72`) {
+		t.Fatalf("list profile %d %s", again.Code, again.Body.String())
+	}
+}
