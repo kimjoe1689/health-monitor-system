@@ -1100,6 +1100,8 @@
           paintUser();
         }
         $("account-modal").hidden = true;
+        // Drop the cached list so the records view picks up a changed age.
+        state.accounts = null;
         loadUsers();
       }).catch(showError);
     }
@@ -1306,6 +1308,8 @@
       return api("/api/v1/admin/users").then(function (data) {
         state.accounts = data.users || [];
         fillAccountFilter();
+        // Readings are colored by each account's age, so redraw once ages are known.
+        renderRecords();
       }).catch(function () { state.accounts = []; });
     }
     function reloadAccountEvents() {
