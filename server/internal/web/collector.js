@@ -56,39 +56,63 @@
     return folded === "smart ring" || folded.indexOf("smart ring ") === 0 || folded.indexOf("smartring") === 0 || folded.indexOf("colmi") === 0 || folded.indexOf("qring") === 0 || folded.indexOf("q ring") === 0;
   }
 
+  // A reading value must be a real number. Number(null) and Number("") are 0,
+  // which would turn a missing SpO2 or pulse into a critical reading.
+  function readingNumber(value) {
+    if (typeof value === "number") return isFinite(value) ? value : NaN;
+    if (typeof value === "string" && value.trim() !== "") {
+      var parsed = Number(value);
+      return isFinite(parsed) ? parsed : NaN;
+    }
+    return NaN;
+  }
+
+  // Thresholds are for adults. Sex is recorded with the profile but the
+  // thresholds used here do not differ by sex. For someone under 18 the adult
+  // thresholds do not apply, so the reading is marked "unrated" instead.
   function interpretReading(event, profile) {
     var values = event && event.values ? event.values : {};
     var type = event && event.measurement_type;
-    var age = profile && Number(profile.ageYears) > 0 ? Number(profile.ageYears) : 0;
+    var rawAge = profile ? readingNumber(profile.ageYears) : NaN;
+    var age = rawAge > 0 ? rawAge : 0;
+    var ageKnown = age > 0;
     var older = age >= 65;
     var level = "";
+    var range = "";
     if (type === "blood_pressure") {
-      var sys = Number(values.systolic);
-      var dia = Number(values.diastolic);
-      if (!isFinite(sys) || !isFinite(dia)) return null;
+      var sys = readingNumber(values.systolic);
+      var dia = readingNumber(values.diastolic);
+      if (isNaN(sys) || isNaN(dia)) return null;
+      var sysHigh = older ? 150 : 140;
+      range = "90–" + (sysHigh - 1) + " / <90 mmHg";
       if (sys >= 180 || dia >= 120 || sys < 80) level = "critical";
-      else if (sys >= (older ? 150 : 140) || dia >= 90 || sys < 90) level = "attention";
+      else if (sys >= sysHigh || dia >= 90 || sys < 90) level = "attention";
       else level = "normal";
     } else if (type === "heart_rate") {
-      var bpm = Number(values.bpm);
-      if (!isFinite(bpm)) return null;
+      var bpm = readingNumber(values.bpm);
+      if (isNaN(bpm)) return null;
+      var bpmHigh = older ? 90 : 100;
+      range = "50–" + bpmHigh + " bpm";
       if (bpm < 40 || bpm > 150) level = "critical";
-      else if (bpm < 50 || bpm > (older ? 90 : 100)) level = "attention";
+      else if (bpm < 50 || bpm > bpmHigh) level = "attention";
       else level = "normal";
     } else if (type === "spo2") {
-      var spo2 = Number(values.spo2);
-      if (!isFinite(spo2)) return null;
+      var spo2 = readingNumber(values.spo2);
+      if (isNaN(spo2)) return null;
+      range = "≥95 %";
       if (spo2 < 90) level = "critical";
       else if (spo2 < 95) level = "attention";
       else level = "normal";
     } else if (type === "temperature") {
-      var celsius = Number(values.celsius);
-      if (!isFinite(celsius)) return null;
+      var celsius = readingNumber(values.celsius);
+      if (isNaN(celsius)) return null;
+      range = "35.6–37.7 °C";
       if (celsius >= 39.5 || celsius <= 35) level = "critical";
       else if (celsius >= 37.8 || celsius <= 35.5) level = "attention";
       else level = "normal";
     } else return null;
-    return { level: level, recommendation: level };
+    if (ageKnown && age < 18) return { level: "unrated", recommendation: "unrated", range: "", ageKnown: true };
+    return { level: level, recommendation: level, range: range, ageKnown: ageKnown };
   }
 
   function iso25010() {

@@ -1,6 +1,6 @@
 import { env, SELF } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
-import { failure } from "../src/http";
+import { allowRegister, failure } from "../src/http";
 import { payloadHash, prepare, type MeasureEvent } from "../src/schema";
 
 const origin = "https://bylw-api.zzjteacher.com";
@@ -158,5 +158,18 @@ describe("D1 concurrency and idempotency", () => {
     const bug = failure(new Error("UNIQUE constraint failed"), "ingest failed");
     expect(bug.status).toBe(500);
     expect(await bug.json()).toEqual({ error: "ingest failed" });
+  });
+});
+
+describe("register rate limit", () => {
+  it("limits one address and forgets idle ones", () => {
+    const start = 1_000_000_000_000;
+    for (let i = 0; i < 5; i++) expect(allowRegister("203.0.113.7", start)).toBe(true);
+    expect(allowRegister("203.0.113.7", start)).toBe(false);
+    expect(allowRegister("203.0.113.7", start + 61_000)).toBe(true);
+    for (let i = 0; i < 1100; i++) allowRegister(`198.51.100.${i}`, start);
+    // Two minutes later every earlier address is idle and is pruned on the next call.
+    expect(allowRegister("192.0.2.1", start + 120_000)).toBe(true);
+    expect(allowRegister("198.51.100.1", start + 120_000)).toBe(true);
   });
 });

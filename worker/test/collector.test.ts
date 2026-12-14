@@ -172,3 +172,31 @@ describe("web bluetooth collector", () => {
     expect(sent).toEqual(["hold", "q2", "q3"]);
   });
 });
+
+describe("reading interpretation", () => {
+  it("does not treat a missing value as zero", () => {
+    expect(collector.interpretReading({ measurement_type: "spo2", values: { spo2: null } }, {})).toBeNull();
+    expect(collector.interpretReading({ measurement_type: "spo2", values: { spo2: "" } }, {})).toBeNull();
+    expect(collector.interpretReading({ measurement_type: "heart_rate", values: {} }, {})).toBeNull();
+    expect(collector.interpretReading({ measurement_type: "heart_rate", values: { bpm: "72" } }, {}).level).toBe("normal");
+  });
+
+  it("reports the range it used and whether the age was known", () => {
+    const older = collector.interpretReading({ measurement_type: "blood_pressure", values: { systolic: 145, diastolic: 80 } }, { ageYears: 70 });
+    expect(older.level).toBe("normal");
+    expect(older.range).toBe("90–149 / <90 mmHg");
+    expect(older.ageKnown).toBe(true);
+    const unknown = collector.interpretReading({ measurement_type: "blood_pressure", values: { systolic: 145, diastolic: 80 } }, { ageYears: 0 });
+    expect(unknown.level).toBe("attention");
+    expect(unknown.range).toBe("90–139 / <90 mmHg");
+    expect(unknown.ageKnown).toBe(false);
+    expect(collector.interpretReading({ measurement_type: "heart_rate", values: { bpm: 95 } }, { ageYears: 70 }).range).toBe("50–90 bpm");
+  });
+
+  it("does not apply adult ranges under 18", () => {
+    const child = collector.interpretReading({ measurement_type: "heart_rate", values: { bpm: 120 } }, { ageYears: 9 });
+    expect(child.level).toBe("unrated");
+    expect(child.recommendation).toBe("unrated");
+    expect(child.range).toBe("");
+  });
+});

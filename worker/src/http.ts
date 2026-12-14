@@ -153,9 +153,15 @@ app.all("/", (c) => {
 });
 
 const registerHits = new Map<string, number[]>();
+// An isolate can live for hours. Without pruning, every caller IP stays in the map.
+const REGISTER_PRUNE_AT = 1000;
 
-function allowRegister(ip: string): boolean {
-  const now = Date.now();
+export function allowRegister(ip: string, now = Date.now()): boolean {
+  if (registerHits.size >= REGISTER_PRUNE_AT) {
+    for (const [key, hits] of registerHits) {
+      if (!hits.some((at) => now - at < 60_000)) registerHits.delete(key);
+    }
+  }
   const recent = (registerHits.get(ip) ?? []).filter((at) => now - at < 60_000);
   if (recent.length >= 5) {
     registerHits.set(ip, recent);
