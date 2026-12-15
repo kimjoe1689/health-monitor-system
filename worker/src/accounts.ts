@@ -200,6 +200,11 @@ export async function appUserByToken(db: D1Database, token: string): Promise<App
   return withRoles(db, mapUser(user));
 }
 
+export async function appUserById(db: D1Database, id: number): Promise<AppUser | null> {
+  const row = await db.prepare(`SELECT ${COLS} FROM app_users WHERE id = ?`).bind(id).first<Omit<AppUser, "device_count">>();
+  return withRoles(db, mapUser(row));
+}
+
 export async function appUserByEmail(db: D1Database, email: string): Promise<AppUser | null> {
   const row = await db.prepare(`SELECT ${COLS} FROM app_users WHERE email = ?`).bind(email).first<Omit<AppUser, "device_count">>();
   return withRoles(db, mapUser(row));

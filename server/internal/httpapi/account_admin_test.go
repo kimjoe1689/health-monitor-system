@@ -235,3 +235,53 @@ func TestClientProfileIsStored(t *testing.T) {
 		t.Fatalf("list profile %d %s", again.Code, again.Body.String())
 	}
 }
+
+func TestUnboundDemoAccountSavesProfile(t *testing.T) {
+	srv, st := testServer(t)
+	if err := st.SeedDemoAccounts(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	admin := login(t, srv, "admin", "admin-pass-1")
+	var page struct {
+		Users []struct {
+			Kind     string   `json:"kind"`
+			ID       int64    `json:"id"`
+			Username string   `json:"username"`
+			Email    string   `json:"email"`
+			Roles    []string `json:"roles"`
+		} `json:"users"`
+	}
+	decodeBody(t, do(t, srv, http.MethodGet, "/api/v1/admin/users", nil, admin), &page)
+	var id int64
+	var roles []string
+	for _, user := range page.Users {
+		if user.Kind == "client" && user.Username == "patient2" {
+			id, roles = user.ID, user.Roles
+			if user.Email != "" {
+				t.Fatalf("list shows the unbound placeholder %q", user.Email)
+			}
+		}
+	}
+	if id == 0 {
+		t.Fatal("patient2 missing")
+	}
+	path := "/api/v1/admin/accounts/client/" + strconv.FormatInt(id, 10)
+	saved := do(t, srv, http.MethodPut, path, map[string]any{
+		"email": "patient2@local.invalid", "username": "patient2", "roles": roles, "age_years": 80, "sex": "male",
+	}, admin)
+	if saved.Code != http.StatusOK || !strings.Contains(saved.Body.String(), `"age_years":80`) || !strings.Contains(saved.Body.String(), `"sex":"male"`) {
+		t.Fatalf("save %d %s", saved.Code, saved.Body.String())
+	}
+	bad := do(t, srv, http.MethodPut, path, map[string]any{
+		"username": "patient2-renamed", "roles": roles, "age_years": 200,
+	}, admin)
+	if bad.Code != http.StatusBadRequest {
+		t.Fatalf("bad age %d %s", bad.Code, bad.Body.String())
+	}
+	if after := do(t, srv, http.MethodGet, "/api/v1/admin/users", nil, admin); strings.Contains(after.Body.String(), "patient2-renamed") {
+		t.Fatal("a rejected profile still renamed the account")
+	}
+	if res := do(t, srv, http.MethodPost, "/api/v1/auth/login", map[string]string{"username": "patient2", "password": "qwe123"}, ""); res.Code != http.StatusOK {
+		t.Fatalf("patient2 login %d %s", res.Code, res.Body.String())
+	}
+}

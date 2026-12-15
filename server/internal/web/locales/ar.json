@@ -275,6 +275,8 @@
   "err.tooLarge": "الطلب كبير جدًا",
   "err.network": "تعذّر الوصول إلى الخادم",
   "err.badRequest": "الطلب غير صالح",
+  "err.gmailRequired": "يجب أن يكون البريد المرتبط عنوان Gmail",
+  "err.profileInvalid": "يجب أن يكون العمر عددًا صحيحًا من 0 إلى 130",
   "err.notFound": "غير موجود",
   "err.conflict": "يتعارض مع سجل موجود",
   "err.server": "خطأ في الخادم. حاول مرة أخرى بعد قليل.",

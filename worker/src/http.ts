@@ -1109,6 +1109,16 @@ app.put("/api/v1/admin/accounts/:kind/:id", async (c) => {
   const email = Object.prototype.hasOwnProperty.call(body.value, "email") ? String(body.value.email ?? "") : undefined;
   const username = Object.prototype.hasOwnProperty.call(body.value, "username") ? String(body.value.username ?? "") : undefined;
   const password = typeof body.value.password === "string" ? body.value.password : "";
+  // Check the profile before anything is written, so a bad age cannot leave the account half-saved.
+  const hasAge = Object.prototype.hasOwnProperty.call(body.value, "age_years");
+  const hasSex = Object.prototype.hasOwnProperty.call(body.value, "sex");
+  if (hasAge) {
+    const age = Number(body.value.age_years);
+    if (!Number.isInteger(age) || age < 0 || age > 130) return json(400, { error: "profile is invalid" });
+  }
+  if (hasSex && !["", "female", "male", "unspecified"].includes(String(body.value.sex ?? "").trim())) {
+    return json(400, { error: "profile is invalid" });
+  }
   const saved = await updateManaged(c.env.DB, c.req.param("kind"), Number(c.req.param("id")), email, username, roles, password);
   if (saved.error === "missing") return json(404, { error: "account not found" });
   if (saved.error === "email") return json(400, { error: "email must be a Gmail address" });

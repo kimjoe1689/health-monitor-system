@@ -275,6 +275,8 @@
   "err.tooLarge": "Die Anfrage ist zu groß",
   "err.network": "Server nicht erreichbar",
   "err.badRequest": "Die Anfrage ist ungültig",
+  "err.gmailRequired": "Die verknüpfte E-Mail muss eine Gmail-Adresse sein",
+  "err.profileInvalid": "Das Alter muss eine ganze Zahl von 0 bis 130 sein",
   "err.notFound": "Nicht gefunden",
   "err.conflict": "Konflikt mit einem vorhandenen Datensatz",
   "err.server": "Serverfehler. Bitte gleich erneut versuchen.",

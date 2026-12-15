@@ -275,6 +275,8 @@
   "err.tooLarge": "La solicitud es demasiado grande",
   "err.network": "No se puede conectar con el servidor",
   "err.badRequest": "La solicitud no es válida",
+  "err.gmailRequired": "El correo vinculado debe ser una dirección de Gmail",
+  "err.profileInvalid": "La edad debe ser un número entero de 0 a 130",
   "err.notFound": "No encontrado",
   "err.conflict": "Entra en conflicto con un registro existente",
   "err.server": "Error del servidor. Inténtalo de nuevo en breve.",

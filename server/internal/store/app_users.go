@@ -158,10 +158,15 @@ func loginAccountName(raw string) string {
 }
 
 func visibleEmail(email string) string {
-	if strings.HasSuffix(strings.ToLower(email), "@local.invalid") {
+	if isPlaceholderEmail(email) {
 		return ""
 	}
 	return email
+}
+
+// isPlaceholderEmail reports the stored stand-in for an account with no bound Gmail.
+func isPlaceholderEmail(email string) bool {
+	return strings.HasSuffix(strings.ToLower(strings.TrimSpace(email)), "@local.invalid")
 }
 
 // LoginVerifiedEmail opens a session after the caller has checked a Google identity.

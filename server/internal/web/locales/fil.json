@@ -275,6 +275,8 @@
   "err.tooLarge": "Masyadong malaki ang request",
   "err.network": "Hindi maabot ang server",
   "err.badRequest": "Hindi wasto ang request",
+  "err.gmailRequired": "Dapat Gmail address ang naka-link na email",
+  "err.profileInvalid": "Dapat buong numero mula 0 hanggang 130 ang edad",
   "err.notFound": "Hindi nahanap",
   "err.conflict": "Sumasalungat sa umiiral na tala",
   "err.server": "Error sa server. Subukan muli mamaya.",

@@ -1,5 +1,6 @@
 import { hashPassword } from "./crypto";
-import { normalizeGoogleEmail, searchAppUsers, type AppUser } from "./accounts";
+import { appUserById, normalizeGoogleEmail, searchAppUsers, type AppUser } from "./accounts";
+import { visibleEmail } from "./test-accounts";
 import { nowNano } from "./time";
 
 export type ManagedAccount = {
@@ -121,12 +122,22 @@ function validAccountUsername(value: string): boolean {
   return /^[A-Za-z0-9._-]{1,80}$/.test(value);
 }
 
+// Looks one client account up by id. Scanning a search page missed every
+// account past the first 100, which dropped the saved age and sex.
+async function managedClientById(db: D1Database, id: number): Promise<ManagedAccount | undefined> {
+  const user = await appUserById(db, id);
+  if (!user) return undefined;
+  const account = clientAccount(user);
+  await attachProfiles(db, [account]);
+  return account;
+}
+
 function clientAccount(user: AppUser): ManagedAccount {
   return {
     kind: "client",
     id: user.id,
     username: user.username || "",
-    email: user.email,
+    email: visibleEmail(user.email ?? ""),
     display_name: user.display_name,
     role: user.role,
     roles: user.roles?.length ? user.roles : [user.role],
@@ -248,6 +259,9 @@ export async function updateManaged(
   const clean = cleanRoles(kind, roles);
   if (!clean) return { error: "rejected" };
   if (password && password.length < 6) return { error: "password" };
+  // The admin list hides the placeholder that stands for an unbound email.
+  // A page that still sends it back means "leave the email as it is".
+  if (email !== undefined && email.trim() !== "" && visibleEmail(email.trim()) === "") email = undefined;
   let bound = "";
   if (email !== undefined) {
     bound = email.trim();
@@ -338,8 +352,7 @@ export async function updateManaged(
     await db.prepare("UPDATE app_users SET password_hash = ? WHERE id = ?").bind(await hashPassword(password), id).run();
   }
   await replaceRoles(db, kind, id, clean);
-  const accounts = await searchManaged(db, "", "", "client", 100, 0);
-  return { account: accounts.find((item) => item.id === id) };
+  return { account: await managedClientById(db, id) };
 }
 
 async function ensureConsoleLink(
@@ -431,8 +444,7 @@ export async function setStatus(
   if (kind === "client") {
     const updated = await db.prepare("UPDATE app_users SET status = ?, updated_at = ? WHERE id = ?").bind(status, nowNano(), id).run();
     if (Number(updated.meta?.changes ?? 0) !== 1) return { error: "missing" };
-    const accounts = await searchManaged(db, "", "", "client", 100, 0);
-    return { account: accounts.find((item) => item.id === id) };
+    return { account: await managedClientById(db, id) };
   }
   const updated = await db
     .prepare(

@@ -275,6 +275,8 @@
   "err.tooLarge": "リクエストが大きすぎます",
   "err.network": "サーバーに接続できません",
   "err.badRequest": "リクエストが正しくありません",
+  "err.gmailRequired": "連携するメールは Gmail アドレスである必要があります",
+  "err.profileInvalid": "年齢は 0〜130 の整数で入力してください",
   "err.notFound": "見つかりません",
   "err.conflict": "既存の記録と競合しています",
   "err.server": "サーバーエラーです。しばらくしてから再試行してください。",

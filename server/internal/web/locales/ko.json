@@ -275,6 +275,8 @@
   "err.tooLarge": "요청이 너무 큽니다",
   "err.network": "서버에 연결할 수 없습니다",
   "err.badRequest": "요청이 올바르지 않습니다",
+  "err.gmailRequired": "연결된 이메일은 Gmail 주소여야 합니다",
+  "err.profileInvalid": "나이는 0에서 130 사이의 정수여야 합니다",
   "err.notFound": "찾을 수 없습니다",
   "err.conflict": "기존 기록과 충돌합니다",
   "err.server": "서버 오류입니다. 잠시 후 다시 시도해 주세요.",

@@ -275,6 +275,8 @@
   "err.tooLarge": "La requête est trop volumineuse",
   "err.network": "Impossible de joindre le serveur",
   "err.badRequest": "La requête n’est pas valide",
+  "err.gmailRequired": "L’adresse associée doit être une adresse Gmail",
+  "err.profileInvalid": "L’âge doit être un nombre entier de 0 à 130",
   "err.notFound": "Introuvable",
   "err.conflict": "Conflit avec un enregistrement existant",
   "err.server": "Erreur du serveur. Réessayez bientôt.",

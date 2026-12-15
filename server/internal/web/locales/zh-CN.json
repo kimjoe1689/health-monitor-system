@@ -302,6 +302,8 @@
   "err.tooLarge": "请求内容过大",
   "err.network": "无法连接服务器",
   "err.badRequest": "请求内容有误",
+  "err.gmailRequired": "绑定的邮箱必须是 Gmail 地址",
+  "err.profileInvalid": "年龄必须是 0 到 130 之间的整数",
   "err.notFound": "没有找到",
   "err.conflict": "与已有记录冲突",
   "err.server": "服务器出错，请稍后重试",

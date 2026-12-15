@@ -297,6 +297,20 @@ func (h *handler) updateManagedAccount(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &body) {
 		return
 	}
+	// Check the profile before anything is written, so a bad age cannot leave the account half-saved.
+	if kind == "client" {
+		age, sex := 0, ""
+		if body.AgeYears != nil {
+			age = *body.AgeYears
+		}
+		if body.Sex != nil {
+			sex = *body.Sex
+		}
+		if !store.ValidPatientProfile(age, sex) {
+			writeError(w, http.StatusBadRequest, "profile is invalid")
+			return
+		}
+	}
 	item, err := h.store.UpdateManagedAccount(r.Context(), kind, id, body.Email, body.Username, body.Roles, body.Password)
 	if errors.Is(err, store.ErrNotFound) {
 		writeError(w, http.StatusNotFound, "account not found")

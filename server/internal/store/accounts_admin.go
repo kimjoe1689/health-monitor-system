@@ -109,7 +109,7 @@ func (s *Store) consoleAccounts(ctx context.Context, email, role string) ([]Mana
 
 func clientManaged(user AppUser) ManagedAccount {
 	return ManagedAccount{
-		Kind: "client", ID: user.ID, Username: user.Username, Email: user.Email, DisplayName: user.DisplayName,
+		Kind: "client", ID: user.ID, Username: user.Username, Email: visibleEmail(user.Email), DisplayName: user.DisplayName,
 		Role: user.Role, Roles: rolesOr(user.Roles, user.Role), Status: user.Status,
 		CreatedAt: user.CreatedAt, LastLoginAt: user.LastLoginAt,
 	}
@@ -292,6 +292,11 @@ func (s *Store) UpdateManagedAccount(ctx context.Context, kind string, id int64,
 	}
 	if password != "" && len(password) < 6 {
 		return ManagedAccount{}, account.ErrManagedPassword
+	}
+	// The admin list hides the placeholder that stands for an unbound email.
+	// A page that still sends it back means "leave the email as it is".
+	if email != nil && isPlaceholderEmail(*email) {
+		email = nil
 	}
 	var bound string
 	if email != nil {

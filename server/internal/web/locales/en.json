@@ -302,6 +302,8 @@
   "err.tooLarge": "The request is too large",
   "err.network": "Cannot reach the server",
   "err.badRequest": "The request was not valid",
+  "err.gmailRequired": "The bound email must be a Gmail address",
+  "err.profileInvalid": "Age must be a whole number from 0 to 130",
   "err.notFound": "Not found",
   "err.conflict": "Conflicts with an existing record",
   "err.server": "Server error. Try again shortly.",

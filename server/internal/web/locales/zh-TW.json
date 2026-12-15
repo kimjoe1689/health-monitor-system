@@ -302,6 +302,8 @@
   "err.tooLarge": "請求內容過大",
   "err.network": "無法連線到伺服器",
   "err.badRequest": "請求內容有誤",
+  "err.gmailRequired": "綁定的信箱必須是 Gmail 地址",
+  "err.profileInvalid": "年齡必須是 0 到 130 之間的整數",
   "err.notFound": "找不到",
   "err.conflict": "與現有紀錄衝突",
   "err.server": "伺服器發生錯誤，請稍後再試",
