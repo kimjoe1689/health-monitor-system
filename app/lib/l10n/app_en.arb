@@ -782,5 +782,11 @@
   "intakePending": "Not marked yet",
   "googleSignInOn": "Google sign-in is available",
   "googleSignInOff": "Google sign-in is off",
-  "accountNotConsole": "This is the app. The data console uses a separate administrator sign-in."
+  "accountNotConsole": "This is the app. The data console uses a separate administrator sign-in.",
+  "scanKnownDevice": "Connected before",
+  "scanNotInRange": "Not seen in this scan",
+  "scanAutoReconnectOn": "Devices connected before reconnect automatically.",
+  "scanAutoReconnectOff": "Automatic reconnect is off. Tap Connect to reconnect.",
+  "settingsAutoReconnect": "Reconnect devices connected before",
+  "settingsAutoReconnectHint": "On by default. Health devices that connected once reconnect at launch and when a scan finds them."
 }

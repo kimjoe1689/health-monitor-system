@@ -374,5 +374,11 @@
   "intakePending": "尚未打卡",
   "googleSignInOn": "Google 登入可用",
   "googleSignInOff": "Google 登入已關閉",
-  "accountNotConsole": "這裡是用戶端。資料採集後台使用單獨的管理員登入。"
+  "accountNotConsole": "這裡是用戶端。資料採集後台使用單獨的管理員登入。",
+  "scanKnownDevice": "已連線過",
+  "scanNotInRange": "本次掃描未發現",
+  "scanAutoReconnectOn": "已連線過的裝置會自動重新連線。",
+  "scanAutoReconnectOff": "自動重新連線已關閉。點「連線」即可重新連線。",
+  "settingsAutoReconnect": "自動重新連線已連線過的裝置",
+  "settingsAutoReconnectHint": "預設開啟。連線成功過的健康裝置會在啟動時，以及掃描發現時自動重新連線。"
 }

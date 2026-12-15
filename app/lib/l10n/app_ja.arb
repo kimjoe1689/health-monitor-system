@@ -374,5 +374,11 @@
   "intakePending": "まだ未記録",
   "googleSignInOn": "Google ログインを利用できます",
   "googleSignInOff": "Google ログインはオフです",
-  "accountNotConsole": "これはアプリです。データ収集コンソールは別の管理者ログインです。"
+  "accountNotConsole": "これはアプリです。データ収集コンソールは別の管理者ログインです。",
+  "scanKnownDevice": "接続済み",
+  "scanNotInRange": "今回のスキャンでは未検出",
+  "scanAutoReconnectOn": "接続したことのあるデバイスは自動で再接続します。",
+  "scanAutoReconnectOff": "自動再接続はオフです。「接続」をタップすると再接続します。",
+  "settingsAutoReconnect": "接続したことのあるデバイスに再接続",
+  "settingsAutoReconnectHint": "初期設定でオン。一度接続した健康機器は、起動時とスキャンで見つかったときに再接続します。"
 }

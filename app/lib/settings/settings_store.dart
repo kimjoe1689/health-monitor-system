@@ -1,6 +1,81 @@
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 const defaultServerBaseUrl = 'https://health.zzjteacher.com';
+
+/// How many connected-before devices are kept. The oldest is dropped first.
+const knownDeviceLimit = 20;
+
+/// A Bluetooth health device that connected successfully at least once.
+class KnownBleDevice {
+  const KnownBleDevice({
+    required this.name,
+    required this.address,
+    required this.driverId,
+    required this.lastConnectedAt,
+  });
+
+  final String name;
+  final String address;
+  final String driverId;
+  final DateTime lastConnectedAt;
+
+  Map<String, Object> toJson() => {
+    'name': name,
+    'address': address,
+    'driver': driverId,
+    'at': lastConnectedAt.toUtc().toIso8601String(),
+  };
+
+  static KnownBleDevice? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final address = raw['address']?.toString().trim() ?? '';
+    final driver = raw['driver']?.toString().trim() ?? '';
+    final at = DateTime.tryParse(raw['at']?.toString() ?? '');
+    if (address.isEmpty || driver.isEmpty || at == null) return null;
+    return KnownBleDevice(
+      name: raw['name']?.toString() ?? address,
+      address: address,
+      driverId: driver,
+      lastConnectedAt: at,
+    );
+  }
+}
+
+/// Adds or refreshes [device], newest first, one entry per address.
+List<KnownBleDevice> mergeKnownDevice(
+  List<KnownBleDevice> current,
+  KnownBleDevice device,
+) {
+  final key = device.address.toUpperCase();
+  final next = [
+    device,
+    for (final item in current)
+      if (item.address.toUpperCase() != key) item,
+  ]..sort((a, b) => b.lastConnectedAt.compareTo(a.lastConnectedAt));
+  return next.length > knownDeviceLimit
+      ? next.sublist(0, knownDeviceLimit)
+      : next;
+}
+
+List<KnownBleDevice> decodeKnownDevices(String? raw) {
+  if (raw == null || raw.isEmpty) return const [];
+  try {
+    final list = jsonDecode(raw);
+    if (list is! List) return const [];
+    final out = <KnownBleDevice>[];
+    for (final item in list) {
+      final device = KnownBleDevice.fromJson(item);
+      if (device != null) out.add(device);
+    }
+    out.sort((a, b) => b.lastConnectedAt.compareTo(a.lastConnectedAt));
+    return out;
+  } on FormatException {
+    return const [];
+  }
+}
+
 const retiredServerBaseUrl = 'https://bylw-api.zzjteacher.com';
 
 abstract class SettingsStore {
@@ -56,6 +131,16 @@ abstract class SettingsStore {
   Future<String> getLocaleCode();
 
   Future<void> setLocaleCode(String code);
+
+  /// Health devices that connected successfully, newest first.
+  Future<List<KnownBleDevice>> getKnownDevices();
+
+  Future<void> rememberKnownDevice(KnownBleDevice device);
+
+  /// Reconnect devices that connected before. On unless the user turns it off.
+  Future<bool> getAutoReconnect();
+
+  Future<void> setAutoReconnect(bool enabled);
 }
 
 class MemorySettingsStore implements SettingsStore {
@@ -79,6 +164,8 @@ class MemorySettingsStore implements SettingsStore {
   String heartSchedule = 'interval';
   bool gestureMark = false;
   String localeCode = '';
+  List<KnownBleDevice> knownDevices = const [];
+  bool autoReconnect = true;
 
   @override
   Future<String> getServerBaseUrl() async => url;
@@ -188,6 +275,22 @@ class MemorySettingsStore implements SettingsStore {
   Future<void> setLocaleCode(String code) async {
     localeCode = code;
   }
+
+  @override
+  Future<List<KnownBleDevice>> getKnownDevices() async => knownDevices;
+
+  @override
+  Future<void> rememberKnownDevice(KnownBleDevice device) async {
+    knownDevices = mergeKnownDevice(knownDevices, device);
+  }
+
+  @override
+  Future<bool> getAutoReconnect() async => autoReconnect;
+
+  @override
+  Future<void> setAutoReconnect(bool enabled) async {
+    autoReconnect = enabled;
+  }
 }
 
 class SharedPreferencesSettingsStore implements SettingsStore {
@@ -207,6 +310,8 @@ class SharedPreferencesSettingsStore implements SettingsStore {
   static const heartScheduleKey = 'heart_schedule';
   static const gestureMarkKey = 'gesture_mark';
   static const localeKey = 'app_locale';
+  static const knownDevicesKey = 'known_ble_devices';
+  static const autoReconnectKey = 'auto_reconnect';
   final SharedPreferences _prefs;
 
   static Future<SharedPreferencesSettingsStore> open() async {
@@ -342,6 +447,28 @@ class SharedPreferencesSettingsStore implements SettingsStore {
   @override
   Future<void> setLocaleCode(String code) async {
     await _prefs.setString(localeKey, code);
+  }
+
+  @override
+  Future<List<KnownBleDevice>> getKnownDevices() async =>
+      decodeKnownDevices(_prefs.getString(knownDevicesKey));
+
+  @override
+  Future<void> rememberKnownDevice(KnownBleDevice device) async {
+    final next = mergeKnownDevice(await getKnownDevices(), device);
+    await _prefs.setString(
+      knownDevicesKey,
+      jsonEncode([for (final item in next) item.toJson()]),
+    );
+  }
+
+  @override
+  Future<bool> getAutoReconnect() async =>
+      _prefs.getBool(autoReconnectKey) ?? true;
+
+  @override
+  Future<void> setAutoReconnect(bool enabled) async {
+    await _prefs.setBool(autoReconnectKey, enabled);
   }
 }
 

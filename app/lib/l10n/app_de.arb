@@ -374,5 +374,11 @@
   "intakePending": "Noch nicht markiert",
   "googleSignInOn": "Google-Anmeldung ist verfügbar",
   "googleSignInOff": "Google-Anmeldung ist aus",
-  "accountNotConsole": "Dies ist die App. Die Datenkonsole hat eine eigene Administratoranmeldung."
+  "accountNotConsole": "Dies ist die App. Die Datenkonsole hat eine eigene Administratoranmeldung.",
+  "scanKnownDevice": "Früher verbunden",
+  "scanNotInRange": "In diesem Scan nicht gefunden",
+  "scanAutoReconnectOn": "Früher verbundene Geräte verbinden sich automatisch neu.",
+  "scanAutoReconnectOff": "Automatisches Neuverbinden ist aus. Tippen Sie auf Verbinden.",
+  "settingsAutoReconnect": "Früher verbundene Geräte neu verbinden",
+  "settingsAutoReconnectHint": "Standardmäßig an. Einmal verbundene Gesundheitsgeräte verbinden sich beim Start und sobald ein Scan sie findet."
 }

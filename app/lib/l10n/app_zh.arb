@@ -374,5 +374,11 @@
   "intakePending": "尚未打卡",
   "googleSignInOn": "谷歌登录可用",
   "googleSignInOff": "谷歌登录已关闭",
-  "accountNotConsole": "这里是客户端。数据采集后台使用单独的管理员登录。"
+  "accountNotConsole": "这里是客户端。数据采集后台使用单独的管理员登录。",
+  "scanKnownDevice": "已连接过",
+  "scanNotInRange": "本次扫描未发现",
+  "scanAutoReconnectOn": "已连接过的设备会自动重连。",
+  "scanAutoReconnectOff": "自动重连已关闭。点“连接”即可重连。",
+  "settingsAutoReconnect": "自动重连已连接过的设备",
+  "settingsAutoReconnectHint": "默认开启。连接成功过的健康设备会在启动时、以及扫描发现时自动重连。"
 }

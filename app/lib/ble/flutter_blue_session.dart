@@ -317,7 +317,7 @@ class FlutterBlueSession implements BleClient {
         BleLinkPhase.connected,
         address: hit.address,
         name: hit.name,
-        driverId: driver.id,
+        driverId: driver?.id,
       );
       return;
     }
@@ -332,7 +332,7 @@ class FlutterBlueSession implements BleClient {
       BleLinkPhase.connecting,
       address: hit.address,
       name: hit.name,
-      driverId: driver.id,
+      driverId: driver?.id,
     );
     final device = BluetoothDevice.fromId(hit.address);
     _device = device;

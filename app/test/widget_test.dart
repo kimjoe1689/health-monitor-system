@@ -62,4 +62,35 @@ void main() {
 
     expect(await settings.getServerBaseUrl(), 'http://10.0.0.8:8080');
   });
+
+  testWidgets(
+    'settings reconnects known devices by default and can turn it off',
+    (tester) async {
+      final settings = MemorySettingsStore();
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('zh'),
+          supportedLocales: appLocales,
+          localizationsDelegates: appLocalizationsDelegates,
+          home: SettingsScreen(settings: settings),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final finder = find.byKey(const ValueKey('settings-auto-reconnect'));
+      await tester.scrollUntilVisible(
+        finder,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('自动重连已连接过的设备'), findsOneWidget);
+      expect(tester.widget<SwitchListTile>(finder).value, isTrue);
+
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<SwitchListTile>(finder).value, isFalse);
+      expect(await settings.getAutoReconnect(), isFalse);
+    },
+  );
 }

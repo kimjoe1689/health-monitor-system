@@ -200,3 +200,33 @@ describe("reading interpretation", () => {
     expect(child.range).toBe("");
   });
 });
+
+describe("bluetooth device order", () => {
+  it("puts health devices connected before first, then other health devices, then the rest", () => {
+    const ordered = collector.orderBleDevices([
+      { id: "phone", name: "Pixel Buds", known: true, lastAt: 900, rssi: -30 },
+      { id: "strap-new", name: "H303", known: false, rssi: -70 },
+      { id: "cuff-old", name: "YE680B", known: true, lastAt: 100, rssi: -80 },
+      { id: "tv", name: "Living room TV", known: false, rssi: -40 },
+      { id: "ring-recent", name: "R02_AB12", known: true, lastAt: 500, rssi: -90 },
+      { id: "cuff-new", name: "Yuwell BP", known: false, rssi: -50 },
+      { id: "mystery", name: "", known: true, lastAt: 700, health: true, rssi: -60 },
+    ]);
+    expect(ordered.map((item: { id: string }) => item.id)).toEqual([
+      "mystery", "ring-recent", "cuff-old", // known health, most recent first
+      "cuff-new", "strap-new", // other health, strongest signal first
+      "phone", "tv", // everything else, even when connected before
+    ]);
+  });
+
+  it("recognizes health sensors by name", () => {
+    expect(collector.isHealthDeviceName("YE680B")).toBe(true);
+    expect(collector.isHealthDeviceName("鱼跃血压计")).toBe(true);
+    expect(collector.isHealthDeviceName("Magene H303")).toBe(true);
+    expect(collector.isHealthDeviceName("Smart Ring")).toBe(true);
+    expect(collector.isHealthDeviceName("JBL Flip 5")).toBe(false);
+    expect(collector.isHealthDeviceName("")).toBe(false);
+    expect(collector.orderBleDevices([])).toEqual([]);
+    expect(collector.orderBleDevices(undefined)).toEqual([]);
+  });
+});

@@ -6,10 +6,12 @@ import 'package:bylwapp/ble/ble_client.dart';
 import 'package:bylwapp/ble/device_manager.dart';
 import 'package:bylwapp/ble/driver_registry.dart';
 import 'package:bylwapp/ble/ring/ring_sync.dart';
+import 'package:bylwapp/ble/scan_order.dart';
 import 'package:bylwapp/data/health_repository.dart';
 import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/models/health_record.dart';
 import 'package:bylwapp/screens/device_detail_screen.dart';
+import 'package:bylwapp/settings/settings_store.dart';
 
 class ScanScreen extends StatefulWidget {
   const ScanScreen({
@@ -21,6 +23,7 @@ class ScanScreen extends StatefulWidget {
     this.devices,
     this.onOpenKind,
     this.onConnected,
+    this.settings,
   });
 
   final HealthRepository repository;
@@ -31,6 +34,9 @@ class ScanScreen extends StatefulWidget {
   final BleDeviceManager? devices;
   final void Function(String kind)? onOpenKind;
   final Future<void> Function(BleScanHit hit)? onConnected;
+
+  /// Supplies devices that connected before and the auto-reconnect switch.
+  final SettingsStore? settings;
 
   @override
   State<ScanScreen> createState() => _ScanScreenState();
@@ -46,6 +52,12 @@ class _ScanScreenState extends State<ScanScreen>
   );
   bool _scanning = false;
   bool _busy = false;
+  List<KnownBleDevice> _known = const [];
+  bool _autoReconnect = false;
+
+  /// Addresses already tried automatically on this page, so a device that
+  /// refuses is not retried on every scan packet.
+  final Set<String> _autoTried = {};
 
   @override
   void initState() {
@@ -53,8 +65,34 @@ class _ScanScreenState extends State<ScanScreen>
     _sub = widget.ble.scanHits.listen((hits) {
       if (mounted) {
         setState(() => _hits = hits);
+        _maybeAutoConnect();
       }
     });
+    _loadKnown();
+  }
+
+  Future<void> _loadKnown() async {
+    final settings = widget.settings;
+    if (settings == null) return;
+    final known = await settings.getKnownDevices();
+    final auto = await settings.getAutoReconnect();
+    if (!mounted) return;
+    setState(() {
+      _known = known;
+      _autoReconnect = auto;
+    });
+  }
+
+  /// A device that connected before reconnects as soon as a scan sees it,
+  /// unless the user turned that off or something is already connecting.
+  void _maybeAutoConnect() {
+    final devices = widget.devices;
+    if (!_autoReconnect || _busy || devices == null) return;
+    if (devices.phase != BleLinkPhase.disconnected) return;
+    final candidate = autoReconnectCandidate(orderScanEntries(_hits, _known));
+    if (candidate == null) return;
+    if (!_autoTried.add(candidate.hit.address.toUpperCase())) return;
+    _connect(candidate.hit, auto: true);
   }
 
   @override
@@ -84,7 +122,7 @@ class _ScanScreenState extends State<ScanScreen>
     }
   }
 
-  Future<void> _connect(BleScanHit hit) async {
+  Future<void> _connect(BleScanHit hit, {bool auto = false}) async {
     final driver = driverById(hit.driverId);
     if (widget.devices?.isConnectedTo(hit.address) == true) {
       await _openDetail(hit);
@@ -105,7 +143,8 @@ class _ScanScreenState extends State<ScanScreen>
               name: hit.name,
               kind: driver?.kind ?? measurement.type,
               address: hit.address,
-              model: driver?.targetModel ??
+              model:
+                  driver?.targetModel ??
                   (measurement.type == 'heart_rate' ? 'Magene H303' : hit.name),
             ),
           );
@@ -117,8 +156,9 @@ class _ScanScreenState extends State<ScanScreen>
       }
       await widget.onConnected?.call(hit);
       _message((l) => l.scanConnectedTo(hit.name));
+      await _loadKnown();
     } catch (error) {
-      _message((l) => l.connectFailed('$error'));
+      if (!auto) _message((l) => l.connectFailed('$error'));
     } finally {
       if (mounted) {
         setState(() => _busy = false);
@@ -192,6 +232,7 @@ class _ScanScreenState extends State<ScanScreen>
         : null;
     final temperature =
         connected != null && ringNameSupportsTemperature(connected.name);
+    final entries = orderScanEntries(_hits, _known);
     final content = ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -228,8 +269,12 @@ class _ScanScreenState extends State<ScanScreen>
           ),
           if (temperature) Text(l.scanTemperatureHint),
         ],
+        if (_known.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(_autoReconnect ? l.scanAutoReconnectOn : l.scanAutoReconnectOff),
+        ],
         const SizedBox(height: 12),
-        if (_hits.isEmpty)
+        if (entries.isEmpty)
           Card(
             child: ListTile(
               title: Text(l.scanEmptyTitle),
@@ -237,28 +282,33 @@ class _ScanScreenState extends State<ScanScreen>
             ),
           )
         else
-          for (final hit in _hits)
+          for (final entry in entries)
             Card(
               margin: const EdgeInsets.only(bottom: 8),
               child: ListTile(
-                leading: const Icon(Icons.bluetooth_connected),
-                title: Text(hit.name),
-                subtitle: Text(
-                  '${hit.address} · ${hit.rssi} dBm · ${driverById(hit.driverId)?.displayName ?? l.scanUnrecognized}',
+                key: ValueKey('scan-${entry.hit.address}'),
+                leading: Icon(
+                  entry.known
+                      ? Icons.bluetooth_connected
+                      : entry.health
+                      ? Icons.bluetooth
+                      : Icons.bluetooth_disabled,
                 ),
+                title: Text(entry.hit.name),
+                subtitle: Text(_entryDetail(l, entry)),
                 trailing: FilledButton.tonal(
                   onPressed: _busy
                       ? null
-                      : () => devices?.isConnectedTo(hit.address) == true
-                            ? _openDetail(hit)
-                            : _connect(hit),
+                      : () => devices?.isConnectedTo(entry.hit.address) == true
+                            ? _openDetail(entry.hit)
+                            : _connect(entry.hit),
                   child: Text(
-                    devices?.isConnectedTo(hit.address) == true
+                    devices?.isConnectedTo(entry.hit.address) == true
                         ? l.phaseConnected
                         : l.actionConnect,
                   ),
                 ),
-                onTap: () => _openDetail(hit),
+                onTap: () => _openDetail(entry.hit),
               ),
             ),
       ],
@@ -269,6 +319,18 @@ class _ScanScreenState extends State<ScanScreen>
       body: content,
     );
   }
+}
+
+String _entryDetail(AppLocalizations l, ScanEntry entry) {
+  final hit = entry.hit;
+  final kind = driverById(hit.driverId)?.displayName ?? l.scanUnrecognized;
+  final parts = <String>[
+    if (entry.known) l.scanKnownDevice,
+    if (entry.inRange) '${hit.rssi} dBm' else l.scanNotInRange,
+    kind,
+    hit.address,
+  ];
+  return parts.join(' · ');
 }
 
 String _phaseText(AppLocalizations l, BleLinkPhase phase) {

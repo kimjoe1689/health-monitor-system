@@ -122,6 +122,13 @@
     .badge.bad { background: var(--bad-bg); color: var(--bad); }
     .reading-critical { color: var(--bad); font-weight: 700; }
     .reading-attention { color: var(--wait); font-weight: 650; }
+    .ble-auto { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+    .ble-auto input { width: auto; }
+    .ble-known-title { font-size: 15px; margin: 16px 0 4px; }
+    .ble-known { display: grid; gap: 8px; margin: 8px 0 16px; }
+    .ble-known-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; border: 1px solid var(--line, #e3e8e6); border-radius: 12px; padding: 8px 12px; }
+    .ble-known-row .who { display: flex; gap: 8px; align-items: center; min-width: 0; }
+    .ble-known-row button { width: auto; }
     .drawer-reading { display: grid; gap: 4px; margin: 0 0 12px; }
     .drawer-reading p { margin: 0; }
     .reading-normal { color: var(--ok); }
@@ -295,6 +302,10 @@
             </div>
             <p id="ble-status" class="sub" data-i18n="ble.waiting"></p>
             <p id="ble-device" class="sub" dir="ltr"></p>
+            <label class="ble-auto"><input type="checkbox" id="ble-auto" checked> <span data-i18n="ble.auto"></span></label>
+            <h3 class="ble-known-title" data-i18n="ble.knownTitle"></h3>
+            <p class="sub" data-i18n="ble.knownNote"></p>
+            <div id="ble-known" class="ble-known"></div>
             <div id="ble-live" class="kpi"></div>
             <div id="ble-sync" class="sub"></div>
             <div id="ble-log"></div>
@@ -865,6 +876,7 @@
       if (name === "records") ensureAccounts();
       if (name === "doctors") loadDoctors();
       if (name === "settings") loadGoogleSettings();
+      if (name === "collect") renderKnownBle().then(autoReconnectBle);
     }
     function adminLoadError(err, host, kind) {
       host.replaceChildren();
@@ -1686,6 +1698,7 @@
     function saveBleCreds(creds) { localStorage.setItem("bylw_web_ble", JSON.stringify(creds)); }
     function bleStatus(key) { bleState.statusKey = key; var node = $("ble-status"); if (node) node.textContent = t(key); }
     function refreshDialogs() {
+      if ($("view-collect") && !$("view-collect").hidden && typeof renderKnownBle === "function") renderKnownBle();
       var account = $("account-modal");
       if (account && !account.hidden && $("account-roles")) {
         $("account-modal-title").textContent = accountEditing ? t("users.edit") : t("users.add");
@@ -1755,6 +1768,7 @@
       });
     }
     function onBlePacket(kind, device, view) {
+      markBleHealth(device);
       var bytes = [];
       for (var i = 0; i < view.byteLength; i++) bytes.push(view.getUint8(i));
       var prepared;
@@ -1882,6 +1896,7 @@
       if (!window.BylwCollector) { bleStatus("ble.syncFailed"); return; }
       if (!navigator.bluetooth) { bleStatus("ble.unsupported"); return; }
       if (!window.isSecureContext) { bleStatus("ble.needHttps"); return; }
+      bleState.pendingDevice = null;
       openOwnerPicker();
     }
     function startOwnedBle() {
@@ -1894,41 +1909,204 @@
       bleState.owner = account;
       $("owner-modal").hidden = true;
       bleStatus("ble.connecting");
-      navigator.bluetooth.requestDevice(BylwCollector.bluetoothRequest()).then(function (device) {
-        bleState.peripheral = device;
-        device.addEventListener("gattserverdisconnected", function () { bleStatus("ble.disconnected"); });
-        return ensureBleDevice().then(function () {
-          return api("/api/v1/admin/devices/" + encodeURIComponent(bleState.deviceId) + "/owner", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ kind: parts[0], id: Number(parts[1]) })
-          });
-        }).then(function () { return device.gatt.connect(); }).then(function (server) {
-          bleState.sessionId = BylwCollector.sanitizeToken("sess-" + Date.now().toString(16), "sess-web");
-          bleState.started = performance.now();
-          var ownerLabel = bleState.owner ? accountName(bleState.owner) : "";
-          $("ble-device").textContent = (device.name || "Bluetooth") + " · " + bleState.deviceId + (ownerLabel ? " · " + ownerLabel : "");
-          bleStatus("ble.connected");
-          return Promise.all([
-            listenBle(server, device, "heart_rate", "heart_rate_measurement", "heart_rate"),
-            listenBle(server, device, "blood_pressure", "blood_pressure_measurement", "blood_pressure"),
-            startRing(server, device)
-          ]);
-        });
-      }).catch(function () { bleStatus("ble.disconnected"); });
+      // A device picked from the "connected before" list skips Chrome's picker.
+      var pending = bleState.pendingDevice;
+      bleState.pendingDevice = null;
+      var picked = pending ? Promise.resolve(pending) : navigator.bluetooth.requestDevice(BylwCollector.bluetoothRequest());
+      picked.then(function (device) { return connectPeripheral(device, chosen.value); })
+        .catch(function () { bleStatus("ble.disconnected"); });
     }
-    function disconnectBle() {
+    // Devices that connected once are remembered per browser, with the account
+    // their readings went to, so they can reconnect without the picker.
+    var BLE_KNOWN_KEY = "bylw_web_ble_known";
+    var BLE_AUTO_KEY = "bylw_web_ble_auto";
+    var BLE_RETRY_MS = [2000, 5000, 10000];
+    function knownBle() {
+      try {
+        var value = JSON.parse(localStorage.getItem(BLE_KNOWN_KEY) || "{}");
+        return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+      } catch (e) { return {}; }
+    }
+    function saveKnownBle(all) { try { localStorage.setItem(BLE_KNOWN_KEY, JSON.stringify(all)); } catch (e) { /* private mode */ } }
+    function rememberBle(device, ownerKey) {
+      var all = knownBle();
+      var old = all[device.id] || {};
+      all[device.id] = { id: device.id, name: device.name || old.name || "", ownerKey: ownerKey || old.ownerKey || "", lastAt: Date.now(), health: !!old.health || BylwCollector.isHealthDeviceName(device.name) };
+      saveKnownBle(all);
+    }
+    // A reading proves the device is a health sensor even when its name says nothing.
+    function markBleHealth(device) {
+      if (!device || !device.id) return;
+      var all = knownBle();
+      if (!all[device.id] || all[device.id].health) return;
+      all[device.id].health = true;
+      saveKnownBle(all);
+    }
+    function bleAutoOn() { try { return localStorage.getItem(BLE_AUTO_KEY) !== "off"; } catch (e) { return true; } }
+    function bleConnected() { var device = bleState.peripheral; return !!(device && device.gatt && device.gatt.connected); }
+    function connectPeripheral(device, ownerKey) {
+      var parts = String(ownerKey || "").split(":");
+      if (parts.length !== 2) return Promise.reject(new Error("owner"));
+      bleState.peripheral = device;
+      bleState.ownerKey = ownerKey;
+      bleState.userDisconnect = false;
+      if (!device.bylwWatched) {
+        device.bylwWatched = true;
+        device.addEventListener("gattserverdisconnected", function () { onBleDrop(device); });
+      }
+      return ensureBleDevice().then(function () {
+        return api("/api/v1/admin/devices/" + encodeURIComponent(bleState.deviceId) + "/owner", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ kind: parts[0], id: Number(parts[1]) })
+        });
+      }).then(function () { return device.gatt.connect(); }).then(function (server) {
+        bleState.retry = 0;
+        bleState.sessionId = BylwCollector.sanitizeToken("sess-" + Date.now().toString(16), "sess-web");
+        bleState.started = performance.now();
+        var ownerLabel = bleState.owner ? accountName(bleState.owner) : "";
+        $("ble-device").textContent = (device.name || "Bluetooth") + " · " + bleState.deviceId + (ownerLabel ? " · " + ownerLabel : "");
+        bleStatus("ble.connected");
+        rememberBle(device, ownerKey);
+        renderKnownBle();
+        return Promise.all([
+          listenBle(server, device, "heart_rate", "heart_rate_measurement", "heart_rate"),
+          listenBle(server, device, "blood_pressure", "blood_pressure_measurement", "blood_pressure"),
+          startRing(server, device)
+        ]);
+      });
+    }
+    function stopRingTimer() {
       if (bleState.ringTimer) clearInterval(bleState.ringTimer);
       bleState.ringTimer = null;
       bleState.ringWrite = null;
+    }
+    // An unexpected drop retries a few times while auto-reconnect is on.
+    // Disconnecting on purpose never retries.
+    function onBleDrop(device) {
+      if (device !== bleState.peripheral) return;
+      stopRingTimer();
+      renderKnownBle();
+      var attempt = bleState.retry || 0;
+      if (bleState.userDisconnect || !bleAutoOn() || attempt >= BLE_RETRY_MS.length) {
+        bleState.retry = 0;
+        bleStatus("ble.disconnected");
+        return;
+      }
+      bleState.retry = attempt + 1;
+      bleStatus("ble.reconnecting");
+      clearTimeout(bleState.retryTimer);
+      bleState.retryTimer = setTimeout(function () {
+        if (bleState.userDisconnect || device !== bleState.peripheral || bleConnected()) return;
+        connectPeripheral(device, bleState.ownerKey).catch(function () { onBleDrop(device); });
+      }, BLE_RETRY_MS[attempt]);
+    }
+    function ownerForKey(key) {
+      var known = (bleState.accounts || []).filter(function (user) { return user.kind + ":" + user.id === key; })[0];
+      if (known) return Promise.resolve(known);
+      return api("/api/v1/admin/users").then(function (data) {
+        bleState.accounts = data.users || [];
+        return bleState.accounts.filter(function (user) { return user.kind + ":" + user.id === key; })[0] || null;
+      }).catch(function () { return null; });
+    }
+    // Reconnects a device this browser already has permission for.
+    // Without a remembered account the account picker opens first.
+    function reconnectKnown(device, quiet) {
+      if (!window.BylwCollector || bleConnected()) return Promise.resolve();
+      var entry = knownBle()[device.id];
+      if (!entry || !entry.ownerKey) {
+        if (quiet) return Promise.resolve();
+        bleState.pendingDevice = device;
+        openOwnerPicker();
+        return Promise.resolve();
+      }
+      clearTimeout(bleState.retryTimer);
+      bleState.retry = 0;
+      bleStatus("ble.reconnecting");
+      return ownerForKey(entry.ownerKey).then(function (owner) {
+        bleState.owner = owner;
+        return connectPeripheral(device, entry.ownerKey);
+      }).catch(function () {
+        if (bleState.peripheral === device) bleState.peripheral = null;
+        bleStatus(quiet ? "ble.waiting" : "ble.disconnected");
+        renderKnownBle();
+      });
+    }
+    function permittedBle() {
+      if (!navigator.bluetooth || !navigator.bluetooth.getDevices || !window.isSecureContext) return Promise.resolve(null);
+      return navigator.bluetooth.getDevices().catch(function () { return null; });
+    }
+    var bleKnownGen = 0;
+    function renderKnownBle() {
+      var host = $("ble-known");
+      if (!host || !window.BylwCollector) return Promise.resolve();
+      var auto = $("ble-auto");
+      if (auto) auto.checked = bleAutoOn();
+      var gen = ++bleKnownGen;
+      return permittedBle().then(function (devices) {
+        if (gen !== bleKnownGen) return;
+        host.replaceChildren();
+        if (!devices) { host.append(el("p", "sub", t("ble.knownUnsupported"))); return; }
+        var known = knownBle();
+        var items = BylwCollector.orderBleDevices(devices.map(function (device) {
+          var entry = known[device.id];
+          var name = device.name || (entry && entry.name) || "";
+          return { id: device.id, name: name, known: !!entry, lastAt: entry ? entry.lastAt : 0, health: !!(entry && entry.health) || BylwCollector.isHealthDeviceName(name), device: device };
+        }));
+        if (!items.length) { host.append(el("p", "sub", t("ble.knownNone"))); return; }
+        items.forEach(function (item) {
+          var row = el("div", "ble-known-row");
+          var who = el("div", "who");
+          var label = document.createElement("bdi");
+          label.dir = "ltr";
+          label.textContent = item.name || t("ble.unnamed");
+          var tag = item.health && item.known ? { cls: "ok", text: t("ble.knownBadge") } : item.health ? { cls: "wait", text: t("ble.healthBadge") } : { cls: "neutral", text: t("ble.otherBadge") };
+          who.append(label, badge(tag));
+          var live = bleConnected() && bleState.peripheral === item.device;
+          var button = el("button", live ? "ghost" : "primary", live ? t("ble.knownLive") : t("ble.reconnect"));
+          button.type = "button";
+          button.disabled = live;
+          button.addEventListener("click", function () { reconnectKnown(item.device, false); });
+          row.append(who, button);
+          host.append(row);
+        });
+      });
+    }
+    // On opening the view, reconnect the most recent health device that has a
+    // remembered account. A device out of range simply fails and stays listed.
+    function autoReconnectBle() {
+      if (!bleAutoOn() || bleConnected() || !window.BylwCollector) return;
+      permittedBle().then(function (devices) {
+        if (!devices || bleConnected()) return;
+        var known = knownBle();
+        var candidates = BylwCollector.orderBleDevices(devices.filter(function (device) {
+          var entry = known[device.id];
+          return entry && entry.ownerKey;
+        }).map(function (device) {
+          var entry = known[device.id];
+          return { name: device.name || entry.name, known: true, lastAt: entry.lastAt, health: !!entry.health || BylwCollector.isHealthDeviceName(device.name || entry.name), device: device };
+        })).filter(function (item) { return item.health; });
+        if (candidates.length) reconnectKnown(candidates[0].device, true);
+      });
+    }
+    function disconnectBle() {
+      bleState.userDisconnect = true;
+      clearTimeout(bleState.retryTimer);
+      bleState.retry = 0;
+      stopRingTimer();
       var device = bleState.peripheral;
       if (device && device.gatt && device.gatt.connected) device.gatt.disconnect();
       bleState.peripheral = null;
       bleStatus("ble.disconnected");
+      renderKnownBle();
     }
+    $("ble-auto").addEventListener("change", function () {
+      try { localStorage.setItem(BLE_AUTO_KEY, $("ble-auto").checked ? "on" : "off"); } catch (e) { /* private mode */ }
+      if ($("ble-auto").checked) autoReconnectBle();
+    });
     $("ble-connect").addEventListener("click", connectBle);
     $("owner-connect").addEventListener("click", startOwnedBle);
-    $("owner-close").addEventListener("click", function () { $("owner-modal").hidden = true; });
+    $("owner-close").addEventListener("click", function () { bleState.pendingDevice = null; $("owner-modal").hidden = true; });
     $("ble-disconnect").addEventListener("click", disconnectBle);
     $("login-eye").addEventListener("click", function () { toggleSecret($("login-eye"), $("login-password")); });
     $("account-eye").addEventListener("click", function () { toggleSecret($("account-eye"), $("account-password")); });

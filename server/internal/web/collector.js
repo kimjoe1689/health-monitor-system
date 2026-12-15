@@ -134,6 +134,42 @@
     return compact.indexOf("H303") >= 0 || text.indexOf("MAGENE") >= 0 || text.indexOf("HRM") >= 0 || text.indexOf("MHR") === 0;
   }
 
+  function isBloodPressureName(name) {
+    var text = String(name || "");
+    var upper = text.toUpperCase();
+    return upper.indexOf("YE680") >= 0 || upper.indexOf("YUWELL") >= 0 || text.indexOf("血压") >= 0;
+  }
+
+  function isHealthDeviceName(name) {
+    return isBloodPressureName(name) || isHeartRateName(name) || isSmartRingName(name);
+  }
+
+  // Order for the device list: health devices connected before (most recent
+  // first), then other health devices (strongest signal first), then every
+  // other device. Each item is { id, name, known, lastAt, rssi, health }.
+  // `health` may be omitted; the name decides it then.
+  function orderBleDevices(items) {
+    function group(item) {
+      var health = item.health != null ? !!item.health : isHealthDeviceName(item.name);
+      if (health && item.known) return 0;
+      if (health) return 1;
+      return 2;
+    }
+    return (items || []).map(function (item, index) { return { item: item, group: group(item), index: index }; })
+      .sort(function (a, b) {
+        if (a.group !== b.group) return a.group - b.group;
+        if (a.group === 0) {
+          var at = (Number(b.item.lastAt) || 0) - (Number(a.item.lastAt) || 0);
+          if (at) return at;
+        }
+        var ra = isFinite(Number(a.item.rssi)) && a.item.rssi != null ? Number(a.item.rssi) : -999;
+        var rb = isFinite(Number(b.item.rssi)) && b.item.rssi != null ? Number(b.item.rssi) : -999;
+        if (ra !== rb) return rb - ra;
+        return a.index - b.index;
+      })
+      .map(function (entry) { return entry.item; });
+  }
+
   function bluetoothRequest() {
     // Chrome applies namePrefix and service filters to the advertising packet only.
     // H303 often puts "H303" / "Magene" and the Heart Rate UUID in the scan response,
@@ -631,6 +667,9 @@
     matchLocale: matchLocale,
     isSmartRingName: isSmartRingName,
     isHeartRateName: isHeartRateName,
+    isBloodPressureName: isBloodPressureName,
+    isHealthDeviceName: isHealthDeviceName,
+    orderBleDevices: orderBleDevices,
     interpretReading: interpretReading,
     iso25010: iso25010,
     bluetoothRequest: bluetoothRequest,

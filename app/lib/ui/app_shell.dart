@@ -133,6 +133,12 @@ class _AppShellState extends State<AppShell> {
   Future<void> _reconnectLastLink() async {
     if (_reconnected) return;
     _reconnected = true;
+    if (!await widget.settings.getAutoReconnect()) return;
+    final known = await preferredReconnectDevice(widget.settings);
+    if (known != null) {
+      await _reconnectKnown(known);
+      return;
+    }
     final driver = await preferredReconnectDriver(widget.settings);
     if (driver == 'blood_pressure') {
       await _reconnectLastBp();
@@ -140,6 +146,26 @@ class _AppShellState extends State<AppShell> {
     }
     if (driver == 'yawell_ring') {
       await _reconnectLastRing();
+    }
+  }
+
+  Future<void> _reconnectKnown(KnownBleDevice saved) async {
+    if (!mounted) return;
+    bylwLog('reconnect ${saved.driverId} ${saved.name} ${saved.address}');
+    final hit = BleScanHit(
+      name: saved.name,
+      address: saved.address,
+      rssi: 0,
+      driverId: saved.driverId,
+    );
+    try {
+      await widget.ble.connect(
+        hit: hit,
+        onMeasurement: (measurement) => _onReading(measurement, hit),
+      );
+      await rememberLinkedDevice(widget.settings, hit);
+    } catch (error) {
+      bylwLog('reconnect ${saved.driverId} failed $error');
     }
   }
 
@@ -318,6 +344,7 @@ class _AppShellState extends State<AppShell> {
         onReading: _onReading,
         onOpenKind: _openInsight,
         onConnected: _rememberDevice,
+        settings: widget.settings,
       ),
       widget.study == null
           ? _NeedStudy(text: l.remindersNeedJournal)
@@ -513,12 +540,23 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
-/// Persists the ring or the blood-pressure cuff so the next launch can
-/// reconnect it. Other drivers are left alone.
+/// Persists every health device that connected, so the next launch and the
+/// device list can reconnect it. Devices without a health driver are left alone.
 Future<void> rememberLinkedDevice(
   SettingsStore settings,
-  BleScanHit hit,
-) async {
+  BleScanHit hit, {
+  DateTime? now,
+}) async {
+  final driverId = hit.driverId;
+  if (driverId == null || driverId.isEmpty) return;
+  await settings.rememberKnownDevice(
+    KnownBleDevice(
+      name: hit.name,
+      address: hit.address,
+      driverId: driverId,
+      lastConnectedAt: now ?? DateTime.now(),
+    ),
+  );
   if (hit.driverId == 'yawell_ring') {
     await settings.setLastRing(name: hit.name, address: hit.address);
     await settings.setLastLinkDriver('yawell_ring');
@@ -528,6 +566,12 @@ Future<void> rememberLinkedDevice(
     await settings.setLastBp(name: hit.name, address: hit.address);
     await settings.setLastLinkDriver('blood_pressure');
   }
+}
+
+/// The most recent health device that connected, or null when none did.
+Future<KnownBleDevice?> preferredReconnectDevice(SettingsStore settings) async {
+  final known = await settings.getKnownDevices();
+  return known.isEmpty ? null : known.first;
 }
 
 /// The last successfully linked device. A legacy install that only saved a

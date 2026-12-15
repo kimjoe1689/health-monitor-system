@@ -374,5 +374,11 @@
   "intakePending": "Hindi pa namarkahan",
   "googleSignInOn": "Available ang Google sign-in",
   "googleSignInOff": "Naka-off ang Google sign-in",
-  "accountNotConsole": "Ito ang app. Ang console ng datos ay may hiwalay na pag-sign in ng tagapangasiwa."
+  "accountNotConsole": "Ito ang app. Ang console ng datos ay may hiwalay na pag-sign in ng tagapangasiwa.",
+  "scanKnownDevice": "Nakonekta na dati",
+  "scanNotInRange": "Hindi nakita sa scan na ito",
+  "scanAutoReconnectOn": "Awtomatikong kumokonekta muli ang mga device na nakonekta na dati.",
+  "scanAutoReconnectOff": "Naka-off ang awtomatikong pagkonekta muli. I-tap ang Ikonekta.",
+  "settingsAutoReconnect": "Ikonekta muli ang mga device na nakonekta na dati",
+  "settingsAutoReconnectHint": "Naka-on bilang default. Ang mga health device na nakonekta minsan ay kumokonekta muli sa pagbukas at kapag nakita ng scan."
 }

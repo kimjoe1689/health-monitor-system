@@ -374,5 +374,11 @@
   "intakePending": "Sin marcar",
   "googleSignInOn": "El inicio con Google está disponible",
   "googleSignInOff": "El inicio con Google está desactivado",
-  "accountNotConsole": "Esta es la aplicación. La consola de datos usa un acceso de administrador distinto."
+  "accountNotConsole": "Esta es la aplicación. La consola de datos usa un acceso de administrador distinto.",
+  "scanKnownDevice": "Conectado antes",
+  "scanNotInRange": "No visto en este escaneo",
+  "scanAutoReconnectOn": "Los dispositivos ya conectados se reconectan solos.",
+  "scanAutoReconnectOff": "La reconexión automática está desactivada. Toque Conectar para reconectar.",
+  "settingsAutoReconnect": "Reconectar dispositivos ya conectados",
+  "settingsAutoReconnectHint": "Activado por defecto. Los dispositivos de salud que se conectaron una vez se reconectan al iniciar y cuando un escaneo los encuentra."
 }

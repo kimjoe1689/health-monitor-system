@@ -38,11 +38,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _controller = TextEditingController();
   bool _ready = false;
   bool _busy = false;
+  bool _autoReconnect = true;
   AccountSession? _account;
 
   @override
   void initState() {
     super.initState();
+    widget.settings.getAutoReconnect().then((value) {
+      if (mounted) setState(() => _autoReconnect = value);
+    });
     widget.accountStore?.read().then((session) {
       if (mounted) setState(() => _account = session);
     });
@@ -241,6 +245,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 setState(() => widget.prefs!.autoSync = value),
           ),
         ],
+        SwitchListTile(
+          key: const ValueKey('settings-auto-reconnect'),
+          title: Text(l.settingsAutoReconnect),
+          subtitle: Text(l.settingsAutoReconnectHint),
+          value: _autoReconnect,
+          onChanged: (value) {
+            setState(() => _autoReconnect = value);
+            widget.settings.setAutoReconnect(value);
+          },
+        ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
