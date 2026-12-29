@@ -12,7 +12,7 @@ Updated 2026-12-29. Branch `feature/patient-h5-client`, from `main` at 88108d8. 
 | Automated tests and regression | Done | See H5-TEST-REPORT |
 | Local acceptance and screenshots | Done | 16 screenshots, browser emulation |
 | Second security review | Done | 12 findings, 11 fixed, 1 needs a decision (unverified Gmail addresses) |
-| Thesis | See the change log in the thesis folder | |
+| Thesis | Done | New Word and PDF copy, 106 pages, Figures A17 to A26. 9 pages need a person. Reports are in the thesis folder |
 
 ## Commits
 

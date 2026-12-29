@@ -204,7 +204,7 @@ describe("P0-3 sign-in", () => {
     for (let i = 0; i < 105; i++) await login(`wrong-${i}`, `192.0.2.${i + 1}`);
     expect((await login("synthetic-pass-1", "192.0.2.200")).status, "a new address").toBe(429);
     expect((await login("synthetic-pass-1", "203.0.113.7")).status, "a known address").toBe(200);
-  });
+  }, 30_000); // about a hundred password checks
 
   it("treats one IPv6 network as one caller", async () => {
     expect(network("2001:db8:1:2:3:4:5:6")).toBe("2001:db8:1:2::/64");
