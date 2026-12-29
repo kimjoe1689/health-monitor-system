@@ -287,4 +287,10 @@ CREATE TABLE IF NOT EXISTS medication_reminders (
 
 CREATE INDEX IF NOT EXISTS idx_reminder_patient ON medication_reminders(patient_user_id);
 CREATE INDEX IF NOT EXISTS idx_devices_owner ON devices(owner_user_id);
+
+-- H5 reads the newest readings of one patient. Partial, so other events cost nothing.
+CREATE INDEX IF NOT EXISTS idx_events_vitals_type ON events(owner_user_id, measurement_type, COALESCE(wall_time_utc, server_received_at) DESC, device_id DESC, event_id DESC)
+    WHERE measurement_type IN ('blood_pressure', 'heart_rate', 'spo2', 'temperature', 'steps');
+CREATE INDEX IF NOT EXISTS idx_events_vitals_time ON events(owner_user_id, COALESCE(wall_time_utc, server_received_at) DESC, device_id DESC, event_id DESC)
+    WHERE measurement_type IN ('blood_pressure', 'heart_rate', 'spo2', 'temperature', 'steps');
 `;

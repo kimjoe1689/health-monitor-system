@@ -84,6 +84,7 @@ import {
 } from "./monitor";
 import { DEFAULT_STALE_MS, formatRFC3339, nowNano, parseDuration, parseRFC3339 } from "./time";
 import { randomToken } from "./crypto";
+import { mountH5 } from "./h5";
 import { bindOwn, changeOwner, registerCollector, revokeTokens, unbindOwn, type Registrar } from "./ownership";
 import { auditStatement, clientIP, endAccountSessions, endSession, startLogin, startPairing, type Actor, type Attempt } from "./security";
 import { isPublishedPassword } from "./test-accounts";
@@ -1264,6 +1265,8 @@ app.post("/api/v1/admin/devices/:device_id/pairing-codes", async (c) => {
     return failure(err, "pairing code failed");
   }
 });
+
+mountH5(app, { readJSON, guardLogin, exchangeGoogleCode });
 
 app.notFound(() => text("404 page not found\n", 404));
 

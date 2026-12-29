@@ -1,4 +1,5 @@
 import { ensureSchema, isReadLimit } from "./ensure-schema";
+import { h5Page, isH5Page } from "./h5";
 import app from "./http";
 import { demoPassword } from "./test-accounts";
 
@@ -8,6 +9,7 @@ export default {
     if (request.method === "GET" && url.pathname === "/download/healthApp.apk") {
       return androidPackage(env);
     }
+    if (isH5Page(request.method, url.pathname)) return h5Page(request, env);
     if (request.method !== "OPTIONS") {
       try {
         await ensureSchema(env.DB, demoPassword(env));
