@@ -57,6 +57,31 @@ Future<DevicePairing> registerDevice({
   }
 }
 
+/// Registers this phone. When the account has lost [deviceId], whoever removed
+/// the phone meant it, so only a new sign-in may add it again, and then as a
+/// new collector with an id from [freshId].
+Future<DevicePairing> registerPhone({
+  required String baseUrl,
+  required String deviceId,
+  required String userToken,
+  required bool newSignIn,
+  required String Function() freshId,
+  http.Client? client,
+}) async {
+  Future<DevicePairing> register(String id) => registerDevice(
+    baseUrl: baseUrl,
+    deviceId: id,
+    userToken: userToken,
+    client: client,
+  );
+  try {
+    return await register(deviceId);
+  } on PairingException catch (error) {
+    if (error.statusCode != 403 || userToken.isEmpty || !newSignIn) rethrow;
+    return register(freshId());
+  }
+}
+
 /// Device id that owns [token], or null when the server has no such route yet.
 Future<String?> deviceForToken({
   required String baseUrl,

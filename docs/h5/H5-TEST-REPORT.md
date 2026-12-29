@@ -8,12 +8,12 @@ Date: 2026-12-29. Windows 11, Node 26, local Worker with a new empty D1 database
 
 | Suite | Result |
 | --- | --- |
-| Worker: contract, security, H5 API | 88 passed |
+| Worker: contract, security, H5 API | 98 passed |
 | Worker: empty database | 3 passed |
 | Worker: web collector | 10 passed |
 | Go server (`go vet`, `go test ./...`) | passed |
-| healthApp (`flutter analyze`, `flutter test`) | no issues, 137 passed (1 needs a local server and was run with one) |
-| Browser tests (Playwright) | 29 passed: 16 Chrome, 13 WebKit |
+| healthApp (`flutter analyze`, `flutter test`) | no issues, 141 passed (1 needs a local server and was run with one) |
+| Browser tests (Playwright) | 31 passed: 17 Chrome, 14 WebKit |
 | Type check, lint, build | passed |
 | `npm audit` | 0 known advisories |
 
@@ -50,6 +50,8 @@ Accessibility: axe reported no violations on the eight pages in English at the s
 | Opening Home read the whole history of a patient every 30 seconds | Two partial indexes |
 | A reading in kPa would have been compared with the mmHg range | No comparison for kPa |
 | History skipped a heading level | Corrected |
+
+A second review by reading the code found 12 more problems. See H5-SECURITY-REPORT.
 
 ## Repeat the tests
 

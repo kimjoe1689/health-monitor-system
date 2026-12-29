@@ -295,6 +295,28 @@ func TestTransferKeepsHistoryWithTheFirstOwner(t *testing.T) {
 	}
 }
 
+func TestTransferEndsEarlierTokens(t *testing.T) {
+	srv, _ := testServer(t)
+	admin := login(t, srv, "admin", "admin-pass-1")
+	a := newPerson(t, srv, "sec.moveda", "patient")
+	b := newPerson(t, srv, "sec.movedb", "patient")
+	token := collector(t, srv, "sec-moved", a.token)
+	issued := do(t, srv, http.MethodPost, "/api/v1/admin/devices/sec-moved/pairing-codes", nil, admin)
+	want(t, issued, http.StatusCreated, "code")
+	want(t, do(t, srv, http.MethodPost, "/api/v1/admin/devices/sec-moved/owner", map[string]any{"kind": "client", "id": b.id}, admin), http.StatusOK, "bound")
+	want(t, bind(t, srv, "sec-moved", token, a.token), http.StatusForbidden, "device authorization required")
+	want(t, upload(t, srv, "sec-moved", token, "evt-late"), http.StatusUnauthorized, "")
+	want(t, do(t, srv, http.MethodPost, "/api/v1/devices/pair", map[string]string{"code": field(t, issued, "code")}, ""), http.StatusBadRequest, "")
+
+	// Taking the phone over keeps the phone's own token and no other.
+	mine := collector(t, srv, "sec-moved", b.token)
+	extra := createDevice(t, srv, admin, "sec-moved", "x")
+	want(t, bind(t, srv, "sec-moved", mine, a.token), http.StatusOK, "bound")
+	if deviceMe(t, srv, mine) != http.StatusOK || deviceMe(t, srv, extra) != http.StatusUnauthorized {
+		t.Fatal("wrong token kept after a takeover")
+	}
+}
+
 func TestOnlyTheFirstBindingClaimsReadings(t *testing.T) {
 	srv, st := testServer(t)
 	admin := login(t, srv, "admin", "admin-pass-1")
@@ -448,6 +470,55 @@ func TestOtherSignInRoutesAreThrottled(t *testing.T) {
 	}
 	if limited != 5 {
 		t.Fatalf("limited %d of 65", limited)
+	}
+}
+
+func TestGuessingFromManyAddressesDoesNotLockOutTheOwner(t *testing.T) {
+	srv, _ := testServer(t)
+	user := newPerson(t, srv, "sec.locked", "patient")
+	path := "/api/v1/auth/login"
+	right := map[string]string{"email": user.email, "password": secPass}
+	home := nextAddress()
+	want(t, doFrom(t, srv, http.MethodPost, path, right, "", home), http.StatusOK, "token")
+	for i := range 105 {
+		doFrom(t, srv, http.MethodPost, path, map[string]string{"email": user.email, "password": fmt.Sprintf("wrong-%d", i)}, "", nextAddress())
+	}
+	want(t, doFrom(t, srv, http.MethodPost, path, right, "", nextAddress()), http.StatusTooManyRequests, "too many attempts")
+	want(t, doFrom(t, srv, http.MethodPost, path, right, "", home), http.StatusOK, "token")
+}
+
+func TestOneIPv6NetworkIsOneCaller(t *testing.T) {
+	for in, out := range map[string]string{
+		"2001:db8:1:2:3:4:5:6": "2001:db8:1:2::/64", "2001:db8:1:2::9": "2001:db8:1:2::/64",
+		"::1": "::/64", "::ffff:192.0.2.7": "192.0.2.7", "192.0.2.7": "192.0.2.7", "local": "local",
+	} {
+		if got := network(in); got != out {
+			t.Errorf("network(%q) = %q, want %q", in, got, out)
+		}
+	}
+	srv, _ := testServer(t)
+	limited := 0
+	for i := range 25 {
+		remote := fmt.Sprintf("[2001:db8:7:7::%x]:1000", i+1)
+		if doFrom(t, srv, http.MethodPost, "/api/v1/devices/pair", map[string]string{"code": strconv.Itoa(800000 + i)}, "", remote).Code == http.StatusTooManyRequests {
+			limited++
+		}
+	}
+	if limited != 5 {
+		t.Fatalf("limited %d of 25", limited)
+	}
+}
+
+func TestPairingGuessesHaveASharedLimit(t *testing.T) {
+	srv, _ := testServer(t)
+	limited := 0
+	for i := range 205 {
+		if doFrom(t, srv, http.MethodPost, "/api/v1/devices/pair", map[string]string{"code": strconv.Itoa(700000 + i)}, "", nextAddress()).Code == http.StatusTooManyRequests {
+			limited++
+		}
+	}
+	if limited != 5 {
+		t.Fatalf("limited %d of 205", limited)
 	}
 }
 

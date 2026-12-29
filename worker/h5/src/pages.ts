@@ -5,6 +5,7 @@ import { dateOnly, dateTime, t, timeOnly, word } from "./i18n";
 import { setTimes } from "./reminders";
 import { settingsControls } from "./settings";
 import { every, type Context } from "./state";
+import { HERE, todayAt } from "./zone";
 
 const TYPES = ["blood_pressure", "heart_rate", "spo2", "temperature", "steps"] as const;
 const DAY = 24 * 60 * 60 * 1000;
@@ -98,17 +99,17 @@ async function medications(ctx: Context): Promise<Meds> {
 
 type Slot = { medication: Medication; time: string; at: Date; intake: Intake | undefined };
 function todaySlots(data: Meds): Slot[] {
-  const day = startOfDay();
   return data.medications
     .filter((m) => m.status === "active")
     .flatMap((medication) =>
-      medication.reminders.map(({ time }) => {
-        const [hour, minute] = time.split(":").map(Number);
-        const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, minute);
+      medication.reminders.map(({ time: clock, zone }) => {
+        const at = todayAt(clock, zone);
+        const time = zone === HERE ? clock : `${clock} (${zone})`;
         const intake = data.intakes.find((i) => i.prescription_id === medication.id && Date.parse(i.scheduled_time) === at.getTime());
         return { medication, time, at, intake };
       }),
     )
+    .filter((slot) => slot.at.getTime() <= Date.parse(slot.medication.ends_at))
     .sort((a, b) => a.at.getTime() - b.at.getTime());
 }
 
@@ -226,12 +227,16 @@ export async function historyPage(ctx: Context): Promise<Node> {
   const count = h("p", { class: "muted", role: "status" });
   const holder = h("section", { class: "card" });
   const download = h("a", { class: "button plain", download: "health-records.csv" }, t("hist.export"));
+  let asked = 0;
   let cursor: string | null = null;
   let filter: Record<string, string | number> = {};
 
   const more = action(t("hist.more"), "plain", ctx, () => load(false));
   async function load(fresh: boolean): Promise<void> {
+    const mine = ++asked;
     const data = await api<{ records: Reading[]; next_cursor: string | null }>("GET", `/records${query({ ...filter, limit: 20, cursor: fresh ? "" : cursor })}`);
+    // A newer request has been made, perhaps with another filter.
+    if (mine !== asked) return;
     cursor = data.next_cursor;
     if (fresh) list.replaceChildren();
     list.append(...data.records.map((r) => h("li", null, h("h2", null, word("type", r.type)), ...readingBody(r, false))));
@@ -309,7 +314,7 @@ function medicationCard(ctx: Context, m: Medication): Node {
           "div",
           { class: "row" },
           ...m.reminders.map((r) =>
-            h("span", { class: "chip" }, r.time, h("button", { type: "button", "aria-label": about(t("med.remove", { time: r.time }), m), onclick: () => void api("DELETE", `/reminders/${r.id}`).then(ctx.reload, (e: unknown) => complain(e, ctx)) }, "×")),
+            h("span", { class: "chip" }, r.zone === HERE ? r.time : `${r.time} (${r.zone})`, h("button", { type: "button", "aria-label": about(t("med.remove", { time: r.time }), m), onclick: () => void api("DELETE", `/reminders/${r.id}`).then(ctx.reload, (e: unknown) => complain(e, ctx)) }, "×")),
           ),
         ),
     active &&
@@ -320,7 +325,7 @@ function medicationCard(ctx: Context, m: Medication): Node {
         action(t("med.add"), "plain", ctx, async () => {
           if (!input.value) return input.focus();
           try {
-            await api("POST", `/medications/${m.id}/reminders`, { time: input.value.slice(0, 5) });
+            await api("POST", `/medications/${m.id}/reminders`, { time: input.value.slice(0, 5), zone: ctx.patientId === ctx.me.user.id ? HERE : (m.reminders[0]?.zone ?? HERE) });
             ctx.reload();
           } catch (error) {
             if (error instanceof ApiError && error.status === 409) toast(t("med.tooMany"), "bad");
@@ -328,6 +333,7 @@ function medicationCard(ctx: Context, m: Medication): Node {
           }
         }, about(t("med.addTime"), m)),
       ),
+    m.status === "ended" && h("p", null, t("med.endedNote")),
     active &&
       h("details", null, h("summary", null, t("med.recordNow")), doseButtons(ctx, m, () => {
         // Whole minutes, so a repeated tap is the same dose.

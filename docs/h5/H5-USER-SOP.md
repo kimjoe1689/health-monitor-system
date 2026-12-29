@@ -13,7 +13,7 @@ For patients and caregivers. The page works in the browser of a phone. You do no
 7. **Search the history.** Tap **History**. Choose a type and dates, then tap **Apply**.
 8. **Download records.** On **History**, tap **Download CSV**. The file has health data, so keep it private.
 9. **Record a dose.** Tap **Medications**. Tap **Mark as taken** or **Mark as skipped**.
-10. **Set a reminder time.** In a prescription, enter a time and tap **Add**. A reminder appears only while the page is open.
+10. **Set a reminder time.** In a prescription, enter a time and tap **Add**. A reminder appears only while the page is open. Reminders stop when the prescribed days are over.
 11. **Add a caregiver.** Tap **Profile**. Enter the caregiver's username or Gmail address and tap **Add a caregiver**. Tap **Remove** to end the access.
 12. **Change language or text size.** Tap **Profile** and go to **Settings**.
 13. **Sign out.** Tap **Profile**, then **Sign out**. Use **Sign out on all devices** if you lost a phone.

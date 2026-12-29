@@ -351,7 +351,11 @@ export async function updateManaged(
     await db.prepare("UPDATE app_users SET role = ?, updated_at = ? WHERE id = ?").bind(next, now, id).run();
   }
   if (password) {
-    await db.prepare("UPDATE app_users SET password_hash = ? WHERE id = ?").bind(await hashPassword(password), id).run();
+    const hash = await hashPassword(password);
+    await db.batch([
+      db.prepare("UPDATE app_users SET password_hash = ? WHERE id = ?").bind(hash, id),
+      db.prepare("UPDATE users SET password_hash = ? WHERE id = (SELECT console_user_id FROM account_links WHERE app_user_id = ?)").bind(hash, id),
+    ]);
     await endAccountSessions(db, "client", id);
   }
   await replaceRoles(db, kind, id, clean);
@@ -445,6 +449,12 @@ export async function setStatus(
   if (kind !== "console" && kind !== "client") return { error: "missing" };
   if (status !== "active" && status !== "disabled") return { error: "rejected" };
   if (kind === "client") {
+    // A linked account is one person: the console side is switched too, and first, as it may refuse.
+    const link = await db.prepare("SELECT console_user_id AS id FROM account_links WHERE app_user_id = ?").bind(id).first<{ id: number }>();
+    if (link) {
+      const linked = await setStatus(db, "console", link.id, status);
+      return linked.error ? linked : { account: await managedClientById(db, id) };
+    }
     const updated = await db.prepare("UPDATE app_users SET status = ?, updated_at = ? WHERE id = ?").bind(status, nowNano(), id).run();
     if (Number(updated.meta?.changes ?? 0) !== 1) return { error: "missing" };
     return { account: await managedClientById(db, id) };

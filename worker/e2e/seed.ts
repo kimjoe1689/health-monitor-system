@@ -77,7 +77,7 @@ export default async function seed(): Promise<void> {
 
 let staff = "";
 /** Public registration is limited per address, so tests add people as the study staff do. */
-export async function addPatient(email: string, name: string): Promise<void> {
+export async function addPatient(email: string, name: string, role = "patient"): Promise<void> {
   staff ||= (await post("/api/v1/admin/login", ADMIN)).token;
-  await post("/api/v1/admin/accounts", { kind: "client", email, display_name: name, roles: ["patient"], password: PASSWORD }, staff);
+  await post("/api/v1/admin/accounts", { kind: "client", email, display_name: name, roles: [role], password: PASSWORD }, staff);
 }

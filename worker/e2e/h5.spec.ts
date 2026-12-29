@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 import { PASSWORD, PEOPLE } from "./data.mjs";
 import { addPatient, login as appLogin, addPhone, post, sendReading } from "./seed";
 
@@ -154,7 +154,7 @@ test("medication: times are added by a person, a dose is recorded once", async (
 test("a due reminder appears on the open page", async ({ page }) => {
   await signIn(page, PEOPLE.empty);
   await page.route("**/api/v1/h5/medications*", async (route) => {
-    await route.fulfill({ json: { medications: [{ id: 1, name: "Private name", dosage: "1", frequency: "x", duration_days: 1, instructions: "", status: "active", doctor_name: "d", created_at: "2026-12-01T00:00:00Z", reminders: [{ id: 1, time: "21:15" }] }], intakes: [] } });
+    await route.fulfill({ json: { medications: [{ id: 1, name: "Private name", dosage: "1", frequency: "x", duration_days: 1, instructions: "", status: "active", doctor_name: "d", created_at: "2026-12-29T00:00:00Z", ends_at: "2026-12-31T00:00:00Z", reminders: [{ id: 1, time: "21:15", zone: "Asia/Manila" }] }], intakes: [] } });
   });
   await page.clock.install({ time: new Date("2026-12-29T21:14:30+08:00") });
   await page.goto("/h5/help");
@@ -162,6 +162,44 @@ test("a due reminder appears on the open page", async ({ page }) => {
   await page.clock.runFor(60_000);
   await expect(page.locator("#due")).toHaveText("It is 21:15. Please check your medication list.");
   await expect(page.locator("#due")).not.toContainText("Private name");
+  // The next day's dose is a new one, even in a page that stayed open.
+  await page.locator("#due").evaluate((node) => node.remove());
+  await page.clock.pauseAt(new Date("2026-12-30T21:14:30+08:00"));
+  await page.clock.runFor(60_000);
+  await expect(page.locator("#due")).toHaveText("It is 21:15. Please check your medication list.");
+});
+
+test("nobody's readings stay on the screen while the next page loads", async ({ page }) => {
+  const first = await newPatient("picka");
+  const second = await newPatient("pickb");
+  const carer = `carer.${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}@gmail.com`;
+  await addPatient(carer, "Demo carer", "caregiver");
+  for (const user of [first, second]) await post("/api/v1/patient/caregivers", { email: carer }, user.token);
+  await signIn(page, { username: carer });
+  await page.goto("/h5/home");
+  await settled(page);
+  await expect(page.getByRole("heading", { name: "Latest readings" })).toBeVisible();
+  let release = () => {};
+  const held = async (route: Route) => {
+    await new Promise<void>((done) => { release = done; });
+    await route.continue();
+  };
+  await page.route("**/api/v1/h5/me", held);
+  const pick = page.locator("#person");
+  const other = (await pick.locator("option:not(:checked)").getAttribute("value"))!;
+  await pick.selectOption(other);
+  await expect(page.locator("main")).toHaveText("Loading…");
+  release();
+  await expect(pick).toHaveValue(other);
+  await page.unroute("**/api/v1/h5/me", held);
+
+  await page.goto("/h5/profile");
+  await settled(page);
+  await page.route("**/api/v1/h5/config", held);
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.locator("main")).toHaveText("Loading…");
+  release();
+  await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
 });
 
 test("a caregiver sees only the patients who added them, and loses access at once", async ({ page, browser }) => {

@@ -75,7 +75,7 @@ describe("H5 session", () => {
   });
 
   it("refuses writes that a foreign page could send", async () => {
-    const body = { time: "08:00" };
+    const body = { time: "08:00", zone: ZONE };
     expect((await call("POST", `${A}/medications/${rx}/reminders`, body, "", { cookie: pc })).status, "no client header").toBe(403);
     expect((await web("POST", `/medications/${rx}/reminders`, pc, body, { origin: "https://evil.example" })).status, "foreign origin").toBe(403);
     const pre = await SELF.fetch(`${origin}${A}/me`, { method: "OPTIONS", headers: { origin: "https://evil.example", "access-control-request-method": "GET", "access-control-request-headers": "x-h5-client" } });
@@ -199,6 +199,8 @@ describe("H5 readings", () => {
   });
 });
 
+const ZONE = "Asia/Manila";
+
 describe("H5 medications", () => {
   it("keeps the doctor's wording and assumes no time", async () => {
     const { medications } = (await web("GET", "/medications", pc)).json;
@@ -208,12 +210,12 @@ describe("H5 medications", () => {
 
   it("stores reminder times without touching the prescription", async () => {
     const before = await env.DB.prepare("SELECT * FROM prescriptions WHERE id = ?").bind(rx).first();
-    const made = await web("POST", `/medications/${rx}/reminders`, pc, { time: "08:00" });
+    const made = await web("POST", `/medications/${rx}/reminders`, pc, { time: "08:00", zone: ZONE });
     expect(made.status, made.text).toBe(201);
-    expect((await web("POST", `/medications/${rx}/reminders`, cc, { time: "08:00" })).status, "same time again").toBe(200);
-    for (const time of ["8:00", "24:00", "", "08:00:00"]) expect((await web("POST", `/medications/${rx}/reminders`, pc, { time })).status, time).toBe(400);
-    for (const hour of ["09", "10", "11", "12", "13"]) expect((await web("POST", `/medications/${rx}/reminders`, pc, { time: `${hour}:00` })).status).toBe(201);
-    expect((await web("POST", `/medications/${rx}/reminders`, pc, { time: "14:00" })).status, "seventh").toBe(409);
+    expect((await web("POST", `/medications/${rx}/reminders`, cc, { time: "08:00", zone: ZONE })).status, "same time again").toBe(200);
+    for (const time of ["8:00", "24:00", "", "08:00:00"]) expect((await web("POST", `/medications/${rx}/reminders`, pc, { time, zone: ZONE })).status, time).toBe(400);
+    for (const hour of ["09", "10", "11", "12", "13"]) expect((await web("POST", `/medications/${rx}/reminders`, pc, { time: `${hour}:00`, zone: ZONE })).status).toBe(201);
+    expect((await web("POST", `/medications/${rx}/reminders`, pc, { time: "14:00", zone: ZONE })).status, "seventh").toBe(409);
     expect((await web("DELETE", `/reminders/${made.json.reminder.id}`, oc)).status, "other patient").toBe(404);
     expect((await web("DELETE", `/reminders/${made.json.reminder.id}`, pc)).status).toBe(200);
     expect(await env.DB.prepare("SELECT * FROM prescriptions WHERE id = ?").bind(rx).first()).toEqual(before);
@@ -231,6 +233,24 @@ describe("H5 medications", () => {
     expect((await web("POST", `/medications/${rx}/intakes`, oc, { scheduled_time: at, status: "taken" })).status).toBe(404);
     const seen = await call("GET", `/api/v1/doctor/prescriptions/${rx}/intakes`, undefined, doctor.token);
     expect(seen.json.intakes, "the doctor sees the same record").toHaveLength(1);
+  });
+
+  it("needs a real time zone and gives it back", async () => {
+    for (const zone of ["", "Mars/Base", "x".repeat(80)]) expect((await web("POST", `/medications/${rx}/reminders`, pc, { time: "07:00", zone })).status, zone).toBe(400);
+    const made = await web("POST", `/medications/${rx}/reminders`, cc, { time: "07:00", zone: ZONE });
+    expect([200, 201, 409]).toContain(made.status);
+    const { medications } = (await web("GET", "/medications", pc)).json;
+    for (const r of medications[0].reminders) expect(r.zone).toBe(ZONE);
+  });
+
+  it("ends a course after the prescribed days", async () => {
+    const kept = await env.DB.prepare("SELECT created_at FROM prescriptions WHERE id = ?").bind(rx).first<{ created_at: string }>();
+    await env.DB.prepare("UPDATE prescriptions SET created_at = ? WHERE id = ?").bind(iso(-30 * 24 * 3600_000 - 3600_000), rx).run();
+    expect((await web("GET", "/medications", pc)).json.medications[0].status).toBe("ended");
+    expect((await web("POST", `/medications/${rx}/reminders`, pc, { time: "06:00", zone: ZONE })).status).toBe(409);
+    expect((await web("POST", `/medications/${rx}/intakes`, pc, { scheduled_time: minute(0), status: "taken" })).status, "after the end").toBe(409);
+    expect((await web("POST", `/medications/${rx}/intakes`, pc, { scheduled_time: minute(-7200_000), status: "taken" })).status, "last dose, written down late").toBe(200);
+    await env.DB.prepare("UPDATE prescriptions SET created_at = ? WHERE id = ?").bind(kept!.created_at, rx).run();
   });
 
   it("does not accept doses for a stopped prescription", async () => {

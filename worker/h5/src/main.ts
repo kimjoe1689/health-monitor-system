@@ -21,6 +21,8 @@ const ABOUT_PATIENT = ["home", "monitoring", "history", "medications", "devices"
 
 const root = document.getElementById("root")!;
 let visit = 0;
+/** Whose data is on the page now. */
+let drawn = 0;
 
 function pageName(): string {
   return location.pathname.replace(/^\/h5\/?/, "").replace(/\/$/, "") || "home";
@@ -35,6 +37,8 @@ function signedOut(error: string): void {
   state.me = null;
   state.patientId = 0;
   stopReminders();
+  // The next page needs the network first. Nobody's readings may wait on the screen for it.
+  blank();
   go(`/h5/login${error ? `?error=${error}` : ""}`, true);
 }
 
@@ -54,6 +58,11 @@ function frame(content: Node, signedIn: boolean, tab = ""): void {
         ]
       : []),
   );
+}
+
+function blank(): void {
+  drawn = 0;
+  frame(h("p", { class: "muted", role: "status" }, t("loading")), false);
 }
 
 function personPicker(me: Me): HTMLElement | null {
@@ -85,7 +94,10 @@ async function show(focus: boolean): Promise<void> {
   const name = pageName();
   if (name === "login") {
     document.title = `${t("login.title")} · ${t("app.name")}`;
-    frame(await loginPage(() => { state.me = null; go("/h5/home", true); }, () => void show(false)), false);
+    if (drawn) blank();
+    const form = await loginPage(() => { state.me = null; go("/h5/home", true); }, () => void show(false));
+    if (mine !== visit) return;
+    frame(form, false);
     if (focus) document.querySelector<HTMLElement>("h1")?.focus();
     return;
   }
@@ -93,7 +105,8 @@ async function show(focus: boolean): Promise<void> {
   if (!page) return go("/h5/home", true);
   document.title = `${t(page.title)} · ${t("app.name")}`;
   const body = h("div", { class: "stack" }, h("p", { class: "muted", role: "status" }, t("loading")));
-  if (!root.querySelector("nav")) frame(h("p", { class: "muted", role: "status" }, t("loading")), false);
+  if (drawn !== state.patientId) blank();
+  else if (!root.querySelector("nav")) frame(h("p", { class: "muted", role: "status" }, t("loading")), false);
   try {
     // Asked again on every visit: a caregiver link can be removed at any time.
     if (!state.me || name === "home" || name === "profile") state.me = await api<Me>("GET", "/me");
@@ -103,6 +116,7 @@ async function show(focus: boolean): Promise<void> {
     const title = h("h1", { tabindex: "-1" }, t(page.title));
     const picker = ABOUT_PATIENT.includes(name) ? personPicker(me) : null;
     frame(h("div", { class: "stack" }, title, picker, body), true, page.tab);
+    drawn = state.patientId;
     if (focus) {
       scrollTo(0, 0);
       title.focus();
@@ -147,6 +161,7 @@ addEventListener("online", () => {
 // A page brought back from the browser cache may show another person's session.
 addEventListener("pageshow", (event) => {
   if (event.persisted) {
+    blank();
     state.me = null;
     void show(false);
   }

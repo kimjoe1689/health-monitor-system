@@ -39,7 +39,8 @@ export type Medication = {
   status: string;
   doctor_name: string;
   created_at: string;
-  reminders: { id: number; time: string }[];
+  ends_at: string;
+  reminders: { id: number; time: string; zone: string }[];
 };
 export type Intake = { id: number; prescription_id: number; scheduled_time: string; status: string; confirmed_by_role: string };
 export type Collector = {

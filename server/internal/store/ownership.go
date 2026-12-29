@@ -151,7 +151,7 @@ func affected(res sql.Result, err error) (int64, error) {
 // AssignDevice changes who owns the device from now on.
 func (s *Store) AssignDevice(ctx context.Context, actor Actor, deviceID string, ownerID int64) error {
 	return s.writeTx(ctx, func(tx *sql.Tx) error {
-		return changeOwner(ctx, tx, actor, deviceID, ownerID)
+		return changeOwner(ctx, tx, actor, deviceID, ownerID, "")
 	})
 }
 
@@ -172,20 +172,31 @@ func (s *Store) BindDevice(ctx context.Context, userID int64, deviceID, deviceTo
 				return ErrForbidden
 			}
 		}
-		return changeOwner(ctx, tx, Actor{Kind: ActorClient, ID: userID}, deviceID, userID)
+		return changeOwner(ctx, tx, Actor{Kind: ActorClient, ID: userID}, deviceID, userID, deviceToken)
 	})
 }
 
 // changeOwner leaves stored readings with the owner they were stored with. The
 // one exception is the first owner a device ever gets: readings nobody owned
-// yet become theirs.
-func changeOwner(ctx context.Context, tx *sql.Tx, actor Actor, deviceID string, ownerID int64) error {
+// yet become theirs. Every token but keepToken ends when the device leaves an
+// owner or is bound by its holder, so an earlier holder cannot take it back.
+func changeOwner(ctx context.Context, tx *sql.Tx, actor Actor, deviceID string, ownerID int64, keepToken string) error {
 	owner, err := deviceOwner(ctx, tx, deviceID)
 	if err != nil {
 		return err
 	}
 	if owner != nil && *owner == ownerID {
 		return nil
+	}
+	if owner != nil || keepToken != "" {
+		at := now()
+		if _, err := tx.ExecContext(ctx, `UPDATE device_tokens SET revoked_at = ? WHERE device_id = ? AND revoked_at IS NULL AND token_hash <> ?`,
+			at, deviceID, hashToken(keepToken)); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE pairing_codes SET used_at = ? WHERE device_id = ? AND used_at IS NULL`, at, deviceID); err != nil {
+			return err
+		}
 	}
 	if _, err := tx.ExecContext(ctx, `
 		UPDATE events SET owner_user_id = ?1

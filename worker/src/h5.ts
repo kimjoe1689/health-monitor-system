@@ -101,6 +101,19 @@ function person(user: AppUser): Record<string, unknown> {
   return { id: shown.id, display_name: shown.display_name, email: shown.email, username: shown.username ?? "" };
 }
 
+function validZone(zone: string): boolean {
+  try {
+    return zone !== "" && zone.length <= 64 && Boolean(new Intl.DateTimeFormat("en", { timeZone: zone }));
+  } catch {
+    return false;
+  }
+}
+
+/** When the prescribed days are over, in ms. Nothing in the system closes a prescription by itself. */
+function courseEnd(row: { created_at: string; duration_days: number }): number {
+  return Date.parse(row.created_at) + Number(row.duration_days) * 24 * 60 * 60 * 1000;
+}
+
 /** Local parts of the clock the reading carries, or the receipt time when it had none. */
 const TIME = "COALESCE(e.wall_time_utc, e.server_received_at)";
 
@@ -203,15 +216,15 @@ export function mountH5(app: Hono<{ Bindings: Env }>, deps: Deps): void {
     return who.roles.includes("patient") ? who : reply(403, { error: "role required" });
   }
 
-  async function rx(c: Ctx, who: Me): Promise<{ id: number; subject: Subject } | Response> {
+  async function rx(c: Ctx, who: Me): Promise<{ id: number; subject: Subject; end: number } | Response> {
     const id = Number(c.req.param("rx"));
-    const row = await c.env.DB.prepare("SELECT patient_user_id, status FROM prescriptions WHERE id = ?").bind(id).first<{ patient_user_id: number; status: string }>();
+    const row = await c.env.DB.prepare("SELECT patient_user_id, status, created_at, duration_days FROM prescriptions WHERE id = ?").bind(id).first<{ patient_user_id: number; status: string; created_at: string; duration_days: number }>();
     // Someone else's prescription looks the same as one that does not exist.
     if (!row) return reply(404, { error: "prescription not found" });
     const about = await subject(c, who, String(row.patient_user_id));
     if (about instanceof Response) return reply(404, { error: "prescription not found" });
     if (row.status !== "active") return reply(409, { error: "prescription is not active" });
-    return { id, subject: about };
+    return { id, subject: about, end: courseEnd(row) };
   }
 
   // Cookies ride along on their own, so every write needs a header a foreign page cannot send.
@@ -334,14 +347,17 @@ export function mountH5(app: Hono<{ Bindings: Env }>, deps: Deps): void {
     if (about instanceof Response) return about;
     const f = range(c);
     if ("error" in f) return reply(400, f);
-    const rows = await readings(c.env.DB, about.id, f, EXPORT_LIMIT).all<EventRow>();
-    await auditStatement(c.env.DB, { kind: "client", id: who.user.id }, "record.export", "user", String(about.id), about.id, `rows=${rows.results.length}`).run();
+    const found = (await readings(c.env.DB, about.id, f, EXPORT_LIMIT + 1).all<EventRow>()).results;
+    const rows = found.slice(0, EXPORT_LIMIT);
+    // The name says it when the file is not the whole history.
+    const name = found.length > EXPORT_LIMIT ? `health-records-newest-${EXPORT_LIMIT}-only.csv` : "health-records.csv";
+    await auditStatement(c.env.DB, { kind: "client", id: who.user.id }, "record.export", "user", String(about.id), about.id, `rows=${rows.length}`).run();
     let out = csvLine(["measured_at_utc", "received_at_utc", "type", "values_json", "unit", "sensor_model", "collector_id"]);
-    for (const row of rows.results) {
+    for (const row of rows) {
       out += csvLine([row.wall_time_utc ?? "", row.server_received_at, row.measurement_type, row.values_json, row.unit, row.sensor_model, row.device_id].map(csvCell));
     }
     return new Response(out, {
-      headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="health-records.csv"', "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
+      headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}"`, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
     });
   });
 
@@ -355,24 +371,25 @@ export function mountH5(app: Hono<{ Bindings: Env }>, deps: Deps): void {
     if (!from) return reply(400, { error: "since must be RFC3339" });
     const [list, reminders, intakes] = await Promise.all([
       listPrescriptions(c.env.DB, "p.patient_user_id = ?", about.id),
-      c.env.DB.prepare("SELECT id, prescription_id, time_local FROM medication_reminders WHERE patient_user_id = ? ORDER BY time_local").bind(about.id).all<{ id: number; prescription_id: number; time_local: string }>(),
+      c.env.DB.prepare("SELECT id, prescription_id, time_local, time_zone FROM medication_reminders WHERE patient_user_id = ? ORDER BY time_local").bind(about.id).all<{ id: number; prescription_id: number; time_local: string; time_zone: string }>(),
       c.env.DB.prepare(
         `SELECT id, prescription_id, scheduled_time, taken_at, confirmed_by_role, status, note FROM prescription_intakes
          WHERE patient_user_id = ? AND scheduled_time >= ? ORDER BY scheduled_time DESC LIMIT 200`,
       ).bind(about.id, formatRFC3339(from)).all<Record<string, unknown>>(),
     ]);
     return reply(200, {
-      medications: list.map((row) => ({
+      medications: (list as (Record<string, unknown> & { created_at: string; duration_days: number })[]).map((row) => ({
         id: row.id,
         name: row.medication_name,
         dosage: row.dosage,
         frequency: row.frequency,
         duration_days: row.duration_days,
         instructions: row.instructions,
-        status: row.status,
+        status: row.status === "active" && courseEnd(row) <= Date.now() ? "ended" : row.status,
+        ends_at: new Date(courseEnd(row)).toISOString(),
         doctor_name: row.doctor_name,
         created_at: row.created_at,
-        reminders: reminders.results.filter((r) => r.prescription_id === row.id).map((r) => ({ id: r.id, time: r.time_local })),
+        reminders: reminders.results.filter((r) => r.prescription_id === row.id).map((r) => ({ id: r.id, time: r.time_local, zone: r.time_zone })),
       })),
       intakes: intakes.results,
     });
@@ -390,6 +407,8 @@ export function mountH5(app: Hono<{ Bindings: Env }>, deps: Deps): void {
     if (status !== "taken" && status !== "skipped") return reply(400, { error: "status must be taken or skipped" });
     const at = parseRFC3339(String(body.value.scheduled_time ?? ""));
     if (!at || at.getTime() < Date.now() - 48 * 3600_000 || at.getTime() > Date.now() + 24 * 3600_000) return reply(400, { error: "scheduled_time is out of range" });
+    // The last doses can still be written down after the course is over.
+    if (at.getTime() > target.end) return reply(409, { error: "course has ended" });
     const note = String(body.value.note ?? "").trim().slice(0, 200);
     const saved = await recordIntake(c.env.DB, target.id, who.user.id, target.subject.role, formatRFC3339(at), status, note);
     if (saved.error) return reply(saved.error === "missing" ? 404 : 403, { error: "intake was not saved" });
@@ -404,12 +423,15 @@ export function mountH5(app: Hono<{ Bindings: Env }>, deps: Deps): void {
     const body = await deps.readJSON(c.req.raw);
     const time = body.ok ? String(body.value.time ?? "") : "";
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return reply(400, { error: "time must be HH:MM" });
+    const zone = body.ok ? String(body.value.zone ?? "") : "";
+    if (!validZone(zone)) return reply(400, { error: "zone must be an IANA time zone" });
+    if (target.end <= Date.now()) return reply(409, { error: "course has ended" });
     const made = await c.env.DB.prepare(
-      `INSERT INTO medication_reminders(prescription_id, patient_user_id, time_local, created_by_user_id, created_at)
-       SELECT ?1, ?2, ?3, ?4, ?5 WHERE (SELECT COUNT(1) FROM medication_reminders WHERE prescription_id = ?1) < ${MAX_REMINDERS}
+      `INSERT INTO medication_reminders(prescription_id, patient_user_id, time_local, time_zone, created_by_user_id, created_at)
+       SELECT ?1, ?2, ?3, ?6, ?4, ?5 WHERE (SELECT COUNT(1) FROM medication_reminders WHERE prescription_id = ?1) < ${MAX_REMINDERS}
        ON CONFLICT(prescription_id, time_local) DO NOTHING`,
-    ).bind(target.id, target.subject.id, time, who.user.id, nowNano()).run();
-    const row = await c.env.DB.prepare("SELECT id, time_local AS time FROM medication_reminders WHERE prescription_id = ? AND time_local = ?").bind(target.id, time).first();
+    ).bind(target.id, target.subject.id, time, who.user.id, nowNano(), zone).run();
+    const row = await c.env.DB.prepare("SELECT id, time_local AS time, time_zone AS zone FROM medication_reminders WHERE prescription_id = ? AND time_local = ?").bind(target.id, time).first();
     if (!row) return reply(409, { error: "too many reminder times" });
     return reply(Number(made.meta.changes ?? 0) === 1 ? 201 : 200, { reminder: row });
   });

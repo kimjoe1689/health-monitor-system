@@ -11,6 +11,7 @@ Updated 2026-12-29. Branch `feature/patient-h5-client`, from `main` at 88108d8. 
 | BLE chain | Done with synthetic packets | healthApp code to H5 API. A real device is pending |
 | Automated tests and regression | Done | See H5-TEST-REPORT |
 | Local acceptance and screenshots | Done | 16 screenshots, browser emulation |
+| Second security review | Done | 12 findings, 11 fixed, 1 needs a decision (unverified Gmail addresses) |
 | Thesis | See the change log in the thesis folder | |
 
 ## Commits
@@ -26,6 +27,7 @@ Later commits on the branch: `git log --oneline 88108d8..`
 ## For a person to do
 
 - [ ] Change the passwords of the demo accounts on the live site
+- [ ] Decide how new accounts prove their Gmail address (H5-SECURITY-REPORT, remaining risk 1)
 - [ ] Decide on preview builds before the first push (see H5-DEPLOYMENT)
 - [ ] Confirm the blood pressure monitor model on the nameplate. The code says YE680B, live records say BP-YE690AR
 - [ ] Test with the real monitor and heart rate strap

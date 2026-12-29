@@ -21,10 +21,10 @@ Routes marked **P** take an optional `patient_id`. Without it, the patient is th
 | `GET /overview` **P** | Latest reading per type, last server receipt time |
 | `GET /records` **P** `type, from, to, limit, cursor` | Records, newest first, up to 50 per call |
 | `GET /trends` **P** `type, from, to` | Up to 300 readings in time order |
-| `GET /export.csv` **P** `type, from, to` | Up to 5,000 records. Written to the audit table |
+| `GET /export.csv` **P** `type, from, to` | Newest 5,000 records at most; the file name then ends in `newest-5000-only`. Written to the audit table |
 | `GET /medications` **P** `since` | Prescriptions, reminder times, recorded doses |
 | `POST /medications/{id}/intakes` `{scheduled_time, status, note?}` | `taken` or `skipped`. The first record for a time is kept |
-| `POST /medications/{id}/reminders` `{time}` | `HH:MM`, up to 6 per prescription |
+| `POST /medications/{id}/reminders` `{time, zone}` | `HH:MM` and an IANA time zone, up to 6 per prescription |
 | `DELETE /reminders/{id}` | Remove a reminder time |
 | `GET /devices` **P** | Phones and kiosks, last upload, devices seen recently |
 | `POST /devices/{id}/unbind` | Patient only. Ends the device token. History stays |
@@ -40,7 +40,7 @@ A record has `measured_at` (null when the collector had no reliable clock), `rec
 | 401 | No session, or it ended |
 | 403 | Not allowed for this account, or not sent by this site |
 | 404 | Not found. Also used for another person's prescription, reminder or device |
-| 409 | The prescription is not active, or it has 6 reminder times |
+| 409 | The prescription is not active, its days are over, or it has 6 reminder times |
 | 429 | Too many sign-in attempts. See `Retry-After` |
 
 ## Google sign-in

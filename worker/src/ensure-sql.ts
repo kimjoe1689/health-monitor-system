@@ -280,6 +280,8 @@ CREATE TABLE IF NOT EXISTS medication_reminders (
     prescription_id INTEGER NOT NULL REFERENCES prescriptions(id) ON DELETE CASCADE,
     patient_user_id INTEGER NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
     time_local TEXT NOT NULL,
+    -- IANA name of the patient's clock, so a caregiver elsewhere sees the same dose.
+    time_zone TEXT NOT NULL,
     created_by_user_id INTEGER NOT NULL,
     created_at TEXT NOT NULL,
     UNIQUE (prescription_id, time_local)

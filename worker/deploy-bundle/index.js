@@ -282,6 +282,8 @@ CREATE TABLE IF NOT EXISTS medication_reminders (
     prescription_id INTEGER NOT NULL REFERENCES prescriptions(id) ON DELETE CASCADE,
     patient_user_id INTEGER NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
     time_local TEXT NOT NULL,
+    -- IANA name of the patient's clock, so a caregiver elsewhere sees the same dose.
+    time_zone TEXT NOT NULL,
     created_by_user_id INTEGER NOT NULL,
     created_at TEXT NOT NULL,
     UNIQUE (prescription_id, time_local)
@@ -1392,8 +1394,21 @@ __name(evidence, "evidence");
 var WINDOW_MS = 15 * 60 * 1e3;
 var LIMITS = { pair: 8, account: 100, ip: 60 };
 var CODE_LIMIT = 20;
+var CODE_LIMIT_ALL = 200;
+var KNOWN_MS = 30 * 24 * 60 * 60 * 1e3;
+function network(address) {
+  const ip = address.trim().toLowerCase();
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [head, tail] = ip.split("%")[0].split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const zeros = tail === void 0 ? 0 : Math.max(0, 8 - left.length - right.length);
+  const groups = [...left, ...Array(zeros).fill("0"), ...right].slice(0, 4);
+  return `${groups.map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
+}
+__name(network, "network");
 function clientIP(request) {
-  return request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "local";
+  return network(request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "local");
 }
 __name(clientIP, "clientIP");
 async function hit(db, bucket, now) {
@@ -1414,35 +1429,43 @@ __name(wait, "wait");
 async function startLogin(db, kind, account, ip) {
   const now = Date.now();
   const name = account.trim().toLowerCase();
-  const [pair, user, address] = await Promise.all([
+  const [pair, user, address, known] = await Promise.all([
     sha256Hex(`pair|${kind}|${name}|${ip}`),
     sha256Hex(`account|${kind}|${name}`),
-    sha256Hex(`ip|${ip}`)
+    sha256Hex(`ip|${ip}`),
+    sha256Hex(`known|${kind}|${name}|${ip}`)
   ]);
   const succeed = /* @__PURE__ */ __name(async () => {
     await db.batch([
-      db.prepare("DELETE FROM login_attempts WHERE bucket = ? OR window_start < ?").bind(pair, now - 24 * 60 * 60 * 1e3),
+      db.prepare("DELETE FROM login_attempts WHERE bucket = ?1 OR window_start < ?2 OR (failures > 0 AND window_start < ?3)").bind(pair, now - KNOWN_MS, now - 24 * 60 * 60 * 1e3),
+      db.prepare("INSERT INTO login_attempts(bucket, failures, window_start) VALUES (?1, 0, ?2) ON CONFLICT(bucket) DO UPDATE SET window_start = ?2").bind(known, now),
       db.prepare("UPDATE login_attempts SET failures = failures - 1 WHERE bucket IN (?, ?) AND failures > 0").bind(user, address)
     ]);
   }, "succeed");
   const first = await hit(db, pair, now);
   if (first.failures > LIMITS.pair) return { retryAfter: wait(first.start, now), succeed };
   const [byUser, byAddress] = await Promise.all([hit(db, user, now), hit(db, address, now)]);
-  if (byUser.failures > LIMITS.account) return { retryAfter: wait(byUser.start, now), succeed };
+  if (byUser.failures > LIMITS.account) {
+    const seen = await db.prepare("SELECT 1 FROM login_attempts WHERE bucket = ? AND window_start > ?").bind(known, now - KNOWN_MS).first();
+    if (!seen) return { retryAfter: wait(byUser.start, now), succeed };
+  }
   if (byAddress.failures > LIMITS.ip) return { retryAfter: wait(byAddress.start, now), succeed };
   return { retryAfter: 0, succeed };
 }
 __name(startLogin, "startLogin");
 async function startPairing(db, ip) {
   const now = Date.now();
-  const bucket = await sha256Hex(`code|${ip}`);
+  const [bucket, everyone] = await Promise.all([sha256Hex(`code|${ip}`), sha256Hex("code")]);
+  const succeed = /* @__PURE__ */ __name(async () => {
+    await db.batch([
+      db.prepare("DELETE FROM login_attempts WHERE bucket = ?").bind(bucket),
+      db.prepare("UPDATE login_attempts SET failures = failures - 1 WHERE bucket = ? AND failures > 0").bind(everyone)
+    ]);
+  }, "succeed");
   const seen = await hit(db, bucket, now);
-  return {
-    retryAfter: seen.failures > CODE_LIMIT ? wait(seen.start, now) : 0,
-    succeed: /* @__PURE__ */ __name(async () => {
-      await db.prepare("DELETE FROM login_attempts WHERE bucket = ?").bind(bucket).run();
-    }, "succeed")
-  };
+  if (seen.failures > CODE_LIMIT) return { retryAfter: wait(seen.start, now), succeed };
+  const all = await hit(db, everyone, now);
+  return { retryAfter: all.failures > CODE_LIMIT_ALL ? wait(all.start, now) : 0, succeed };
 }
 __name(startPairing, "startPairing");
 function auditStatement(db, actor, action, subjectType, subjectID, patientID, detail = "") {
@@ -1970,7 +1993,7 @@ async function registerCollector(db, deviceID, name, registrar2, deviceToken) {
   return { error: "forbidden" };
 }
 __name(registerCollector, "registerCollector");
-async function changeOwner(db, actor, deviceID, ownerID) {
+async function changeOwner(db, actor, deviceID, ownerID, keepToken = "") {
   const known = await deviceOwner(db, deviceID);
   if (!known) return "missing";
   if (known.owner === ownerID) return "ok";
@@ -1978,7 +2001,12 @@ async function changeOwner(db, actor, deviceID, ownerID) {
   const never = `NOT EXISTS (SELECT 1 FROM device_owners WHERE device_id = ?2)
     AND NOT EXISTS (SELECT 1 FROM access_audit WHERE subject_type = 'device' AND subject_id = ?2
       AND action IN ('device.bind', 'device.transfer', 'device.unbind'))`;
+  const cut = known.owner === null && keepToken === "" ? [] : [
+    db.prepare("UPDATE device_tokens SET revoked_at = ? WHERE device_id = ? AND revoked_at IS NULL AND token_hash <> ?").bind(now, deviceID, keepToken === "" ? "" : await sha256Hex(keepToken)),
+    db.prepare("UPDATE pairing_codes SET used_at = ? WHERE device_id = ? AND used_at IS NULL").bind(now, deviceID)
+  ];
   await db.batch([
+    ...cut,
     db.prepare(`UPDATE events SET owner_user_id = ?1 WHERE device_id = ?2 AND owner_user_id IS NULL AND ${never}`).bind(ownerID, deviceID),
     db.prepare("UPDATE devices SET owner_user_id = ? WHERE device_id = ?").bind(ownerID, deviceID),
     db.prepare(`INSERT INTO device_owners(device_id, patient_user_id, created_at) VALUES (?, ?, ?)
@@ -2000,7 +2028,7 @@ async function bindOwn(db, userID, deviceID, deviceToken) {
   const known = await deviceOwner(db, deviceID);
   if (!known) return "missing";
   if (known.owner !== userID && !await holdsDevice(db, deviceID, deviceToken)) return "forbidden";
-  return changeOwner(db, { kind: "client", id: userID }, deviceID, userID);
+  return changeOwner(db, { kind: "client", id: userID }, deviceID, userID, deviceToken);
 }
 __name(bindOwn, "bindOwn");
 async function unbindOwn(db, userID, deviceID) {
@@ -2081,6 +2109,18 @@ function person(user) {
   return { id: shown.id, display_name: shown.display_name, email: shown.email, username: shown.username ?? "" };
 }
 __name(person, "person");
+function validZone(zone) {
+  try {
+    return zone !== "" && zone.length <= 64 && Boolean(new Intl.DateTimeFormat("en", { timeZone: zone }));
+  } catch {
+    return false;
+  }
+}
+__name(validZone, "validZone");
+function courseEnd(row) {
+  return Date.parse(row.created_at) + Number(row.duration_days) * 24 * 60 * 60 * 1e3;
+}
+__name(courseEnd, "courseEnd");
 var TIME = "COALESCE(e.wall_time_utc, e.server_received_at)";
 var COLS2 = `e.device_id, e.event_id, e.measurement_type, e.unit, e.sensor_model, e.wall_time_utc, e.server_received_at, e.values_json, ${TIME} AS at`;
 function record(row) {
@@ -2103,7 +2143,8 @@ function record(row) {
     measured_at: row.wall_time_utc,
     received_at: row.server_received_at,
     uploaded_late: Number.isFinite(measured) && received - measured > LATE_MS,
-    out_of_range: outOfRange(row.measurement_type, values)
+    /** null when there is no range to compare with: steps, or a cuff that reports kPa. */
+    out_of_range: row.measurement_type === "steps" || row.measurement_type === "blood_pressure" && row.unit !== "mmHg" ? null : outOfRange(row.measurement_type, values)
   };
 }
 __name(record, "record");
@@ -2164,12 +2205,12 @@ function mountH5(app2, deps) {
   __name(self, "self");
   async function rx(c, who) {
     const id = Number(c.req.param("rx"));
-    const row = await c.env.DB.prepare("SELECT patient_user_id, status FROM prescriptions WHERE id = ?").bind(id).first();
+    const row = await c.env.DB.prepare("SELECT patient_user_id, status, created_at, duration_days FROM prescriptions WHERE id = ?").bind(id).first();
     if (!row) return reply(404, { error: "prescription not found" });
     const about = await subject(c, who, String(row.patient_user_id));
     if (about instanceof Response) return reply(404, { error: "prescription not found" });
     if (row.status !== "active") return reply(409, { error: "prescription is not active" });
-    return { id, subject: about };
+    return { id, subject: about, end: courseEnd(row) };
   }
   __name(rx, "rx");
   app2.use(`${API}/*`, async (c, next) => {
@@ -2281,14 +2322,16 @@ function mountH5(app2, deps) {
     if (about instanceof Response) return about;
     const f = range(c);
     if ("error" in f) return reply(400, f);
-    const rows = await readings(c.env.DB, about.id, f, EXPORT_LIMIT).all();
-    await auditStatement(c.env.DB, { kind: "client", id: who.user.id }, "record.export", "user", String(about.id), about.id, `rows=${rows.results.length}`).run();
+    const found = (await readings(c.env.DB, about.id, f, EXPORT_LIMIT + 1).all()).results;
+    const rows = found.slice(0, EXPORT_LIMIT);
+    const name = found.length > EXPORT_LIMIT ? `health-records-newest-${EXPORT_LIMIT}-only.csv` : "health-records.csv";
+    await auditStatement(c.env.DB, { kind: "client", id: who.user.id }, "record.export", "user", String(about.id), about.id, `rows=${rows.length}`).run();
     let out = csvLine(["measured_at_utc", "received_at_utc", "type", "values_json", "unit", "sensor_model", "collector_id"]);
-    for (const row of rows.results) {
+    for (const row of rows) {
       out += csvLine([row.wall_time_utc ?? "", row.server_received_at, row.measurement_type, row.values_json, row.unit, row.sensor_model, row.device_id].map(csvCell));
     }
     return new Response(out, {
-      headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="health-records.csv"', "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }
+      headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="${name}"`, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }
     });
   });
   app2.get(`${API}/medications`, async (c) => {
@@ -2301,7 +2344,7 @@ function mountH5(app2, deps) {
     if (!from) return reply(400, { error: "since must be RFC3339" });
     const [list, reminders, intakes] = await Promise.all([
       listPrescriptions(c.env.DB, "p.patient_user_id = ?", about.id),
-      c.env.DB.prepare("SELECT id, prescription_id, time_local FROM medication_reminders WHERE patient_user_id = ? ORDER BY time_local").bind(about.id).all(),
+      c.env.DB.prepare("SELECT id, prescription_id, time_local, time_zone FROM medication_reminders WHERE patient_user_id = ? ORDER BY time_local").bind(about.id).all(),
       c.env.DB.prepare(
         `SELECT id, prescription_id, scheduled_time, taken_at, confirmed_by_role, status, note FROM prescription_intakes
          WHERE patient_user_id = ? AND scheduled_time >= ? ORDER BY scheduled_time DESC LIMIT 200`
@@ -2315,10 +2358,11 @@ function mountH5(app2, deps) {
         frequency: row.frequency,
         duration_days: row.duration_days,
         instructions: row.instructions,
-        status: row.status,
+        status: row.status === "active" && courseEnd(row) <= Date.now() ? "ended" : row.status,
+        ends_at: new Date(courseEnd(row)).toISOString(),
         doctor_name: row.doctor_name,
         created_at: row.created_at,
-        reminders: reminders.results.filter((r) => r.prescription_id === row.id).map((r) => ({ id: r.id, time: r.time_local }))
+        reminders: reminders.results.filter((r) => r.prescription_id === row.id).map((r) => ({ id: r.id, time: r.time_local, zone: r.time_zone }))
       })),
       intakes: intakes.results
     });
@@ -2334,6 +2378,7 @@ function mountH5(app2, deps) {
     if (status !== "taken" && status !== "skipped") return reply(400, { error: "status must be taken or skipped" });
     const at = parseRFC3339(String(body.value.scheduled_time ?? ""));
     if (!at || at.getTime() < Date.now() - 48 * 36e5 || at.getTime() > Date.now() + 24 * 36e5) return reply(400, { error: "scheduled_time is out of range" });
+    if (at.getTime() > target.end) return reply(409, { error: "course has ended" });
     const note = String(body.value.note ?? "").trim().slice(0, 200);
     const saved = await recordIntake(c.env.DB, target.id, who.user.id, target.subject.role, formatRFC3339(at), status, note);
     if (saved.error) return reply(saved.error === "missing" ? 404 : 403, { error: "intake was not saved" });
@@ -2347,12 +2392,15 @@ function mountH5(app2, deps) {
     const body = await deps.readJSON(c.req.raw);
     const time = body.ok ? String(body.value.time ?? "") : "";
     if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return reply(400, { error: "time must be HH:MM" });
+    const zone = body.ok ? String(body.value.zone ?? "") : "";
+    if (!validZone(zone)) return reply(400, { error: "zone must be an IANA time zone" });
+    if (target.end <= Date.now()) return reply(409, { error: "course has ended" });
     const made = await c.env.DB.prepare(
-      `INSERT INTO medication_reminders(prescription_id, patient_user_id, time_local, created_by_user_id, created_at)
-       SELECT ?1, ?2, ?3, ?4, ?5 WHERE (SELECT COUNT(1) FROM medication_reminders WHERE prescription_id = ?1) < ${MAX_REMINDERS}
+      `INSERT INTO medication_reminders(prescription_id, patient_user_id, time_local, time_zone, created_by_user_id, created_at)
+       SELECT ?1, ?2, ?3, ?6, ?4, ?5 WHERE (SELECT COUNT(1) FROM medication_reminders WHERE prescription_id = ?1) < ${MAX_REMINDERS}
        ON CONFLICT(prescription_id, time_local) DO NOTHING`
-    ).bind(target.id, target.subject.id, time, who.user.id, nowNano()).run();
-    const row = await c.env.DB.prepare("SELECT id, time_local AS time FROM medication_reminders WHERE prescription_id = ? AND time_local = ?").bind(target.id, time).first();
+    ).bind(target.id, target.subject.id, time, who.user.id, nowNano(), zone).run();
+    const row = await c.env.DB.prepare("SELECT id, time_local AS time, time_zone AS zone FROM medication_reminders WHERE prescription_id = ? AND time_local = ?").bind(target.id, time).first();
     if (!row) return reply(409, { error: "too many reminder times" });
     return reply(Number(made.meta.changes ?? 0) === 1 ? 201 : 200, { reminder: row });
   });
@@ -4693,7 +4741,11 @@ async function updateManaged(db, kind, id, email, username, roles, password) {
     await db.prepare("UPDATE app_users SET role = ?, updated_at = ? WHERE id = ?").bind(next, now, id).run();
   }
   if (password) {
-    await db.prepare("UPDATE app_users SET password_hash = ? WHERE id = ?").bind(await hashPassword(password), id).run();
+    const hash = await hashPassword(password);
+    await db.batch([
+      db.prepare("UPDATE app_users SET password_hash = ? WHERE id = ?").bind(hash, id),
+      db.prepare("UPDATE users SET password_hash = ? WHERE id = (SELECT console_user_id FROM account_links WHERE app_user_id = ?)").bind(hash, id)
+    ]);
     await endAccountSessions(db, "client", id);
   }
   await replaceRoles(db, kind, id, clean);
@@ -4769,6 +4821,11 @@ async function setStatus(db, kind, id, status) {
   if (kind !== "console" && kind !== "client") return { error: "missing" };
   if (status !== "active" && status !== "disabled") return { error: "rejected" };
   if (kind === "client") {
+    const link = await db.prepare("SELECT console_user_id AS id FROM account_links WHERE app_user_id = ?").bind(id).first();
+    if (link) {
+      const linked = await setStatus(db, "console", link.id, status);
+      return linked.error ? linked : { account: await managedClientById(db, id) };
+    }
     const updated2 = await db.prepare("UPDATE app_users SET status = ?, updated_at = ? WHERE id = ?").bind(status, nowNano(), id).run();
     if (Number(updated2.meta?.changes ?? 0) !== 1) return { error: "missing" };
     return { account: await managedClientById(db, id) };

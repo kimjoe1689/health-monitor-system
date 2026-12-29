@@ -1,5 +1,6 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { network } from "../src/security";
 import { admin, call, collector, nextIP, person, upload } from "./helpers";
 
 async function linkedDoctor(name: string, patientToken: string): Promise<{ id: number; token: string }> {
@@ -105,6 +106,24 @@ describe("P0-2 ownership", () => {
     expect(row?.o).toBe(first.id);
   });
 
+  it("ends earlier tokens and codes when the device goes to someone else", async () => {
+    const a = await person("sec.moveda", "patient");
+    const b = await person("sec.movedb", "patient");
+    const staff = await admin();
+    const token = await collector("sec-moved", a.token);
+    const code = (await call("POST", "/api/v1/admin/devices/sec-moved/pairing-codes", {}, staff)).json.code as string;
+    expect((await call("POST", "/api/v1/admin/devices/sec-moved/owner", { kind: "client", id: b.id }, staff)).status).toBe(200);
+    expect((await call("POST", "/api/v1/patient/devices/sec-moved/bind", { device_token: token }, a.token)).status, "old owner takes it back").toBe(403);
+    expect((await upload("sec-moved", token, "evt-late")).status).toBe(401);
+    expect((await call("POST", "/api/v1/devices/pair", { code }, "", { "cf-connecting-ip": nextIP() })).status).toBe(400);
+
+    const mine = await collector("sec-moved", b.token);
+    const extra = (await call("POST", "/api/v1/admin/devices/sec-moved/tokens", {}, staff)).json.token as string;
+    expect((await call("POST", "/api/v1/patient/devices/sec-moved/bind", { device_token: mine }, a.token)).status).toBe(200);
+    expect((await call("GET", "/api/v1/devices/me", undefined, mine)).status, "the phone's own token").toBe(200);
+    expect((await call("GET", "/api/v1/devices/me", undefined, extra)).status, "any other token").toBe(401);
+  });
+
   it("claims readings only on the first binding, never after an unbind", async () => {
     const staff = await admin();
     const guest = await person("sec.guest", "patient");
@@ -176,6 +195,51 @@ describe("P0-3 sign-in", () => {
     expect(Number(retry)).toBeGreaterThan(0);
     expect((await call("POST", "/api/v1/auth/login", { email: user.email, password: "synthetic-pass-1" }, "", ip)).status, "still blocked").toBe(429);
     expect((await call("POST", "/api/v1/auth/login", { email: user.email, password: "synthetic-pass-1" }, "", { "cf-connecting-ip": nextIP() })).status).toBe(200);
+  });
+
+  it("does not lock out an address the owner has used", async () => {
+    const user = await person("sec.locked", "patient");
+    const login = (password: string, ip: string) => call("POST", "/api/v1/auth/login", { email: user.email, password }, "", { "cf-connecting-ip": ip });
+    expect((await login("synthetic-pass-1", "203.0.113.7")).status).toBe(200);
+    for (let i = 0; i < 105; i++) await login(`wrong-${i}`, `192.0.2.${i + 1}`);
+    expect((await login("synthetic-pass-1", "192.0.2.200")).status, "a new address").toBe(429);
+    expect((await login("synthetic-pass-1", "203.0.113.7")).status, "a known address").toBe(200);
+  });
+
+  it("treats one IPv6 network as one caller", async () => {
+    expect(network("2001:db8:1:2:3:4:5:6")).toBe("2001:db8:1:2::/64");
+    expect(network("2001:0DB8:1:2::9")).toBe("2001:db8:1:2::/64");
+    expect(network("::1")).toBe("0:0:0:0::/64");
+    expect(network("192.0.2.7")).toBe("192.0.2.7");
+    const seen: number[] = [];
+    for (let i = 0; i < 25; i++) seen.push((await call("POST", "/api/v1/devices/pair", { code: String(800000 + i) }, "", { "cf-connecting-ip": `2001:db8:7:7::${i + 1}` })).status);
+    expect(seen.filter((s) => s === 429)).toHaveLength(5);
+  });
+
+  it("limits pairing guesses from many addresses together", async () => {
+    await env.DB.prepare("DELETE FROM login_attempts").run();
+    const seen: number[] = [];
+    for (let i = 0; i < 205; i++) seen.push((await call("POST", "/api/v1/devices/pair", { code: String(700000 + i) }, "", { "cf-connecting-ip": `100.64.0.${i + 1}` })).status);
+    expect(seen.filter((s) => s === 429)).toHaveLength(5);
+    await env.DB.prepare("DELETE FROM login_attempts").run();
+  });
+
+  it("switches both sides of a linked account together", async () => {
+    const user = await person("sec.linked", "caregiver");
+    const staff = await admin();
+    const desk = await call("POST", "/api/v1/admin/accounts", { kind: "console", username: "sec-linked-desk", password: "synthetic-pass-3", roles: ["caregiver"] }, staff);
+    expect(desk.status, desk.text).toBe(201);
+    const deskID = (await env.DB.prepare("SELECT id FROM users WHERE username = 'sec-linked-desk'").first<{ id: number }>())!.id;
+    await env.DB.prepare("DELETE FROM account_links WHERE console_user_id = ?").bind(deskID).run();
+    await env.DB.prepare("INSERT INTO account_links(console_user_id, app_user_id) VALUES (?, ?)").bind(deskID, user.id).run();
+    const enter = (password: string) => call("POST", "/api/v1/admin/login", { username: "sec-linked-desk", password }, "", { "cf-connecting-ip": nextIP() });
+    expect((await enter("synthetic-pass-3")).status).toBe(200);
+    expect((await call("POST", `/api/v1/admin/accounts/client/${user.id}/status`, { status: "disabled" }, staff)).status).toBe(200);
+    expect((await enter("synthetic-pass-3")).status, "disabled on the console too").not.toBe(200);
+    expect((await call("POST", `/api/v1/admin/accounts/client/${user.id}/status`, { status: "active" }, staff)).status).toBe(200);
+    expect((await call("PUT", `/api/v1/admin/accounts/client/${user.id}`, { roles: ["caregiver"], password: "synthetic-pass-4" }, staff)).status).toBe(200);
+    expect((await enter("synthetic-pass-3")).status, "old password").toBe(401);
+    expect((await enter("synthetic-pass-4")).status).toBe(200);
   });
 
   it("counts parallel guesses", async () => {

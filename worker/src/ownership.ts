@@ -98,7 +98,7 @@ export async function registerCollector(
  * owner they were stored with. The one exception is the first owner a device
  * ever gets: readings nobody owned yet become theirs.
  */
-export async function changeOwner(db: D1Database, actor: Actor, deviceID: string, ownerID: number): Promise<"missing" | "ok"> {
+export async function changeOwner(db: D1Database, actor: Actor, deviceID: string, ownerID: number, keepToken = ""): Promise<"missing" | "ok"> {
   const known = await deviceOwner(db, deviceID);
   if (!known) return "missing";
   if (known.owner === ownerID) return "ok";
@@ -106,7 +106,18 @@ export async function changeOwner(db: D1Database, actor: Actor, deviceID: string
   const never = `NOT EXISTS (SELECT 1 FROM device_owners WHERE device_id = ?2)
     AND NOT EXISTS (SELECT 1 FROM access_audit WHERE subject_type = 'device' AND subject_id = ?2
       AND action IN ('device.bind', 'device.transfer', 'device.unbind'))`;
+  // Whoever held a token under the last owner could otherwise take the device back.
+  const cut =
+    known.owner === null && keepToken === ""
+      ? []
+      : [
+          db
+            .prepare("UPDATE device_tokens SET revoked_at = ? WHERE device_id = ? AND revoked_at IS NULL AND token_hash <> ?")
+            .bind(now, deviceID, keepToken === "" ? "" : await sha256Hex(keepToken)),
+          db.prepare("UPDATE pairing_codes SET used_at = ? WHERE device_id = ? AND used_at IS NULL").bind(now, deviceID),
+        ];
   await db.batch([
+    ...cut,
     db.prepare(`UPDATE events SET owner_user_id = ?1 WHERE device_id = ?2 AND owner_user_id IS NULL AND ${never}`).bind(ownerID, deviceID),
     db.prepare("UPDATE devices SET owner_user_id = ? WHERE device_id = ?").bind(ownerID, deviceID),
     db
@@ -136,7 +147,7 @@ export async function bindOwn(
   const known = await deviceOwner(db, deviceID);
   if (!known) return "missing";
   if (known.owner !== userID && !(await holdsDevice(db, deviceID, deviceToken))) return "forbidden";
-  return changeOwner(db, { kind: "client", id: userID }, deviceID, userID);
+  return changeOwner(db, { kind: "client", id: userID }, deviceID, userID, deviceToken);
 }
 
 /** Stops uploads and ownership. Stored readings stay with the owner. */

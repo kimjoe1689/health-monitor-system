@@ -6,9 +6,25 @@ const WINDOW_MS = 15 * 60 * 1000;
 /** Wrong answers allowed per window. The pair limit is the tight one; the other two only stop spraying. */
 const LIMITS = { pair: 8, account: 100, ip: 60 } as const;
 const CODE_LIMIT = 20;
+/** Wrong pairing codes from everyone together. A code has a million values and lives ten minutes. */
+const CODE_LIMIT_ALL = 200;
+/** An address that signed in to the account lately is not shut out by strangers guessing at it. */
+const KNOWN_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** One IPv6 customer gets at least a /64, so the rest of the address says nothing about who is asking. */
+export function network(address: string): string {
+  const ip = address.trim().toLowerCase();
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [head, tail] = ip.split("%")[0].split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const zeros = tail === undefined ? 0 : Math.max(0, 8 - left.length - right.length);
+  const groups = [...left, ...Array<string>(zeros).fill("0"), ...right].slice(0, 4);
+  return `${groups.map((g) => g.replace(/^0+(?=.)/, "")).join(":")}::/64`;
+}
 
 export function clientIP(request: Request): string {
-  return request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "local";
+  return network(request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "local");
 }
 
 export type Attempt = { retryAfter: number; succeed: () => Promise<void> };
@@ -37,35 +53,48 @@ function wait(start: number, now: number): number {
 export async function startLogin(db: D1Database, kind: string, account: string, ip: string): Promise<Attempt> {
   const now = Date.now();
   const name = account.trim().toLowerCase();
-  const [pair, user, address] = await Promise.all([
+  const [pair, user, address, known] = await Promise.all([
     sha256Hex(`pair|${kind}|${name}|${ip}`),
     sha256Hex(`account|${kind}|${name}`),
     sha256Hex(`ip|${ip}`),
+    sha256Hex(`known|${kind}|${name}|${ip}`),
   ]);
   const succeed = async () => {
     await db.batch([
-      db.prepare("DELETE FROM login_attempts WHERE bucket = ? OR window_start < ?").bind(pair, now - 24 * 60 * 60 * 1000),
+      db
+        .prepare("DELETE FROM login_attempts WHERE bucket = ?1 OR window_start < ?2 OR (failures > 0 AND window_start < ?3)")
+        .bind(pair, now - KNOWN_MS, now - 24 * 60 * 60 * 1000),
+      db
+        .prepare("INSERT INTO login_attempts(bucket, failures, window_start) VALUES (?1, 0, ?2) ON CONFLICT(bucket) DO UPDATE SET window_start = ?2")
+        .bind(known, now),
       db.prepare("UPDATE login_attempts SET failures = failures - 1 WHERE bucket IN (?, ?) AND failures > 0").bind(user, address),
     ]);
   };
   const first = await hit(db, pair, now);
   if (first.failures > LIMITS.pair) return { retryAfter: wait(first.start, now), succeed };
   const [byUser, byAddress] = await Promise.all([hit(db, user, now), hit(db, address, now)]);
-  if (byUser.failures > LIMITS.account) return { retryAfter: wait(byUser.start, now), succeed };
+  if (byUser.failures > LIMITS.account) {
+    const seen = await db.prepare("SELECT 1 FROM login_attempts WHERE bucket = ? AND window_start > ?").bind(known, now - KNOWN_MS).first();
+    if (!seen) return { retryAfter: wait(byUser.start, now), succeed };
+  }
   if (byAddress.failures > LIMITS.ip) return { retryAfter: wait(byAddress.start, now), succeed };
   return { retryAfter: 0, succeed };
 }
 
 export async function startPairing(db: D1Database, ip: string): Promise<Attempt> {
   const now = Date.now();
-  const bucket = await sha256Hex(`code|${ip}`);
-  const seen = await hit(db, bucket, now);
-  return {
-    retryAfter: seen.failures > CODE_LIMIT ? wait(seen.start, now) : 0,
-    succeed: async () => {
-      await db.prepare("DELETE FROM login_attempts WHERE bucket = ?").bind(bucket).run();
-    },
+  const [bucket, everyone] = await Promise.all([sha256Hex(`code|${ip}`), sha256Hex("code")]);
+  const succeed = async () => {
+    await db.batch([
+      db.prepare("DELETE FROM login_attempts WHERE bucket = ?").bind(bucket),
+      db.prepare("UPDATE login_attempts SET failures = failures - 1 WHERE bucket = ? AND failures > 0").bind(everyone),
+    ]);
   };
+  const seen = await hit(db, bucket, now);
+  // A caller over its own limit does not use up the shared one.
+  if (seen.failures > CODE_LIMIT) return { retryAfter: wait(seen.start, now), succeed };
+  const all = await hit(db, everyone, now);
+  return { retryAfter: all.failures > CODE_LIMIT_ALL ? wait(all.start, now) : 0, succeed };
 }
 
 export type Actor = { kind: "client" | "console" | "device"; id: number };

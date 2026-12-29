@@ -12,6 +12,9 @@ import (
 const (
 	attemptWindow = 15 * time.Minute
 	attemptKeep   = 24 * time.Hour
+	// An address that signed in to the account lately is not shut out by
+	// strangers guessing at it.
+	knownKeep = 30 * 24 * time.Hour
 
 	// Wrong answers allowed per window. The pair limit is the tight one; the
 	// other two only stop spraying.
@@ -19,6 +22,9 @@ const (
 	accountLimit = 100
 	addressLimit = 60
 	codeLimit    = 20
+	// Wrong pairing codes from everyone together. A code has a million values
+	// and lives ten minutes.
+	codeLimitAll = 200
 )
 
 // Actor is who changed access: a client account, console staff, or a collector.
@@ -39,6 +45,7 @@ type Attempt struct {
 	RetryAfter int
 	reset      []string
 	refund     []string
+	known      string
 }
 
 // StartLogin counts a try before the password is checked, in one write
@@ -52,25 +59,34 @@ func (s *Store) StartLogin(ctx context.Context, kind, name, ip string) (Attempt,
 	pair := bucketOf("pair|" + kind + "|" + name + "|" + ip)
 	user := bucketOf("account|" + kind + "|" + name)
 	address := bucketOf("ip|" + ip)
-	attempt := Attempt{reset: []string{pair}, refund: []string{user, address}}
+	attempt := Attempt{reset: []string{pair}, refund: []string{user, address}, known: bucketOf("known|" + kind + "|" + name + "|" + ip)}
 	var err error
-	attempt.RetryAfter, err = s.countAttempt(ctx, []bucketLimit{{pair, pairLimit}, {user, accountLimit}, {address, addressLimit}})
+	attempt.RetryAfter, err = s.countAttempt(ctx, []bucketLimit{{pair, pairLimit, ""}, {user, accountLimit, attempt.known}, {address, addressLimit, ""}})
 	return attempt, err
 }
 
 // StartPairing counts a try to redeem a pairing code.
 func (s *Store) StartPairing(ctx context.Context, ip string) (Attempt, error) {
 	bucket := bucketOf("code|" + ip)
-	wait, err := s.countAttempt(ctx, []bucketLimit{{bucket, codeLimit}})
-	return Attempt{RetryAfter: wait, reset: []string{bucket}}, err
+	everyone := bucketOf("code")
+	wait, err := s.countAttempt(ctx, []bucketLimit{{bucket, codeLimit, ""}, {everyone, codeLimitAll, ""}})
+	return Attempt{RetryAfter: wait, reset: []string{bucket}, refund: []string{everyone}}, err
 }
 
 // FinishAttempt gives the try back after it turned out to be right.
 func (s *Store) FinishAttempt(ctx context.Context, attempt Attempt) error {
-	stale := time.Now().Add(-attemptKeep).UnixMilli()
+	at := time.Now()
 	return s.writeTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `DELETE FROM login_attempts WHERE window_start < ?`, stale); err != nil {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM login_attempts WHERE window_start < ? OR (failures > 0 AND window_start < ?)`,
+			at.Add(-knownKeep).UnixMilli(), at.Add(-attemptKeep).UnixMilli()); err != nil {
 			return err
+		}
+		if attempt.known != "" {
+			if _, err := tx.ExecContext(ctx, `
+				INSERT INTO login_attempts(bucket, failures, window_start) VALUES (?1, 0, ?2)
+				ON CONFLICT(bucket) DO UPDATE SET window_start = ?2`, attempt.known, at.UnixMilli()); err != nil {
+				return err
+			}
 		}
 		for _, bucket := range attempt.reset {
 			if _, err := tx.ExecContext(ctx, `DELETE FROM login_attempts WHERE bucket = ?`, bucket); err != nil {
@@ -89,6 +105,8 @@ func (s *Store) FinishAttempt(ctx context.Context, attempt Attempt) error {
 type bucketLimit struct {
 	bucket string
 	limit  int
+	// except is a bucket that, when recent, lifts this limit.
+	except string
 }
 
 // countAttempt counts the first bucket alone when it is already over its
@@ -111,6 +129,16 @@ func (s *Store) countAttempt(ctx context.Context, buckets []bucketLimit) (int, e
 				return err
 			}
 			if failures > item.limit && wait == 0 {
+				if item.except != "" {
+					var known int
+					if err := tx.QueryRowContext(ctx, `SELECT COUNT(1) FROM login_attempts WHERE bucket = ? AND window_start > ?`,
+						item.except, at-knownKeep.Milliseconds()).Scan(&known); err != nil {
+						return err
+					}
+					if known > 0 {
+						continue
+					}
+				}
 				wait = int(max(1, (start+attemptWindow.Milliseconds()-at+999)/1000))
 				if i == 0 {
 					return nil
