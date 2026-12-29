@@ -63,3 +63,5 @@ npm test
 npx playwright install webkit
 npm run test:e2e
 ```
+
+GitHub Actions runs the same suites on every pull request and on `main`, with one job for each browser. The one healthApp test that needs a local server is skipped there.

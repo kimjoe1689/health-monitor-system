@@ -5,6 +5,7 @@ import { BASE } from "./e2e/data.mjs";
 const common = { baseURL: BASE, locale: "en-US", timezoneId: "Asia/Manila", trace: "retain-on-failure" as const };
 export default defineConfig({
   testDir: "e2e",
+  forbidOnly: !!process.env.CI,
   globalSetup: "./e2e/seed.ts",
   outputDir: "../.e2e-results",
   workers: 4,

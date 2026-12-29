@@ -63,3 +63,37 @@ jobs:
       - run: npm run lint
       - run: npm run check:h5
       - run: npm test
+
+  browser:
+    name: Browser tests (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [android-chrome, ios-webkit]
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+      - run: npm ci
+      # ubuntu-latest ships Chrome.
+      - if: matrix.project == 'ios-webkit'
+        run: npx playwright install --with-deps webkit
+      # Runs against a local Worker with a new, empty database.
+      - run: npm run test:e2e -- --project=${{ matrix.project }}
+      # Traces hold synthetic test data only.
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-test-traces-${{ matrix.project }}
+          path: .e2e-results
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
