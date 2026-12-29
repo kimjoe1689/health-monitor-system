@@ -73,6 +73,8 @@ void main() {
       }
     }
     await tester.runAsync(() async {
+      // Two quick taps must store one record.
+      await tester.tap(next);
       await tester.tap(next);
       await Future<void>.delayed(const Duration(milliseconds: 300));
     });
@@ -84,5 +86,6 @@ void main() {
       'match_key': 'sus',
     });
     expect(find.text('Saved, score 85.0'), findsOneWidget);
+    expect(enabled(), isFalse);
   });
 }

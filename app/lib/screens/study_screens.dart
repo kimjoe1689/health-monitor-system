@@ -595,6 +595,8 @@ class _SusScreenState extends State<SusScreen> {
   final List<int> _answers = List<int>.filled(10, 0);
   final PageController _pages = PageController();
   int _page = 0;
+  // One questionnaire gives one record, also when Save is tapped twice.
+  bool _saved = false;
 
   @override
   void dispose() {
@@ -603,7 +605,34 @@ class _SusScreenState extends State<SusScreen> {
   }
 
   Future<void> _save() async {
-    final response = SusResponse(_answers);
+    if (_saved) {
+      return;
+    }
+    setState(() => _saved = true);
+    try {
+      await _store();
+    } catch (_) {
+      // Nothing was stored, so the person can try again.
+      if (mounted) {
+        setState(() => _saved = false);
+      }
+      rethrow;
+    }
+    if (!mounted) {
+      return;
+    }
+    final score = SusResponse(_answers).score;
+    final l = context.l10n;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          score == null ? l.susIncomplete : l.susSaved(score.toString()),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _store() async {
     await widget.study.journal.append(
       CanonicalEvent(
         eventId: pathToken('sus-${DateTime.now().microsecondsSinceEpoch}'),
@@ -622,18 +651,6 @@ class _SusScreenState extends State<SusScreen> {
           for (var i = 0; i < 10; i++) 'q${i + 1}': _answers[i],
           'match_key': 'sus',
         },
-      ),
-    );
-    if (!mounted) {
-      return;
-    }
-    final score = response.score;
-    final l = context.l10n;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          score == null ? l.susIncomplete : l.susSaved(score.toString()),
-        ),
       ),
     );
   }
@@ -665,8 +682,11 @@ class _SusScreenState extends State<SusScreen> {
                     const SizedBox(height: 32),
                     _SusScale(
                       value: _answers[index],
-                      onChanged: (value) =>
-                          setState(() => _answers[index] = value),
+                      onChanged: (value) {
+                        if (!_saved) {
+                          setState(() => _answers[index] = value);
+                        }
+                      },
                     ),
                   ],
                 );
@@ -693,7 +713,7 @@ class _SusScreenState extends State<SusScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: FilledButton(
-                      onPressed: _answers[_page] == 0
+                      onPressed: _saved || _answers[_page] == 0
                           ? null
                           : _page == 9
                           ? _save
