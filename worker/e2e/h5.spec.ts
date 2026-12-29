@@ -95,6 +95,27 @@ test("a phone that signed in uploads a reading and it appears without a reload",
   await expect(page.getByText("2 records shown")).toBeVisible();
 });
 
+test("each status has words and an icon, and is no diagnosis", async ({ page }) => {
+  const user = await newPatient("status");
+  const phone = await addPhone(user.token);
+  const now = Date.now();
+  await sendReading(phone.device, phone.token, "st-1", now, "blood_pressure", { systolic: 186, diastolic: 104, pulse: 80 });
+  await sendReading(phone.device, phone.token, "st-2", now, "heart_rate", { bpm: 108 });
+  await sendReading(phone.device, phone.token, "st-3", now, "spo2", { spo2: 97 });
+  await sendReading(phone.device, phone.token, "st-4", now, "temperature", { celsius: 98.6 });
+  await signIn(page, user);
+  await page.goto("/h5/monitoring");
+  await settled(page);
+  for (const [type, words, kind] of [["Blood pressure", "Needs prompt assessment", "bad"], ["Heart rate", "Needs attention", "warn"], ["Blood oxygen", "Within reference range", "ok"], ["Temperature", "Invalid data", "neutral"]]) {
+    const badge = page.locator("section", { has: page.getByRole("heading", { level: 2, name: type, exact: true }) }).locator(`.tag.${kind}`, { hasText: words });
+    await expect(badge, type).toBeVisible();
+    await expect(badge.locator("svg"), type).toBeVisible();
+  }
+  await expect(page.getByText("90–134 / 60–84 mmHg")).toBeVisible();
+  await expect(page.getByText("One reading is not a diagnosis.")).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
 test("history filters, pages and exports", async ({ page }) => {
   await signIn(page, PEOPLE.patient);
   await page.getByRole("link", { name: "History" }).click();

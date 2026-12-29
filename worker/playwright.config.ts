@@ -15,6 +15,7 @@ export default defineConfig({
   projects: [
     { name: "android-chrome", testMatch: /h5\.spec|console\.spec/, use: { ...devices["Pixel 7"], channel: "chrome", ...common } },
     { name: "ios-webkit", testMatch: /h5\.spec/, use: { ...devices["iPhone 14"], ...common } },
-    ...(process.env.H5_SHOTS ? [{ name: "shots", testMatch: /shots\.ts/, use: { ...common, channel: "chrome", viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } }] : []),
+    ...(process.env.H5_SHOTS ? [{ name: "shots", testMatch: /[\\/]shots\.ts/, use: { ...common, channel: "chrome", viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } }] : []),
+    ...(process.env.CONSOLE_SHOTS ? [{ name: "console-shots", testMatch: /console-shots\.ts/, use: { ...common, channel: "chrome", viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 } }] : []),
   ],
 });

@@ -99,6 +99,7 @@
     .banner { display: none; margin: 16px 22px 0; padding: 10px 12px; border-radius: 12px; background: var(--bad-bg); color: var(--bad); }
     .kpi { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
     .card, .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+    #record-summary { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
     .kpi .card { padding: 14px 14px 12px; }
     .kpi .label { color: var(--muted); font-size: 12px; }
     .kpi .value { margin-top: 6px; font-size: 26px; font-weight: 680; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
@@ -115,6 +116,7 @@
     .device-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
     .device-card { padding: 14px; }
     .device-card header { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+    .device-card header .badge { flex: none; }
     .device-card h3 { font-size: 15px; font-weight: 650; margin: 0; overflow-wrap: break-word; }
     .badge { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 650; }
     .badge.ok { background: var(--ok-bg); color: var(--ok); }
@@ -1340,6 +1342,16 @@
         state.recordEvents = (data && data.events) || [];
       });
     }
+    // The card already names the measurement, so its large text is only the value.
+    function shortValue(event) {
+      var v = event.values || {};
+      var type = event.measurement_type;
+      if (type === "blood_pressure" && v.systolic != null && v.diastolic != null) return bdi(num(v.systolic) + "/" + num(v.diastolic) + " " + event.unit);
+      var key = { heart_rate: "bpm", spo2: "spo2", temperature: "celsius", hrv: "hrv_ms", steps: "steps", stress: "stress" }[type];
+      if (!key || v[key] == null) return document.createTextNode(humanValue(event));
+      if (type === "steps" || type === "stress") return bdi(num(v[key]));
+      return bdi(num(v[key]) + (event.unit === "%" ? "" : " ") + event.unit);
+    }
     function renderRecordSummary(rows) {
       var host = $("record-summary");
       if (!host) return;
@@ -1361,7 +1373,9 @@
         var event = item.event || {};
         var card = el("article", "card");
         var reading = BylwCollector.readingView(item);
-        card.append(el("div", "label", typeLabel(type)), el("div", "value", humanValue(event)));
+        var value = el("div", "value");
+        value.append(shortValue(event));
+        card.append(el("div", "label", typeLabel(type)), value);
         if (reading) card.append(readingLine(reading, true), el("div", "hint", t(reading.adviceKey)));
         else card.append(el("div", "hint", item.server_received_at ? relative(item.server_received_at) : ""));
         host.append(card);

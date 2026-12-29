@@ -12,13 +12,19 @@ export async function post(path: string, body: unknown, token = "", method = "PO
 
 const iso = (ms: number) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
 
+const SENSORS = {
+  blood_pressure: { address: "00-00-00-00-00-01", model: "Demo BP Monitor", unit: "mmHg" },
+  heart_rate: { address: "00-00-00-00-00-02", model: "Demo Heart Rate Strap", unit: "bpm" },
+  spo2: { address: "00-00-00-00-00-03", model: "Demo Ring", unit: "%" },
+  temperature: { address: "00-00-00-00-00-04", model: "Demo Ring", unit: "°C" },
+};
+
 /** What healthApp sends after a Bluetooth reading. */
-export async function sendReading(device: string, token: string, id: string, at: number, kind: "blood_pressure" | "heart_rate", values: Record<string, number>): Promise<void> {
+export async function sendReading(device: string, token: string, id: string, at: number, kind: keyof typeof SENSORS, values: Record<string, number>): Promise<void> {
   const event = prepare({
     schema_version: "", event_id: id, device_id: device, session_id: "demo-session",
-    sensor_address: kind === "heart_rate" ? "00-00-00-00-00-02" : "00-00-00-00-00-01",
-    sensor_kind: kind, sensor_model: kind === "heart_rate" ? "Demo Heart Rate Strap" : "Demo BP Monitor",
-    measurement_type: kind, unit: kind === "heart_rate" ? "bpm" : "mmHg", monotonic_us: 1000,
+    sensor_address: SENSORS[kind].address, sensor_kind: kind === "spo2" || kind === "temperature" ? "ring" : kind, sensor_model: SENSORS[kind].model,
+    measurement_type: kind, unit: SENSORS[kind].unit, monotonic_us: 1000,
     wall_time_utc: iso(at), clock_state: "NTP_SYNCED", operating_state: "NOMINAL", values,
   } satisfies MeasureEvent);
   await post(`/api/v1/devices/${device}/events`, { event, payload_hash: (await payloadHash(event)).hash }, token);
