@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'package:bylwapp/account/account_store.dart';
 import 'package:bylwapp/api/device_register.dart';
 import 'package:bylwapp/api/server_client.dart';
 import 'package:bylwapp/ble/device_manager.dart';
@@ -23,6 +24,7 @@ class HomeDashboard extends StatefulWidget {
     this.study,
     this.prefs,
     this.clientFactory,
+    this.accountStore,
     this.onChanged,
     this.devices,
     this.onOpenReminders,
@@ -36,6 +38,7 @@ class HomeDashboard extends StatefulWidget {
   final StudyBundle? study;
   final CollectorPrefs? prefs;
   final ServerClient Function(String baseUrl)? clientFactory;
+  final AccountStore? accountStore;
   final VoidCallback? onChanged;
   final BleDeviceManager? devices;
   final VoidCallback? onOpenReminders;
@@ -164,7 +167,13 @@ class _HomeDashboardState extends State<HomeDashboard> {
         },
         renewToken: (id) async {
           try {
-            final result = await registerDevice(baseUrl: base, deviceId: id);
+            final session = await widget.accountStore?.read();
+            final result = await registerDevice(
+              baseUrl: base,
+              deviceId: id,
+              userToken: session?.token ?? '',
+              deviceToken: prefs.deviceToken,
+            );
             prefs.deviceToken = result.token;
             prefs.collectorId = result.deviceId;
             await widget.settings.setDeviceCredential(

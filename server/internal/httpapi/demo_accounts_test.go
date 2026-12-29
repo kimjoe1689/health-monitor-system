@@ -8,10 +8,7 @@ import (
 )
 
 func TestDemoAccountsSignInWithoutEmail(t *testing.T) {
-	srv, st := testServer(t)
-	if err := st.SeedDemoAccounts(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	srv, _ := demoServer(t)
 	for _, item := range []struct{ username, role string }{
 		{"doctor1", "doctor"},
 		{"doctor2", "doctor"},
@@ -36,10 +33,7 @@ func TestDemoAccountsSignInWithoutEmail(t *testing.T) {
 }
 
 func TestManagedSaveAcceptsSixCharacterPassword(t *testing.T) {
-	srv, st := testServer(t)
-	if err := st.SeedDemoAccounts(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	srv, _ := demoServer(t)
 	admin := login(t, srv, "admin", "admin-pass-1")
 	list := do(t, srv, http.MethodGet, "/api/v1/admin/users", nil, admin)
 	var page struct {
@@ -72,6 +66,8 @@ func TestManagedSaveAcceptsSixCharacterPassword(t *testing.T) {
 	if do(t, srv, http.MethodPost, "/api/v1/admin/login", map[string]string{"username": "admin", "password": "qwe123"}, "").Code != http.StatusOK {
 		t.Fatal("admin password was not saved")
 	}
+	// A new password ends the sessions that were open before it.
+	admin = login(t, srv, "admin", "qwe123")
 	created := do(t, srv, http.MethodPost, "/api/v1/admin/accounts", map[string]any{
 		"kind": "console", "username": "desk2", "roles": []string{"caregiver"}, "password": "qwe123",
 	}, admin)
@@ -96,10 +92,7 @@ func TestManagedSaveAcceptsSixCharacterPassword(t *testing.T) {
 }
 
 func TestAdminCanRenameUsername(t *testing.T) {
-	srv, st := testServer(t)
-	if err := st.SeedDemoAccounts(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	srv, _ := demoServer(t)
 	admin := login(t, srv, "admin", "admin-pass-1")
 	list := do(t, srv, http.MethodGet, "/api/v1/admin/users", nil, admin)
 	var page struct {

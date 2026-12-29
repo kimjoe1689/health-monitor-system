@@ -23,6 +23,7 @@ import {
   appUserByToken,
   displayName,
   isUniqueError,
+  loginAccountName,
   loginAppUser,
   loginAppUserByUsername,
   loginAppUserByVerifiedEmail,
@@ -53,7 +54,6 @@ import {
   ingest,
   issueDeviceToken,
   issuePairingCode,
-  registerDevice,
   listAllEvents,
   listEvents,
   listGroundTruth,
@@ -68,7 +68,6 @@ import {
   type StoredRow,
 } from "./store";
 import {
-  bindDevice,
   caregiverLinked,
   caregiverPatients,
   doctorCanSee,
@@ -85,6 +84,9 @@ import {
 } from "./monitor";
 import { DEFAULT_STALE_MS, formatRFC3339, nowNano, parseDuration, parseRFC3339 } from "./time";
 import { randomToken } from "./crypto";
+import { bindOwn, changeOwner, registerCollector, revokeTokens, unbindOwn, type Registrar } from "./ownership";
+import { auditStatement, clientIP, endAccountSessions, endSession, startLogin, startPairing, type Actor, type Attempt } from "./security";
+import { isPublishedPassword } from "./test-accounts";
 
 const CORS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -202,8 +204,12 @@ app.post("/api/v1/auth/register", async (c) => {
 app.post("/api/v1/auth/google/finish", async (c) => {
   const body = await readJSON(c.req.raw);
   if (!body.ok) return json(400, { error: "invalid JSON" });
-  const email = await takeGoogleTicket(c.env.DB, typeof body.value.ticket === "string" ? body.value.ticket : "", false);
+  const ticket = typeof body.value.ticket === "string" ? body.value.ticket : "";
+  const email = await takeGoogleTicket(c.env.DB, ticket, false);
   if (!email) return json(401, { error: "google sign-in expired" });
+  // An unbound address keeps its ticket: the app sends the same one to /bind next.
+  if (!(await appUserByEmail(c.env.DB, email))) return json(404, { error: "account not bound", email });
+  if (!(await takeGoogleTicket(c.env.DB, ticket, true))) return json(401, { error: "google sign-in expired" });
   const session = await loginAppUserByVerifiedEmail(c.env.DB, email, SESSION_TTL_MS);
   if (!session) return json(404, { error: "account not bound", email });
   const user = publicUser(session.user);
@@ -241,14 +247,17 @@ app.post("/api/v1/auth/google/bind", async (c) => {
   const body = await readJSON(c.req.raw);
   if (!body.ok) return json(400, { error: "invalid JSON" });
   const ticket = typeof body.value.ticket === "string" ? body.value.ticket : "";
+  const username = typeof body.value.username === "string" ? body.value.username : "";
+  const password = typeof body.value.password === "string" ? body.value.password : "";
+  const attempt = await guardLogin(c, "client", loginAccountName(username), password);
+  if (attempt instanceof Response) return attempt;
   const verified = ticket
     ? { email: await takeGoogleTicket(c.env.DB, ticket, true), error: "google sign-in expired", status: 401 }
     : await verifiedGoogleEmail(c.env, typeof body.value.id_token === "string" ? body.value.id_token : "");
   if (!verified.email) return json(verified.status ?? 401, { error: verified.error ?? "google sign-in expired" });
-  const username = typeof body.value.username === "string" ? body.value.username : "";
-  const password = typeof body.value.password === "string" ? body.value.password : "";
   const session = await bindGoogleToUsername(c.env.DB, username, password, verified.email, SESSION_TTL_MS);
   if (session === "missing") return json(401, { error: "invalid credentials" });
+  await attempt.succeed();
   if (session === "conflict") return json(409, { error: "email already registered" });
   const user = publicUser(session.user);
   return json(200, {
@@ -270,6 +279,8 @@ app.post("/api/v1/admin/login", async (c) => {
   if (emailRaw !== "") return json(400, { error: "client sign-in is separate" });
   const username = typeof body.value.username === "string" ? body.value.username.trim() : "";
   const password = typeof body.value.password === "string" ? body.value.password : "";
+  const attempt = await guardLogin(c, "console", username, password);
+  if (attempt instanceof Response) return attempt;
   try {
     await ensureAdmin(c.env);
   } catch (err) {
@@ -277,6 +288,7 @@ app.post("/api/v1/admin/login", async (c) => {
   }
   const session = await login(c.env.DB, username, password, SESSION_TTL_MS);
   if (session) {
+    await attempt.succeed();
     return json(200, { token: session.token, role: session.user.role, username: session.user.username, audience: "console" });
   }
   const normalized = normalizeGoogleEmail(username);
@@ -284,6 +296,7 @@ app.post("/api/v1/admin/login", async (c) => {
   const appSession = await loginAppUser(c.env.DB, normalized.email, password, SESSION_TTL_MS);
   const roles = appSession?.user.roles?.length ? appSession.user.roles : appSession ? [appSession.user.role] : [];
   if (!appSession || !roles.includes("admin")) return json(401, { error: "invalid credentials" });
+  await attempt.succeed();
   return json(200, { token: appSession.token, role: "admin", roles, username: normalized.email, audience: "console" });
 });
 
@@ -292,9 +305,13 @@ app.post("/api/v1/auth/login", async (c) => {
   if (!body.ok) return json(400, { error: "invalid JSON" });
   const username = typeof body.value.username === "string" ? body.value.username.trim() : "";
   const emailRaw = typeof body.value.email === "string" ? body.value.email : "";
+  const password = typeof body.value.password === "string" ? body.value.password : "";
   if (username !== "" && emailRaw.trim() === "") {
-    const named = await loginAppUserByUsername(c.env.DB, username, typeof body.value.password === "string" ? body.value.password : "", SESSION_TTL_MS);
+    const attempt = await guardLogin(c, "client", loginAccountName(username), password);
+    if (attempt instanceof Response) return attempt;
+    const named = await loginAppUserByUsername(c.env.DB, username, password, SESSION_TTL_MS);
     if (named) {
+      await attempt.succeed();
       const user = publicUser(named.user);
       return json(200, {
         token: named.token,
@@ -314,9 +331,11 @@ app.post("/api/v1/auth/login", async (c) => {
   if (username !== "") return json(400, { error: "console sign-in is separate" });
   const normalized = normalizeGoogleEmail(emailRaw);
   if (!normalized.email) return json(400, { error: normalized.error ?? "email is required" });
-  const password = typeof body.value.password === "string" ? body.value.password : "";
+  const attempt = await guardLogin(c, "client", normalized.email, password);
+  if (attempt instanceof Response) return attempt;
   const session = await loginAppUser(c.env.DB, normalized.email, password, SESSION_TTL_MS);
   if (!session) return json(401, { error: "invalid credentials" });
+  await attempt.succeed();
   return json(200, {
     token: session.token,
     email: session.user.email,
@@ -325,6 +344,13 @@ app.post("/api/v1/auth/login", async (c) => {
     audience: "client",
     user: publicUser(session.user),
   });
+});
+
+app.post("/api/v1/auth/logout", async (c) => {
+  const body = await readJSON(c.req.raw);
+  if (!body.ok) return json(400, { error: "invalid JSON" });
+  await endSession(c.env.DB, bearer(c.req.raw), body.value.all === true);
+  return json(200, { status: "signed out" });
 });
 
 app.get("/api/v1/auth/me", async (c) => {
@@ -459,9 +485,22 @@ app.post("/api/v1/patient/devices/:device_id/bind", async (c) => {
   const actor = await requireClinical(c.env.DB, bearer(c.req.raw));
   if (actor === "401") return json(401, { error: "login required" });
   if (actor === "403") return json(403, { error: "role required" });
-  const bound = await bindDevice(c.env.DB, actor.id, c.req.param("device_id"));
+  const body = await readJSON(c.req.raw);
+  if (!body.ok) return json(400, { error: "invalid JSON" });
+  const proof = typeof body.value.device_token === "string" ? body.value.device_token.trim() : "";
+  const bound = await bindOwn(c.env.DB, actor.id, c.req.param("device_id"), proof);
   if (bound === "missing") return json(404, { error: "device not found" });
+  if (bound === "forbidden") return json(403, { error: "device authorization required" });
   return json(200, { status: "bound" });
+});
+
+app.delete("/api/v1/patient/devices/:device_id/bind", async (c) => {
+  const actor = await requireClinical(c.env.DB, bearer(c.req.raw));
+  if (actor === "401") return json(401, { error: "login required" });
+  if (actor === "403") return json(403, { error: "role required" });
+  const done = await unbindOwn(c.env.DB, actor.id, c.req.param("device_id"));
+  if (done === "forbidden") return json(403, { error: "device is not yours" });
+  return json(200, { status: "unbound" });
 });
 
 app.post("/api/v1/patient/caregivers", async (c) => {
@@ -603,7 +642,11 @@ app.post("/api/v1/devices/register", async (c) => {
   const nameRaw = typeof body.value.name === "string" ? body.value.name.trim() : "";
   const name = nameRaw === "" ? "bylwapp" : nameRaw.slice(0, 80);
   try {
-    const issued = await registerDevice(c.env.DB, deviceID, name);
+    const proof = typeof body.value.device_token === "string" ? body.value.device_token.trim() : "";
+    const issued = await registerCollector(c.env.DB, deviceID, name, await registrar(c), proof);
+    if ("error" in issued) {
+      return issued.error === "login" ? json(401, { error: "sign-in or device token required" }) : json(403, { error: "device authorization required" });
+    }
     return json(201, { token: issued.token, device_id: issued.device_id, note: TOKEN_NOTE });
   } catch (err) {
     return failure(err, "register failed");
@@ -621,7 +664,10 @@ app.post("/api/v1/devices/pair", async (c) => {
   }
   let issued: { token: string; device_id: string } | null;
   try {
+    const attempt = await startPairing(c.env.DB, clientIP(c.req.raw));
+    if (attempt.retryAfter > 0) return tooMany(attempt.retryAfter);
     issued = await redeemPairingCode(c.env.DB, code);
+    if (issued) await attempt.succeed();
   } catch (err) {
     return failure(err, "pairing failed");
   }
@@ -733,12 +779,12 @@ app.get("/api/v1/dashboard/devices", async (c) => {
   const staleMs = staleAfter(c.env);
   const cached = deviceCache.get(String(staleMs));
   if (cached && Date.now() - cached.at < 3 * 60 * 1000) {
-    return new Response(cached.body, { headers: { ...CORS, "Content-Type": "application/json; charset=utf-8" } });
+    return new Response(cached.body, { headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
   }
   const items = await deviceStatuses(c.env.DB, staleMs);
   const body = jsonBody(items.map(deviceStatusJSON));
   deviceCache.set(String(staleMs), { at: Date.now(), body });
-  return new Response(body, { headers: { ...CORS, "Content-Type": "application/json; charset=utf-8" } });
+  return new Response(body, { headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 });
 
 app.get("/api/v1/dashboard/conflicts", async (c) => {
@@ -1062,7 +1108,7 @@ app.post("/api/v1/admin/devices/:device_id/owner", async (c) => {
   }
   const account = await c.env.DB.prepare("SELECT id FROM app_users WHERE id = ?").bind(ownerID).first();
   if (!account) return json(404, { error: "account not found" });
-  const bound = await bindDevice(c.env.DB, ownerID, c.req.param("device_id"));
+  const bound = await changeOwner(c.env.DB, await staffActor(c), c.req.param("device_id"), ownerID);
   if (bound === "missing") return json(404, { error: "device not found" });
   return json(200, { status: "bound" });
 });
@@ -1073,6 +1119,7 @@ app.post("/api/v1/admin/accounts", async (c) => {
   const body = await readJSON(c.req.raw);
   if (!body.ok) return json(400, { error: "invalid JSON" });
   const roles = Array.isArray(body.value.roles) ? body.value.roles.map((role) => String(role)) : [];
+  if (await isPublishedPassword(c.env, String(body.value.password ?? ""))) return json(400, { error: "password was published, choose another" });
   const saved = await createManaged(
     c.env.DB,
     String(body.value.kind ?? ""),
@@ -1097,6 +1144,7 @@ app.post("/api/v1/admin/accounts/:kind/:id/status", async (c) => {
   const saved = await setStatus(c.env.DB, c.req.param("kind"), Number(c.req.param("id")), String(body.value.status ?? "").trim());
   if (saved.error === "missing") return json(404, { error: "account not found" });
   if (saved.error === "rejected") return json(409, { error: "account update was rejected" });
+  if (saved.account?.status !== "active") await endAccountSessions(c.env.DB, c.req.param("kind"), Number(c.req.param("id")));
   return json(200, { account: saved.account });
 });
 
@@ -1109,6 +1157,7 @@ app.put("/api/v1/admin/accounts/:kind/:id", async (c) => {
   const email = Object.prototype.hasOwnProperty.call(body.value, "email") ? String(body.value.email ?? "") : undefined;
   const username = Object.prototype.hasOwnProperty.call(body.value, "username") ? String(body.value.username ?? "") : undefined;
   const password = typeof body.value.password === "string" ? body.value.password : "";
+  if (await isPublishedPassword(c.env, password)) return json(400, { error: "password was published, choose another" });
   // Check the profile before anything is written, so a bad age cannot leave the account half-saved.
   const hasAge = Object.prototype.hasOwnProperty.call(body.value, "age_years");
   const hasSex = Object.prototype.hasOwnProperty.call(body.value, "sex");
@@ -1187,7 +1236,16 @@ app.post("/api/v1/admin/devices/:device_id/tokens", async (c) => {
   if (!token) {
     return json(404, { error: "device not found" });
   }
+  await auditStatement(c.env.DB, await staffActor(c), "device.token.issue", "device", c.req.param("device_id"), null).run();
   return json(201, { token, note: TOKEN_NOTE });
+});
+
+app.delete("/api/v1/admin/devices/:device_id/tokens", async (c) => {
+  const user = await requireAdmin(c);
+  if (user instanceof Response) return user;
+  const revoked = await revokeTokens(c.env.DB, await staffActor(c), c.req.param("device_id"));
+  if (revoked === null) return json(404, { error: "device not found" });
+  return json(200, { revoked });
 });
 
 app.post("/api/v1/admin/devices/:device_id/pairing-codes", async (c) => {
@@ -1231,7 +1289,7 @@ export function failure(err: unknown, msg: string): Response {
 function json(status: number, value: unknown, extra?: Record<string, string>): Response {
   return new Response(jsonBody(value), {
     status,
-    headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", ...extra },
+    headers: { ...CORS, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...extra },
   });
 }
 
@@ -1247,6 +1305,7 @@ function attachment(body: string, contentType: string, filename: string): Respon
     status: 200,
     headers: {
       ...CORS,
+      "Cache-Control": "no-store",
       "Content-Type": contentType,
       "Content-Disposition": `attachment; filename="${filename}"`,
     },
@@ -1313,7 +1372,42 @@ async function requireUser(c: { env: Env; req: { raw: Request } }): Promise<{ ro
   if (!user) {
     return json(401, { error: "login required" });
   }
+  // These routes read every patient. A console account that is only a doctor or
+  // a patient uses the per-patient routes instead.
+  if (user.role !== "admin" && user.role !== "caregiver") {
+    return json(403, { error: "forbidden" });
+  }
   return user;
+}
+
+/** Identity for the audit log. Console administrators can also be app accounts. */
+async function staffActor(c: { env: Env; req: { raw: Request } }): Promise<Actor> {
+  const token = bearer(c.req.raw);
+  const staff = await userByToken(c.env.DB, token);
+  if (staff) return { kind: "console", id: staff.id };
+  const account = await appUserByToken(c.env.DB, token);
+  return { kind: "client", id: account?.id ?? 0 };
+}
+
+async function registrar(c: { env: Env; req: { raw: Request } }): Promise<Registrar> {
+  const token = bearer(c.req.raw);
+  if (!token) return null;
+  const staff = await userByToken(c.env.DB, token);
+  if (staff) return staff.role === "admin" || staff.role === "caregiver" ? { kind: "console", id: staff.id, role: staff.role } : null;
+  const account = await appUserByToken(c.env.DB, token);
+  return account ? { kind: "client", id: account.id, role: account.role } : null;
+}
+
+function tooMany(retryAfter: number): Response {
+  return json(429, { error: "too many attempts" }, { "Retry-After": String(retryAfter) });
+}
+
+/** Counts the attempt first. Returns the answer to send when it must not go on. */
+async function guardLogin(c: { env: Env; req: { raw: Request } }, kind: "client" | "console", account: string, password: string): Promise<Attempt | Response> {
+  const attempt = await startLogin(c.env.DB, kind, account, clientIP(c.req.raw));
+  if (attempt.retryAfter > 0) return tooMany(attempt.retryAfter);
+  if (await isPublishedPassword(c.env, password)) return json(403, { error: "password must be reset by an administrator" });
+  return attempt;
 }
 
 async function requireAdmin(c: { env: Env; req: { raw: Request } }): Promise<{ role: string } | Response> {
@@ -1676,7 +1770,10 @@ async function takeGoogleTicket(db: D1Database, ticket: string, consume: boolean
   const row = await db.prepare("SELECT email, expires_at, used_at FROM oauth_tickets WHERE ticket = ?").bind(ticket).first<{ email: string; expires_at: string; used_at: string | null }>();
   if (!row || row.used_at) return undefined;
   if (Date.parse(row.expires_at) <= Date.now()) return undefined;
-  if (consume) await db.prepare("UPDATE oauth_tickets SET used_at = ? WHERE ticket = ? AND used_at IS NULL").bind(nowNano(), ticket).run();
+  if (consume) {
+    const used = await db.prepare("UPDATE oauth_tickets SET used_at = ? WHERE ticket = ? AND used_at IS NULL").bind(nowNano(), ticket).run();
+    if (Number(used.meta?.changes ?? 0) !== 1) return undefined;
+  }
   return row.email;
 }
 

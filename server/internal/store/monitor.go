@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -107,30 +108,6 @@ func (s *Store) SaveGoogleSettings(ctx context.Context, next GoogleSettings, kee
 	return s.GoogleSettings(ctx)
 }
 
-func (s *Store) BindDevice(ctx context.Context, patientID int64, deviceID string) error {
-	now := time.Now().UTC().Format(time.RFC3339Nano)
-	return s.writeTx(ctx, func(tx *sql.Tx) error {
-		var n int
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(1) FROM devices WHERE device_id = ?`, deviceID).Scan(&n); err != nil {
-			return err
-		}
-		if n == 0 {
-			return ErrNotFound
-		}
-		if _, err := tx.ExecContext(ctx, `UPDATE devices SET owner_user_id = ? WHERE device_id = ?`, patientID, deviceID); err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, `UPDATE events SET owner_user_id = ? WHERE device_id = ?`, patientID, deviceID); err != nil {
-			return err
-		}
-		_, err := tx.ExecContext(ctx, `
-			INSERT INTO device_owners(device_id, patient_user_id, created_at) VALUES (?, ?, ?)
-			ON CONFLICT(device_id) DO UPDATE SET patient_user_id = excluded.patient_user_id`,
-			deviceID, patientID, now)
-		return err
-	})
-}
-
 func (s *Store) LinkCaregiver(ctx context.Context, patientID int64, email string) (AppUser, error) {
 	care, err := s.AppUserByEmail(ctx, email)
 	if errors.Is(err, ErrNotFound) || care.Role != "caregiver" {
@@ -141,29 +118,29 @@ func (s *Store) LinkCaregiver(ctx context.Context, patientID int64, email string
 	}
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 	err = s.writeTx(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, `
+		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO patient_caregiver_links(patient_user_id, caregiver_user_id, status, created_at, updated_at)
 			VALUES (?, ?, 'active', ?, ?)
 			ON CONFLICT(patient_user_id, caregiver_user_id) DO UPDATE SET status = 'active', updated_at = excluded.updated_at`,
-			patientID, care.ID, now, now)
-		return err
+			patientID, care.ID, now, now); err != nil {
+			return err
+		}
+		return audit(ctx, tx, Actor{Kind: ActorClient, ID: patientID}, "caregiver.link", "user", strconv.FormatInt(care.ID, 10), &patientID, "")
 	})
 	return care, err
 }
 
 func (s *Store) UnlinkCaregiver(ctx context.Context, patientID, caregiverID int64) error {
-	res, err := s.db.ExecContext(ctx, `DELETE FROM patient_caregiver_links WHERE patient_user_id = ? AND caregiver_user_id = ?`, patientID, caregiverID)
-	if err != nil {
-		return err
-	}
-	n, err := res.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if n == 0 {
-		return ErrNotFound
-	}
-	return nil
+	return s.writeTx(ctx, func(tx *sql.Tx) error {
+		n, err := affected(tx.ExecContext(ctx, `DELETE FROM patient_caregiver_links WHERE patient_user_id = ? AND caregiver_user_id = ?`, patientID, caregiverID))
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return ErrNotFound
+		}
+		return audit(ctx, tx, Actor{Kind: ActorClient, ID: patientID}, "caregiver.unlink", "user", strconv.FormatInt(caregiverID, 10), &patientID, "")
+	})
 }
 
 func (s *Store) PatientCaregivers(ctx context.Context, patientID int64) ([]AppUser, error) {
@@ -225,8 +202,7 @@ func (s *Store) PatientMetrics(ctx context.Context, patientID int64, kind, from,
 	rows, err := s.read.QueryContext(ctx, `
 		SELECT e.device_id, e.event_id, e.measurement_type, e.values_json, e.server_received_at
 		FROM events e
-		JOIN device_owners o ON o.device_id = e.device_id
-		WHERE o.patient_user_id = ?
+		WHERE e.owner_user_id = ?
 		  AND (? = '' OR e.measurement_type = ?)
 		  AND (? = '' OR e.server_received_at >= ?)
 		  AND (? = '' OR e.server_received_at <= ?)

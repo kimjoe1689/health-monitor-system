@@ -106,6 +106,10 @@ func (h *handler) bindGoogle(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &body) {
 		return
 	}
+	attempt, ok := h.guardLogin(w, r, store.ActorClient, body.Username, body.Password)
+	if !ok {
+		return
+	}
 	email, err := h.verifiedGoogleEmail(r, body.IDToken)
 	if err != nil {
 		writeError(w, http.StatusUnauthorized, err.Error())
@@ -116,12 +120,17 @@ func (h *handler) bindGoogle(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "invalid credentials")
 		return
 	}
-	if errors.Is(err, store.ErrConflict) {
-		writeError(w, http.StatusConflict, "email already registered")
+	conflict := errors.Is(err, store.ErrConflict)
+	if err != nil && !conflict {
+		h.storeError(w, r, err, "google bind failed")
 		return
 	}
-	if err != nil {
-		h.storeError(w, r, err, "google bind failed")
+	// The password was right in both remaining cases.
+	if !h.finishAttempt(w, r, attempt, "google bind failed") {
+		return
+	}
+	if conflict {
+		writeError(w, http.StatusConflict, "email already registered")
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -177,6 +186,10 @@ func (h *handler) loginAccount(w http.ResponseWriter, r *http.Request, email, pa
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	attempt, ok := h.guardLogin(w, r, store.ActorClient, normalized, password)
+	if !ok {
+		return
+	}
 	token, user, err := h.store.LoginAppUser(r.Context(), normalized, password, 12*time.Hour)
 	if errors.Is(err, store.ErrNotFound) {
 		writeError(w, http.StatusUnauthorized, "invalid credentials")
@@ -184,6 +197,9 @@ func (h *handler) loginAccount(w http.ResponseWriter, r *http.Request, email, pa
 	}
 	if err != nil {
 		h.storeError(w, r, err, "login failed")
+		return
+	}
+	if !h.finishAttempt(w, r, attempt, "login failed") {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -259,6 +275,9 @@ func (h *handler) createManagedAccount(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &body) {
 		return
 	}
+	if h.refusePublished(w, body.Password) {
+		return
+	}
 	item, err := h.store.CreateManagedAccount(r.Context(), body.Kind, body.Username, body.Email, body.DisplayName, body.Password, body.Roles)
 	if errors.Is(err, store.ErrNotFound) {
 		writeError(w, http.StatusBadRequest, "account kind is invalid")
@@ -295,6 +314,9 @@ func (h *handler) updateManagedAccount(w http.ResponseWriter, r *http.Request) {
 		Sex      *string  `json:"sex"`
 	}
 	if !decode(w, r, &body) {
+		return
+	}
+	if h.refusePublished(w, body.Password) {
 		return
 	}
 	// Check the profile before anything is written, so a bad age cannot leave the account half-saved.

@@ -251,4 +251,40 @@ CREATE TABLE IF NOT EXISTS patient_profiles (
     age_years INTEGER NOT NULL DEFAULT 0,
     sex TEXT NOT NULL DEFAULT ''
 );
-`
+
+-- 0013_access_security.sql
+CREATE TABLE IF NOT EXISTS login_attempts (
+    bucket TEXT PRIMARY KEY,
+    failures INTEGER NOT NULL,
+    window_start INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS access_audit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    actor_kind TEXT NOT NULL,
+    actor_id INTEGER NOT NULL,
+    action TEXT NOT NULL,
+    subject_type TEXT NOT NULL,
+    subject_id TEXT NOT NULL,
+    patient_user_id INTEGER,
+    detail TEXT NOT NULL DEFAULT ''
+);
+
+CREATE INDEX IF NOT EXISTS idx_access_audit_subject ON access_audit(subject_type, subject_id, id DESC);
+CREATE INDEX IF NOT EXISTS idx_device_tokens_device ON device_tokens(device_id);
+
+-- 0014_h5_reminders.sql
+CREATE TABLE IF NOT EXISTS medication_reminders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    prescription_id INTEGER NOT NULL REFERENCES prescriptions(id) ON DELETE CASCADE,
+    patient_user_id INTEGER NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+    time_local TEXT NOT NULL,
+    created_by_user_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE (prescription_id, time_local)
+);
+
+CREATE INDEX IF NOT EXISTS idx_reminder_patient ON medication_reminders(patient_user_id);
+CREATE INDEX IF NOT EXISTS idx_devices_owner ON devices(owner_user_id);
+`;

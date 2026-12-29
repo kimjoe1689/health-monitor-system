@@ -142,9 +142,9 @@ Console sign-in and app accounts are separate. When the database has no user yet
 
 The package in the repository is `worker/public/download/healthApp.apk`. When `app/` changes on `main`, `.github/workflows/android-apk.yml` rebuilds that 64-bit package and commits it. Cloudflare then deploys it. 32-bit phones cannot install it.
 
-管理页可以新增和编辑账号，一个账号可以同时拥有管理员、医生、病人、看护者中的任意组合。记录页可以按账号筛选，并显示这个人各项测量的最近一次。预置账号是 `doctor1`、`doctor2`、`patient1`、`patient2`、`caregiver1`、`caregiver2`，密码都是 `qwe123`。`Patient 1` 这类带空格的显示名会按 `patient1` 登录。1 号和 2 号各自组成一组医患看护关系。
+管理页可以新增和编辑账号，一个账号可以同时拥有管理员、医生、病人、看护者中的任意组合。记录页可以按账号筛选，并显示这个人各项测量的最近一次。只有设置了 `SEED_DEMO_ACCOUNTS=true` 和 `DEMO_ACCOUNT_PASSWORD`（Go 为 `BYLW_SEED_DEMO_ACCOUNTS`、`BYLW_DEMO_ACCOUNT_PASSWORD`）时，才会创建演示账号 `doctor1`、`doctor2`、`patient1`、`patient2`、`caregiver1`、`caregiver2`，密码是你设置的那个。公网站点不要设置。以前公开过的演示密码已停用，仍在使用它的账号需要管理员重置密码。`Patient 1` 这类带空格的显示名会按 `patient1` 登录。1 号和 2 号各自组成一组医患看护关系。
 
-The admin page can add and edit accounts. One account can hold any combination of administrator, doctor, patient, and caregiver. Records can be filtered by account and show the latest value of each measurement for that person. Seeded accounts are `doctor1`, `doctor2`, `patient1`, `patient2`, `caregiver1`, and `caregiver2`. The password for each is `qwe123`. A display name such as `Patient 1` signs in as `patient1`. Set 1 and set 2 are each one doctor, one patient, and one caregiver.
+The admin page can add and edit accounts. One account can hold any combination of administrator, doctor, patient, and caregiver. Records can be filtered by account and show the latest value of each measurement for that person. Demo accounts `doctor1`, `doctor2`, `patient1`, `patient2`, `caregiver1`, and `caregiver2` are created only when `SEED_DEMO_ACCOUNTS=true` and `DEMO_ACCOUNT_PASSWORD` are set (`BYLW_SEED_DEMO_ACCOUNTS` and `BYLW_DEMO_ACCOUNT_PASSWORD` for Go), with the password you choose. Do not set them on a public site. The demo password published earlier is refused; an account that still uses it needs an administrator to reset it. A display name such as `Patient 1` signs in as `patient1`. Set 1 and set 2 are each one doctor, one patient, and one caregiver.
 
 ## Cloudflare Workers
 
@@ -222,7 +222,7 @@ Go and Workers share paths, status codes, and JSON fields. The early `/api/devic
 | `POST` | `/api/v1/auth/google/finish` | 用回调票据完成 Google 登录。尚未绑定的 Gmail 返回 404 `account not bound`。 Finish Google sign-in with the callback ticket. An unbound Gmail returns 404 `account not bound`. |
 | `POST` | `/api/v1/auth/google/bind` | 把已验证的 Gmail 绑定到已有用户名账号。 Bind a verified Gmail address to an existing username account. |
 | `POST` | `/api/v1/devices/pair` | 用 6 位配对码换设备令牌。 Exchange a 6-digit pairing code for a device token. |
-| `POST` | `/api/v1/devices/register` | 采集端自助登记。 Collector self-registration. |
+| `POST` | `/api/v1/devices/register` | 采集端登记。新设备要带登录令牌，已有设备要带当前 `device_token` 或由所有者登录。 Collector registration. A new id needs a signed-in caller; an existing id needs its current `device_token` or its signed-in owner. |
 | `GET` | `/api/v1/devices/me` | 当前设备令牌对应的设备。 Device that owns the current device token. |
 | `POST` | `/api/v1/devices/{id}/events` | 上传一条事件（设备令牌）。相同 `event_id` + `payload_hash` 是 duplicate；同 id 不同哈希是 conflict，保留第一份。 Upload one event (device token). The same `event_id` + `payload_hash` is a duplicate. The same id with a different hash is a conflict, and the first copy is kept. |
 | `GET` | `/api/v1/devices/{id}/events/{event_id}` | 读回，用于超时后的对账。 Read-back, used to reconcile after a timeout. |

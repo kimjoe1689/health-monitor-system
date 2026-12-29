@@ -114,7 +114,7 @@ func TestDoctorMetricsCaregiverAndIdempotentIntake(t *testing.T) {
 	if stored.Code != http.StatusCreated && stored.Code != http.StatusOK {
 		t.Fatalf("ingest %d %s", stored.Code, stored.Body.String())
 	}
-	if do(t, srv, http.MethodPost, "/api/v1/patient/devices/ring-mon/bind", nil, patToken).Code != http.StatusOK {
+	if do(t, srv, http.MethodPost, "/api/v1/patient/devices/ring-mon/bind", map[string]string{"device_token": deviceToken}, patToken).Code != http.StatusOK {
 		t.Fatal("bind")
 	}
 	metrics := do(t, srv, http.MethodGet, fmt.Sprintf("/api/v1/doctor/patients/%d/metrics?type=blood_pressure", patID), nil, docToken)

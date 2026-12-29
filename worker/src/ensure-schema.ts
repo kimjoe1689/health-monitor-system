@@ -36,7 +36,7 @@ async function coreTablesReady(db: D1Database): Promise<boolean> {
   return Number(row?.n ?? 0) === 3;
 }
 
-async function apply(db: D1Database): Promise<void> {
+async function apply(db: D1Database, demo: string): Promise<void> {
   let failed: unknown = null;
   for (const statement of statements(ENSURE_SQL)) {
     try {
@@ -58,9 +58,9 @@ async function apply(db: D1Database): Promise<void> {
     throw err;
   }
   if (failed && !ready) throw failed;
-  if (ready) {
+  if (ready && demo !== "") {
     try {
-      await seedTestAccounts(db);
+      await seedTestAccounts(db, demo);
     } catch (err) {
       if (isReadLimit(err)) throw new D1ReadLimit(String(err));
       console.log(JSON.stringify({ level: "error", msg: "test accounts were not seeded", err: String(err) }));
@@ -69,12 +69,12 @@ async function apply(db: D1Database): Promise<void> {
 }
 
 /** One shared promise per database so concurrent first requests do not race DDL. */
-export function ensureSchema(db: D1Database): Promise<void> {
+export function ensureSchema(db: D1Database, demo = ""): Promise<void> {
   const paused = readLimitUntil.get(db) ?? 0;
   if (paused > Date.now()) return Promise.reject(new D1ReadLimit());
   let job = pending.get(db);
   if (!job) {
-    job = apply(db).catch((err) => {
+    job = apply(db, demo).catch((err) => {
       pending.delete(db);
       if (isReadLimit(err)) readLimitUntil.set(db, Date.now() + 60_000);
       throw err;

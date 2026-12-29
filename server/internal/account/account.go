@@ -81,7 +81,7 @@ func HashPassword(password string) (string, error) {
 	return hashPassword(password, 8)
 }
 
-// HashShortPassword is only for the seeded demo accounts whose password is qwe123.
+// HashShortPassword is for seeded demo accounts and accounts an administrator manages.
 func HashShortPassword(password string) (string, error) {
 	return hashPassword(password, 6)
 }
@@ -96,6 +96,27 @@ func hashPassword(password string, min int) (string, error) {
 	}
 	derived := pbkdf2.Key([]byte(password), salt, pbkdf2Iterations, pbkdf2KeyLen, sha256.New)
 	return fmt.Sprintf("pbkdf2-sha256$%d$%s$%s", pbkdf2Iterations, hex.EncodeToString(salt), hex.EncodeToString(derived)), nil
+}
+
+// publishedPasswordSHA256 is the password this public repository used to ship.
+const publishedPasswordSHA256 = "18138372fad4b94533cd4881f03dc6c69296dd897234e0cee83f727e2e6b1f63"
+
+// IsPublishedPassword reports whether password is the one everybody can read
+// in the repository history. It is refused outside a demo environment.
+func IsPublishedPassword(password string) bool {
+	sum := sha256.Sum256([]byte(password))
+	return hex.EncodeToString(sum[:]) == publishedPasswordSHA256
+}
+
+// DemoPassword returns the password for the demo accounts, or "" unless
+// BYLW_SEED_DEMO_ACCOUNTS is true and BYLW_DEMO_ACCOUNT_PASSWORD has at least
+// 6 characters.
+func DemoPassword(getenv func(string) string) string {
+	password := getenv("BYLW_DEMO_ACCOUNT_PASSWORD")
+	if getenv("BYLW_SEED_DEMO_ACCOUNTS") != "true" || len(password) < 6 {
+		return ""
+	}
+	return password
 }
 
 // VerifyPassword checks a stored PBKDF2 hash. A wrong password is false, nil.

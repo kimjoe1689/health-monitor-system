@@ -95,3 +95,47 @@ func TestRunRejectsBadConfig(t *testing.T) {
 		t.Fatalf("want usage error, got %v", err)
 	}
 }
+
+func TestRunSeedsDemoAccountsOnlyWhenAsked(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "demo.db")
+	count := func(env map[string]string) int {
+		t.Helper()
+		env["BYLW_ADDR"], env["BYLW_DB"] = "127.0.0.1:0", dbPath
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		listening, done := make(chan string, 1), make(chan error, 1)
+		go func() {
+			done <- run(ctx, nil, func(k string) string { return env[k] }, io.Discard, io.Discard, listening)
+		}()
+		select {
+		case <-listening:
+			cancel()
+		case err := <-done:
+			t.Fatalf("run exited early: %v", err)
+		case <-time.After(30 * time.Second):
+			t.Fatal("server did not start")
+		}
+		if err := <-done; err != nil {
+			t.Fatal(err)
+		}
+		db, err := sql.Open("sqlite", dbPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer db.Close()
+		var n int
+		if err := db.QueryRow(`SELECT COUNT(1) FROM app_users`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if n := count(map[string]string{}); n != 0 {
+		t.Fatalf("default start seeded %d accounts", n)
+	}
+	if n := count(map[string]string{"BYLW_SEED_DEMO_ACCOUNTS": "true"}); n != 0 {
+		t.Fatalf("start without a password seeded %d accounts", n)
+	}
+	if n := count(map[string]string{"BYLW_SEED_DEMO_ACCOUNTS": "true", "BYLW_DEMO_ACCOUNT_PASSWORD": "demo-pass-1"}); n != 6 {
+		t.Fatalf("demo start seeded %d accounts", n)
+	}
+}

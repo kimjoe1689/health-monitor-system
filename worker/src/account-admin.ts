@@ -1,6 +1,7 @@
 import { hashPassword } from "./crypto";
 import { appUserById, normalizeGoogleEmail, searchAppUsers, type AppUser } from "./accounts";
 import { visibleEmail } from "./test-accounts";
+import { endAccountSessions } from "./security";
 import { nowNano } from "./time";
 
 export type ManagedAccount = {
@@ -316,6 +317,7 @@ export async function updateManaged(
     }
     if (password) {
       await db.prepare("UPDATE users SET password_hash = ? WHERE id = ?").bind(await hashPassword(password), id).run();
+      await endAccountSessions(db, "console", id);
     }
     await replaceRoles(db, kind, id, clean);
     const linkError = await ensureConsoleLink(db, id, effective, nextUsername, password, clean);
@@ -350,6 +352,7 @@ export async function updateManaged(
   }
   if (password) {
     await db.prepare("UPDATE app_users SET password_hash = ? WHERE id = ?").bind(await hashPassword(password), id).run();
+    await endAccountSessions(db, "client", id);
   }
   await replaceRoles(db, kind, id, clean);
   return { account: await managedClientById(db, id) };

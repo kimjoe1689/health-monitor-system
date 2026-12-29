@@ -121,7 +121,7 @@ Content-Type: application/json
 | `GET` | `/health` | `{"status":"ok","time":...}`，数据库失败是 503 `degraded` |
 | `GET` | `/ready` | 数据库可用且已建表是 200 `ready`，否则 503 `not_ready` |
 | `GET` | `/` | 管理页（13 种语言，按 `Accept-Language`，`ar` 从右到左） |
-| `POST` | `/api/v1/devices/register` | 采集端自助登记，返回设备令牌 |
+| `POST` | `/api/v1/devices/register` | 采集端登记，需要登录令牌或当前设备令牌，返回设备令牌 |
 | `GET` | `/api/v1/devices/me` | 设备令牌对应的 `device_id` |
 | `POST` | `/api/v1/auth/login` | 管理员 / 护理者，会话 12 小时 |
 | `POST` | `/api/v1/devices/{id}/events` | 设备令牌。相同 `event_id` + `payload_hash` 是 duplicate；同 id 不同 hash 是 conflict，保留第一份 |

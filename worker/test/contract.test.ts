@@ -70,11 +70,11 @@ beforeEach(async () => {
 });
 
 describe("Go API contract", () => {
-  it("registers a collector without a login and accepts its upload", async () => {
+  it("registers a collector for a signed-in caller and accepts its upload", async () => {
     const registered = await call("POST", "/api/v1/devices/register", {
       device_id: "phone-auto-1",
       name: "bylwapp",
-    });
+    }, await login("admin", "admin-pass-1"));
     expect(registered.status, registered.text).toBe(201);
     const issued = registered.json as { token: string; device_id: string };
     expect(issued.device_id).toBe("phone-auto-1");

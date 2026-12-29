@@ -81,7 +81,7 @@ describe("monitor, google settings, and dose check-in", () => {
     expect((await call("GET", `/api/v1/doctor/patients/${patient.id}/metrics`, undefined, doctor.token)).status).toBe(403);
     expect((await call("POST", "/api/v1/patient/select-doctor", { doctor_user_id: doctor.id }, patient.token)).status).toBe(200);
 
-    const registered = await call("POST", "/api/v1/devices/register", { device_id: "ring-worker", name: "ring" });
+    const registered = await call("POST", "/api/v1/devices/register", { device_id: "ring-worker", name: "ring" }, patient.token);
     expect(registered.status, registered.text).toBe(201);
     const deviceToken = (registered.json as { token: string }).token;
     const event = prepare({

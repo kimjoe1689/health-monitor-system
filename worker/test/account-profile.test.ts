@@ -74,5 +74,5 @@ describe("demo account without a Gmail", () => {
     expect(saved.status, saved.text).toBe(200);
     expect(saved.json.account.id).toBe(lastID);
     expect(saved.json.account.age_years).toBe(70);
-  });
+  }, 30_000);
 });

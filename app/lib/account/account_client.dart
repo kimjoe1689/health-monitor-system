@@ -135,6 +135,20 @@ class AccountClient {
     }, expectUser: false);
   }
 
+  /// Ends the session on the server. Signing out on the phone must not wait
+  /// for it, so a failed request is ignored.
+  Future<void> logout(String token) async {
+    if (token.isEmpty) return;
+    try {
+      await _client
+          .post(
+            _uri('/api/v1/auth/logout'),
+            headers: {'Authorization': 'Bearer $token'},
+          )
+          .timeout(const Duration(seconds: 8));
+    } catch (_) {}
+  }
+
   Future<AccountSession> _post(
     String path,
     Map<String, String> body, {

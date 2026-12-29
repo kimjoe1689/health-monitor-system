@@ -236,9 +236,11 @@ class _AppShellState extends State<AppShell> {
         prefs.collectorId = _freshDeviceId();
       }
       final base = await widget.settings.getServerBaseUrl();
+      final session = await _account.read();
       final result = await registerDevice(
         baseUrl: base,
         deviceId: prefs.collectorId,
+        userToken: session?.token ?? '',
       );
       await widget.settings.setDeviceCredential(
         token: result.token,
@@ -270,6 +272,7 @@ class _AppShellState extends State<AppShell> {
         baseUrl: base,
         userToken: session.token,
         deviceId: deviceId,
+        deviceToken: widget.prefs?.deviceToken ?? '',
       );
     } catch (error) {
       bylwLog('bind owner skipped $error');
@@ -330,6 +333,7 @@ class _AppShellState extends State<AppShell> {
         prefs: widget.prefs,
         settings: widget.settings,
         clientFactory: widget.clientFactory,
+        accountStore: _account,
         syncTick: _syncTick,
         onChanged: () => setState(() {}),
         devices: _devices,

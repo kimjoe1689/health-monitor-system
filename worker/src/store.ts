@@ -167,28 +167,6 @@ export async function upsertDevice(db: D1Database, id: string, name: string): Pr
     .run();
 }
 
-// Upsert and token insert share one batch, so a failure leaves neither.
-export async function registerDevice(
-  db: D1Database,
-  deviceID: string,
-  name: string,
-): Promise<{ token: string; device_id: string }> {
-  const token = randomToken();
-  const at = nowNano();
-  await db.batch([
-    db
-      .prepare(
-        `INSERT INTO devices(device_id, name, created_at) VALUES (?, ?, ?)
-         ON CONFLICT(device_id) DO UPDATE SET name = excluded.name`,
-      )
-      .bind(deviceID, name, at),
-    db
-      .prepare("INSERT INTO device_tokens(token_hash, device_id, created_at) VALUES (?, ?, ?)")
-      .bind(await sha256Hex(token), deviceID, at),
-  ]);
-  return { token, device_id: deviceID };
-}
-
 export async function issueDeviceToken(db: D1Database, deviceID: string): Promise<string | null> {
   const token = randomToken();
   const inserted = await db

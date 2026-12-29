@@ -22,6 +22,8 @@ export default defineConfig({
           TEST_LOCALE_FILES: localeFiles,
           BOOTSTRAP_ADMIN_USER: "admin",
           BOOTSTRAP_ADMIN_PASSWORD: "admin-pass-1",
+          SEED_DEMO_ACCOUNTS: "true",
+          DEMO_ACCOUNT_PASSWORD: "qwe123",
           STALE_AFTER: "1m",
         },
       },

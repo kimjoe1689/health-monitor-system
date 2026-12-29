@@ -1756,7 +1756,7 @@
       var id = BylwCollector.sanitizeToken("web-" + Math.random().toString(16).slice(2) + Date.now().toString(16), "web-collector");
       return fetch("/api/v1/devices/register", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + state.token },
         body: JSON.stringify({ device_id: id, name: "bylwapp-web" })
       }).then(function (response) {
         return response.text().then(function (text) { return { ok: response.ok, data: readJSON(text) }; });
@@ -2154,7 +2154,12 @@
     $("backdrop").addEventListener("click", function () { $("sidebar").classList.remove("open"); $("backdrop").classList.remove("show"); });
     $("refresh").addEventListener("click", refresh);
     $("user-btn").addEventListener("click", function () { $("user-menu").hidden = !$("user-menu").hidden; });
-    $("logout").addEventListener("click", logout);
+    $("logout").addEventListener("click", function () {
+      var token = state.token;
+      logout();
+      // The page is already signed out. This ends the session on the server too.
+      if (token) fetch("/api/v1/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + token } }).catch(function () {});
+    });
     $("series-type").addEventListener("change", function () { state.seriesTouched = true; state.seriesType = $("series-type").value; refresh(); });
     $("range").addEventListener("click", function (event) {
       var button = event.target.closest("button");

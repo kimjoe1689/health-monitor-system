@@ -1,5 +1,6 @@
 import { ensureSchema, isReadLimit } from "./ensure-schema";
 import app from "./http";
+import { demoPassword } from "./test-accounts";
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -9,7 +10,7 @@ export default {
     }
     if (request.method !== "OPTIONS") {
       try {
-        await ensureSchema(env.DB);
+        await ensureSchema(env.DB, demoPassword(env));
       } catch (err) {
         if (isReadLimit(err)) {
           console.log(JSON.stringify({ level: "warn", msg: "d1 read limit", err: String(err) }));

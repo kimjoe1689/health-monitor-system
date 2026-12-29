@@ -169,11 +169,11 @@ func (s *Store) Ready(ctx context.Context) error {
 	var n int
 	err := s.read.QueryRowContext(ctx, `
 		SELECT COUNT(1) FROM sqlite_master
-		WHERE type = 'table' AND name IN ('events', 'ingest_log', 'device_tokens', 'pairing_codes', 'app_users', 'doctor_profiles', 'patient_doctor_links', 'prescriptions', 'system_settings', 'patient_caregiver_links', 'prescription_intakes', 'device_owners', 'account_roles')`).Scan(&n)
+		WHERE type = 'table' AND name IN ('events', 'ingest_log', 'device_tokens', 'pairing_codes', 'app_users', 'doctor_profiles', 'patient_doctor_links', 'prescriptions', 'system_settings', 'patient_caregiver_links', 'prescription_intakes', 'device_owners', 'account_roles', 'login_attempts', 'access_audit')`).Scan(&n)
 	if err != nil {
 		return err
 	}
-	if n != 13 {
+	if n != 15 {
 		return errors.New("schema not migrated")
 	}
 	return nil
@@ -346,26 +346,7 @@ func upsertDevice(ctx context.Context, tx *sql.Tx, id, name string) error {
 	return err
 }
 
-// RegisterDevice upserts the device and issues its token in one transaction,
-// so a failed token insert never leaves a device without credentials.
-func (s *Store) RegisterDevice(ctx context.Context, id, name string) (string, error) {
-	token, tokenHash, err := newToken()
-	if err != nil {
-		return "", err
-	}
-	err = s.writeTx(ctx, func(tx *sql.Tx) error {
-		if err := upsertDevice(ctx, tx, id, name); err != nil {
-			return err
-		}
-		return insertDeviceToken(ctx, tx, tokenHash, id, now())
-	})
-	if err != nil {
-		return "", err
-	}
-	return token, nil
-}
-
-func (s *Store) IssueDeviceToken(ctx context.Context, deviceID string) (string, error) {
+func (s *Store) IssueDeviceToken(ctx context.Context, actor Actor, deviceID string) (string, error) {
 	token, tokenHash, err := newToken()
 	if err != nil {
 		return "", err
@@ -378,7 +359,10 @@ func (s *Store) IssueDeviceToken(ctx context.Context, deviceID string) (string, 
 		if n == 0 {
 			return ErrNotFound
 		}
-		return insertDeviceToken(ctx, tx, tokenHash, deviceID, now())
+		if err := insertDeviceToken(ctx, tx, tokenHash, deviceID, now()); err != nil {
+			return err
+		}
+		return audit(ctx, tx, actor, "device.token.issue", "device", deviceID, nil, "")
 	})
 	if err != nil {
 		return "", err

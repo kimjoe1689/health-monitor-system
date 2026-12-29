@@ -75,9 +75,19 @@ func (h *handler) bindDevice(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	err := h.store.BindDevice(r.Context(), user.ID, chi.URLParam(r, "device_id"))
+	var body struct {
+		DeviceToken string `json:"device_token"`
+	}
+	if !decode(w, r, &body) {
+		return
+	}
+	err := h.store.BindDevice(r.Context(), user.ID, chi.URLParam(r, "device_id"), strings.TrimSpace(body.DeviceToken))
 	if errors.Is(err, store.ErrNotFound) {
 		writeError(w, http.StatusNotFound, "device not found")
+		return
+	}
+	if errors.Is(err, store.ErrForbidden) {
+		writeError(w, http.StatusForbidden, "device authorization required")
 		return
 	}
 	if err != nil {
@@ -85,6 +95,23 @@ func (h *handler) bindDevice(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "bound"})
+}
+
+func (h *handler) unbindDevice(w http.ResponseWriter, r *http.Request) {
+	user, ok := h.requireClinical(w, r)
+	if !ok {
+		return
+	}
+	err := h.store.UnbindDevice(r.Context(), user.ID, chi.URLParam(r, "device_id"))
+	if errors.Is(err, store.ErrForbidden) {
+		writeError(w, http.StatusForbidden, "device is not yours")
+		return
+	}
+	if err != nil {
+		h.storeError(w, r, err, "unbind device failed")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "unbound"})
 }
 
 func (h *handler) assignDeviceOwner(w http.ResponseWriter, r *http.Request) {
@@ -115,7 +142,8 @@ func (h *handler) assignDeviceOwner(w http.ResponseWriter, r *http.Request) {
 		h.storeError(w, r, err, "account lookup failed")
 		return
 	}
-	err := h.store.BindDevice(r.Context(), ownerID, chi.URLParam(r, "device_id"))
+	staff, _ := principalFrom(r.Context())
+	err := h.store.AssignDevice(r.Context(), staff.actor, chi.URLParam(r, "device_id"), ownerID)
 	if errors.Is(err, store.ErrNotFound) {
 		writeError(w, http.StatusNotFound, "device not found")
 		return

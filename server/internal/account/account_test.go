@@ -77,3 +77,19 @@ func contains(s, sub string) bool {
 	}
 	return false
 }
+
+func TestDemoPasswordNeedsBothSettings(t *testing.T) {
+	for _, item := range []struct{ seed, password, want string }{
+		{"", "", ""},
+		{"true", "", ""},
+		{"true", "short", ""},
+		{"", "demo-pass", ""},
+		{"1", "demo-pass", ""},
+		{"true", "demo-pass", "demo-pass"},
+	} {
+		env := map[string]string{"BYLW_SEED_DEMO_ACCOUNTS": item.seed, "BYLW_DEMO_ACCOUNT_PASSWORD": item.password}
+		if got := DemoPassword(func(key string) string { return env[key] }); got != item.want {
+			t.Fatalf("seed %q password %q: got %q", item.seed, item.password, got)
+		}
+	}
+}

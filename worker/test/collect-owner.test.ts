@@ -61,7 +61,7 @@ describe("collected readings keep the account", () => {
     expect(phoneMade.status, phoneMade.text).toBe(201);
     const phoneIssued = await call("POST", "/api/v1/admin/devices/phone-own/tokens", {}, admin);
     const phoneToken = (phoneIssued.json as { token: string }).token;
-    expect((await call("POST", "/api/v1/patient/devices/phone-own/bind", undefined, doctorToken)).status).toBe(200);
+    expect((await call("POST", "/api/v1/patient/devices/phone-own/bind", { device_token: phoneToken }, doctorToken)).status).toBe(200);
     const phoneEvent = prepare({ ...event, event_id: "evt-phone", device_id: "phone-own" });
     const phoneHash = await payloadHash(phoneEvent);
     expect((await call("POST", "/api/v1/devices/phone-own/events", { event: phoneEvent, payload_hash: phoneHash.hash }, phoneToken)).status).toBe(201);

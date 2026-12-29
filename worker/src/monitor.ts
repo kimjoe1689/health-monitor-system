@@ -1,4 +1,5 @@
 import { appUserByEmail, publicUser, type AppUser } from "./accounts";
+import { auditStatement } from "./security";
 import { nowNano } from "./time";
 
 export type GoogleSettings = {
@@ -82,20 +83,6 @@ export async function saveGoogle(
   return publicGoogle(saved);
 }
 
-export async function bindDevice(db: D1Database, patientID: number, deviceID: string): Promise<"missing" | "ok"> {
-  const device = await db.prepare("SELECT COUNT(1) AS n FROM devices WHERE device_id = ?").bind(deviceID).first<{ n: number }>();
-  if (!device || Number(device.n) === 0) return "missing";
-  const now = nowNano();
-  await db.prepare("UPDATE devices SET owner_user_id = ? WHERE device_id = ?").bind(patientID, deviceID).run();
-  await db.prepare("UPDATE events SET owner_user_id = ? WHERE device_id = ?").bind(patientID, deviceID).run();
-  await db
-    .prepare(`INSERT INTO device_owners(device_id, patient_user_id, created_at) VALUES (?, ?, ?)
-      ON CONFLICT(device_id) DO UPDATE SET patient_user_id = excluded.patient_user_id`)
-    .bind(deviceID, patientID, now)
-    .run();
-  return "ok";
-}
-
 const USER_COLS = "id, email, auth_provider, display_name, role, status, created_at, updated_at, last_login_at";
 
 async function users(db: D1Database, sql: string, id: number): Promise<AppUser[]> {
@@ -107,12 +94,14 @@ export async function linkCaregiver(db: D1Database, patientID: number, email: st
   const care = await appUserByEmail(db, email);
   if (!care || care.role !== "caregiver") return null;
   const now = nowNano();
-  await db
-    .prepare(`INSERT INTO patient_caregiver_links(patient_user_id, caregiver_user_id, status, created_at, updated_at)
-      VALUES (?, ?, 'active', ?, ?)
-      ON CONFLICT(patient_user_id, caregiver_user_id) DO UPDATE SET status = 'active', updated_at = excluded.updated_at`)
-    .bind(patientID, care.id, now, now)
-    .run();
+  await db.batch([
+    db
+      .prepare(`INSERT INTO patient_caregiver_links(patient_user_id, caregiver_user_id, status, created_at, updated_at)
+        VALUES (?, ?, 'active', ?, ?)
+        ON CONFLICT(patient_user_id, caregiver_user_id) DO UPDATE SET status = 'active', updated_at = excluded.updated_at`)
+      .bind(patientID, care.id, now, now),
+    auditStatement(db, { kind: "client", id: patientID }, "caregiver.link", "user", String(care.id), patientID),
+  ]);
   return publicUser(care);
 }
 
@@ -121,7 +110,9 @@ export async function unlinkCaregiver(db: D1Database, patientID: number, caregiv
     .prepare("DELETE FROM patient_caregiver_links WHERE patient_user_id = ? AND caregiver_user_id = ?")
     .bind(patientID, caregiverID)
     .run();
-  return Number(result.meta.changes ?? 0) > 0;
+  if (Number(result.meta.changes ?? 0) === 0) return false;
+  await auditStatement(db, { kind: "client", id: patientID }, "caregiver.unlink", "user", String(caregiverID), patientID).run();
+  return true;
 }
 
 export function patientCaregivers(db: D1Database, patientID: number): Promise<AppUser[]> {
@@ -165,7 +156,7 @@ function numberValue(values: Record<string, unknown>, key: string): number | nul
   return typeof value === "number" ? value : null;
 }
 
-function outOfRange(kind: string, values: Record<string, unknown>): boolean {
+export function outOfRange(kind: string, values: Record<string, unknown>): boolean {
   if (kind === "heart_rate") {
     const bpm = numberValue(values, "bpm");
     return bpm !== null && (bpm < 50 || bpm > 100);
@@ -190,8 +181,8 @@ export async function patientMetrics(db: D1Database, patientID: number, kind: st
   const cap = limit > 0 && limit <= 200 ? limit : 50;
   const rows = await db
     .prepare(`SELECT e.device_id, e.event_id, e.measurement_type, e.values_json, e.server_received_at
-      FROM events e JOIN device_owners o ON o.device_id = e.device_id
-      WHERE o.patient_user_id = ?
+      FROM events e
+      WHERE e.owner_user_id = ?
         AND (? = '' OR e.measurement_type = ?)
         AND (? = '' OR e.server_received_at >= ?)
         AND (? = '' OR e.server_received_at <= ?)
