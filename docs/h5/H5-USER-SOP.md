@@ -24,7 +24,12 @@ For patients and caregivers. The page works in the browser of a phone. You do no
 | --- | --- |
 | No Data Available | Nothing is stored yet. Take a measurement with healthApp |
 | Uploaded later | The reading waited on the phone before it was sent |
-| Outside reference range | This is not a diagnosis. Ask your doctor |
+| Within reference range | The reading is in the general adult range. Go on as usual |
+| Needs attention | Rest, then measure again. If it stays the same, tell your doctor |
+| Needs prompt assessment | Rest one minute and measure again. If it stays the same, contact a doctor without delay. If you feel very unwell, call the emergency number |
+| Not rated | There is no general range for this reading or this person |
+| Invalid data | Something went wrong in the measurement. Measure again |
+| Older than 24 hours | Take a new measurement |
 | You are offline | Check the internet connection |
 | Your session has ended | Sign in again |
 | Too many attempts | Wait the time shown |

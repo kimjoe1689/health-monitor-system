@@ -56,4 +56,5 @@ The page asks the server every 30 seconds while it is visible. It shows stored r
 - The Go server has the same security rules but does not serve the H5 page or its API.
 - Browser reminders appear only while the page is open. Android Chrome needs a service worker for system notifications, so there the reminder is shown on the page itself.
 - Interface languages are English (default) and Simplified Chinese. The Chinese text has not been reviewed by a second reader.
-- Blood pressure in kPa is shown as sent. It is not compared with the mmHg range and not drawn in the mmHg chart.
+- Blood pressure in kPa is shown as sent. Its status is "Not rated", and it is not drawn in the mmHg chart.
+- The page holds no health limits. The status comes from the server, and medical validation is pending. See [health-rules.md](../health-rules.md).

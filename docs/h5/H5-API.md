@@ -32,7 +32,9 @@ Routes marked **P** take an optional `patient_id`. Without it, the patient is th
 
 Record types: `blood_pressure`, `heart_rate`, `spo2`, `temperature`, `steps`.
 
-A record has `measured_at` (null when the collector had no reliable clock), `received_at`, `uploaded_late`, and `out_of_range` (null when there is no range to compare with).
+A record has `measured_at` (null when the collector had no reliable clock), `received_at`, `uploaded_late`, `out_of_date` (older than 24 hours), `assessment` and `out_of_range` (null when the reading was not compared).
+
+`assessment` is the server's judgement: status, general adult range, color, icon and rule version. `/trends` leaves it out. See [health-rules.md](../health-rules.md).
 
 | Status | Meaning |
 | --- | --- |
