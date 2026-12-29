@@ -4,7 +4,7 @@ About six minutes. Use synthetic accounts only.
 
 ## Prepare
 
-- Start the local server with demo data, or use the deployed site after the owner has approved it.
+- Start the local copy with synthetic data: `npm run demo` in the folder `worker` (Ctrl+C stops it). Use the deployed site only after the owner has approved the release.
 - Open H5 on a phone or in a 390 × 844 browser window. Open the dashboard on the computer.
 - Charge the blood pressure monitor and open healthApp on the Android phone.
 - Keep the screenshots in Appendix A ready in case the network fails.

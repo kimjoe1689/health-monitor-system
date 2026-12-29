@@ -12,6 +12,7 @@
     "check:h5": "node scripts/build-h5.mjs --check",
     "bundle": "npm run build:admin && npm run build:h5 && wrangler deploy --dry-run --outdir deploy-bundle && node scripts/write-schema.mjs",
     "test:e2e": "playwright test",
+    "demo": "node e2e/demo.mjs",
     "check": "npm run typecheck && npm test"
   },
   "dependencies": {
