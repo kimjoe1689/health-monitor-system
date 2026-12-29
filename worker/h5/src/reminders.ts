@@ -6,27 +6,33 @@ let timer = 0;
 let patient = 0;
 let shown = "";
 let times: string[] = [];
+let known = 0;
 
 const localTime = (at = new Date()) => `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
 
-export function setTimes(medications: Medication[]): void {
+export function setTimes(patientId: number, medications: Medication[]): void {
+  known = patientId;
   times = medications.filter((m) => m.status === "active").flatMap((m) => m.reminders.map((r) => r.time));
 }
 
 export function startReminders(patientId: number): void {
   if (timer && patient === patientId) return;
-  stopReminders();
+  if (known !== patientId) times = [];
+  clearInterval(timer);
   patient = patientId;
-  void api<{ medications: Medication[] }>("GET", `/medications${query({ patient_id: patientId })}`).then((d) => {
-    if (patient === patientId) setTimes(d.medications);
-  }, () => {});
   timer = window.setInterval(check, 15_000);
+  // Home and Medications have just loaded the list.
+  if (known === patientId) return;
+  void api<{ medications: Medication[] }>("GET", `/medications${query({ patient_id: patientId })}`).then((d) => {
+    if (patient === patientId) setTimes(patientId, d.medications);
+  }, () => {});
 }
 
 export function stopReminders(): void {
   clearInterval(timer);
   timer = 0;
   patient = 0;
+  known = 0;
   times = [];
 }
 

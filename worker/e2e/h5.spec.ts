@@ -1,0 +1,273 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { PASSWORD, PEOPLE } from "./data.mjs";
+import { addPatient, login as appLogin, addPhone, post, sendReading } from "./seed";
+
+const PAGES = ["home", "monitoring", "history", "medications", "devices", "profile", "help"];
+
+async function signIn(page: Page, who: { username: string }): Promise<void> {
+  await page.goto("/h5/login");
+  await page.getByLabel("Username or Gmail address").fill(who.username);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+}
+
+/** Anyone's own account, so tests that change data do not meet each other. */
+async function newPatient(name: string): Promise<{ username: string; token: string }> {
+  const username = `${name}.${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}@gmail.com`;
+  await addPatient(username, `Demo ${name}`);
+  return { username, token: await appLogin(username) };
+}
+
+const settled = (page: Page) => expect(page.getByText("Loading…")).toHaveCount(0);
+
+test("sign-in, wrong password, sign-out and what stays on the phone", async ({ page, context }) => {
+  await page.goto("/h5/medications");
+  await expect(page).toHaveURL(/\/h5\/login\?error=expired/);
+  await page.getByLabel("Username or Gmail address").fill(PEOPLE.patient.username);
+  await page.getByLabel("Password", { exact: true }).fill("not-the-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("alert")).toHaveText("The username or password is not correct.");
+  await signIn(page, PEOPLE.patient);
+  await expect(page.getByText("Hello, Demo Patient A")).toBeVisible();
+
+  const session = (await context.cookies("http://127.0.0.1/api/v1/h5")).find((c) => c.name === "h5_session");
+  expect(session).toMatchObject({ httpOnly: true, sameSite: "Strict", path: "/api/v1/h5" });
+  for (const name of PAGES) {
+    await page.goto(`/h5/${name}`);
+    await settled(page);
+  }
+  const kept = await page.evaluate(async () => ({ cookie: document.cookie, local: Object.keys(localStorage), session: Object.keys(sessionStorage), caches: "caches" in window ? await caches.keys() : [], workers: "serviceWorker" in navigator ? (await navigator.serviceWorker.getRegistrations()).length : 0 }));
+  expect(kept).toEqual({ cookie: "", local: [], session: [], caches: [], workers: 0 });
+
+  await page.goto("/h5/profile");
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByText("You are signed out.")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+  await expect(page.getByText("Demo Patient A")).toHaveCount(0);
+});
+
+test("a doctor account is turned away", async ({ page }) => {
+  await page.goto("/h5/login");
+  await page.getByLabel("Username or Gmail address").fill(PEOPLE.doctor.username);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("for patients and caregivers");
+});
+
+test("empty account shows no invented data", async ({ page }) => {
+  await signIn(page, PEOPLE.empty);
+  for (const name of ["home", "monitoring", "history", "medications", "devices"]) {
+    await page.goto(`/h5/${name}`);
+    await settled(page);
+    await expect(page.getByText("No Data Available").first()).toBeVisible();
+    await expect(page.locator(".value")).toHaveCount(0);
+  }
+});
+
+test("a phone that signed in uploads a reading and it appears without a reload", async ({ page }) => {
+  const user = await newPatient("ble");
+  await signIn(page, user);
+  await page.goto("/h5/devices");
+  await expect(page.getByText("sign in with this same account")).toBeVisible();
+  const phone = await addPhone(user.token);
+  await page.goto("/h5/monitoring");
+  await expect(page.getByText("The server has not received any data yet.")).toBeVisible();
+  await expect(page.getByText("not a live signal from the device")).toBeVisible();
+  await sendReading(phone.device, phone.token, "e2e-1", Date.now() - 20_000, "blood_pressure", { systolic: 131, diastolic: 84, pulse: 73 });
+  // The page asks on its own every 30 seconds.
+  await expect(page.getByText("131/84")).toBeVisible({ timeout: 40_000 });
+  await sendReading(phone.device, phone.token, "e2e-2", Date.now() - 3 * 86_400_000, "heart_rate", { bpm: 66 });
+  await page.getByRole("button", { name: "Refresh" }).click();
+  const late = page.locator("section", { has: page.getByRole("heading", { name: "Heart rate", exact: true }) });
+  await expect(late.getByText("Older than 24 hours")).toBeVisible();
+  await expect(late.getByText("Uploaded later")).toBeVisible();
+
+  await page.goto("/h5/devices");
+  await expect(page.getByText(/Demo BP Monitor/)).toBeVisible();
+  await page.getByRole("button", { name: "Remove: Demo phone (healthApp)" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
+  await expect(page.getByText("The phone was removed.")).toBeVisible();
+  await expect(sendReading(phone.device, phone.token, "e2e-3", Date.now(), "heart_rate", { bpm: 70 })).rejects.toThrow(/401/);
+  await page.goto("/h5/history");
+  await expect(page.getByText("2 records shown")).toBeVisible();
+});
+
+test("history filters, pages and exports", async ({ page }) => {
+  await signIn(page, PEOPLE.patient);
+  await page.getByRole("link", { name: "History" }).click();
+  await expect(page.getByText("20 records shown")).toBeVisible();
+  await page.getByRole("button", { name: "Load more" }).click();
+  await expect(page.getByText("40 records shown")).toBeVisible();
+  await page.getByLabel("Type").selectOption("heart_rate");
+  const day = (back: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(Date.now() - back * 86_400_000);
+  await page.getByLabel("From date").fill(day(5));
+  await page.getByLabel("To date").fill(day(2));
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(page.getByText("4 records shown")).toBeVisible();
+  await expect(page.locator("main li h2").first()).toHaveText("Heart rate");
+  const file = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download CSV" }).click();
+  expect((await file).suggestedFilename()).toBe("health-records.csv");
+  await page.getByLabel("From date").fill(day(1));
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(page.getByText("The From date is after the To date.")).toBeVisible();
+});
+
+test("trends have a chart, a readout and a table", async ({ page }) => {
+  await signIn(page, PEOPLE.patient);
+  await page.goto("/h5/monitoring");
+  const chart = page.getByRole("img", { name: /Blood pressure, \d+ readings/ });
+  await expect(chart).toBeVisible();
+  await page.getByLabel("Period").selectOption("7");
+  await expect(page.getByRole("img", { name: /Blood pressure, 7 readings/ })).toBeVisible();
+  await page.getByText("Show as table").first().click();
+  await expect(page.getByRole("columnheader", { name: "Diastolic" })).toBeVisible();
+});
+
+test("medication: times are added by a person, a dose is recorded once", async ({ page, request }) => {
+  const user = await newPatient("med");
+  const doctor = await appLogin(PEOPLE.doctor.username);
+  const id = async (token: string): Promise<number> => (await (await request.get("/api/v1/auth/me", { headers: { Authorization: `Bearer ${token}` } })).json()).id;
+  const doctorID = await id(doctor);
+  await post("/api/v1/patient/select-doctor", { doctor_user_id: doctorID }, user.token);
+  await post("/api/v1/doctor/prescriptions", { patient_user_id: await id(user.token), medication_name: "Demo Medicine C", dosage: "1 tablet", frequency: "Twice a day", duration_days: 7, instructions: "" }, doctor);
+  await signIn(page, user);
+  await page.goto("/h5/medications");
+  await expect(page.getByText("Twice a day")).toBeVisible();
+  await expect(page.getByText("no time is assumed")).toBeVisible();
+  await page.getByLabel("Add a reminder time").first().fill("08:00");
+  await page.getByRole("button", { name: /Add a reminder time/ }).click();
+  const today = page.getByRole("region", { name: "Today" });
+  await expect(today.getByText("Not recorded")).toBeVisible();
+  await today.getByRole("button", { name: /Mark as taken/ }).click();
+  await expect(today.getByText("Taken", { exact: true })).toBeVisible();
+  await expect(today.getByRole("button")).toHaveCount(0);
+  await expect(page.getByText(/by the patient/)).toBeVisible();
+  await expect(page.getByText("Missed")).toHaveCount(0);
+  await page.getByRole("button", { name: /Remove 08:00/ }).click();
+  await expect(today.getByText("No reminder times are set.")).toBeVisible();
+});
+
+test("a due reminder appears on the open page", async ({ page }) => {
+  await signIn(page, PEOPLE.empty);
+  await page.route("**/api/v1/h5/medications*", async (route) => {
+    await route.fulfill({ json: { medications: [{ id: 1, name: "Private name", dosage: "1", frequency: "x", duration_days: 1, instructions: "", status: "active", doctor_name: "d", created_at: "2026-12-01T00:00:00Z", reminders: [{ id: 1, time: "21:15" }] }], intakes: [] } });
+  });
+  await page.clock.install({ time: new Date("2026-12-29T21:14:30+08:00") });
+  await page.goto("/h5/help");
+  await settled(page);
+  await page.clock.runFor(60_000);
+  await expect(page.locator("#due")).toHaveText("It is 21:15. Please check your medication list.");
+  await expect(page.locator("#due")).not.toContainText("Private name");
+});
+
+test("a caregiver sees only the patients who added them, and loses access at once", async ({ page, browser }) => {
+  const patient = await newPatient("cared");
+  await signIn(page, patient);
+  await page.goto("/h5/profile");
+  await page.getByLabel("Caregiver's username or Gmail address").fill(PEOPLE.caregiver.username);
+  await page.getByRole("button", { name: "Add a caregiver" }).click();
+  await expect(page.getByRole("heading", { name: "Demo Caregiver A" })).toBeVisible();
+
+  const { defaultBrowserType: _type, ...options } = test.info().project.use as Record<string, unknown>;
+  const context = await browser.newContext(options);
+  const other = await context.newPage();
+  await signIn(other, PEOPLE.caregiver);
+  await other.getByLabel("Viewing").selectOption({ label: "Demo cared" });
+  await expect(other.getByText("You are viewing this person as a caregiver.")).toBeVisible();
+  await other.goto("/h5/devices");
+  await expect(other.getByText("Only the patient can add or remove a phone.")).toBeVisible();
+  await expect(other.locator("#person option", { hasText: "Demo Patient B" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Remove: Demo Caregiver A" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
+  await expect(page.getByText("No caregiver added.")).toBeVisible();
+  await other.goto("/h5/monitoring");
+  await settled(other);
+  await expect(other.locator("#person option", { hasText: "Demo cared" })).toHaveCount(0);
+  await context.close();
+});
+
+test("network loss is shown and the page recovers", async ({ page, context }) => {
+  await signIn(page, PEOPLE.patient);
+  await page.getByRole("link", { name: "Monitoring" }).click();
+  await expect(page.locator(".value").first()).toBeVisible();
+  await context.setOffline(true);
+  await expect(page.getByText("You are offline.")).toBeVisible();
+  await page.getByRole("link", { name: "History" }).click();
+  await expect(page.getByText("There is no connection to the server.")).toBeVisible();
+  await context.setOffline(false);
+  await expect(page.getByText("20 records shown")).toBeVisible();
+  await expect(page.getByText("You are offline.")).toBeHidden();
+});
+
+test("a server fault offers a retry, an ended session goes to sign-in", async ({ page }) => {
+  const user = await newPatient("ended");
+  await signIn(page, user);
+  await page.route("**/api/v1/h5/records*", (route) => route.fulfill({ status: 503, json: { error: "schema unavailable" } }));
+  await page.getByRole("link", { name: "History" }).click();
+  await expect(page.getByText("The server did not answer correctly.")).toBeVisible();
+  await page.unroute("**/api/v1/h5/records*");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("No Data Available")).toBeVisible();
+  await post("/api/v1/auth/logout", { all: true }, user.token);
+  await page.getByRole("link", { name: "Medications" }).click();
+  await expect(page.getByText("Your session has ended.")).toBeVisible();
+});
+
+test("every page fits, is large enough to touch and passes the accessibility rules", async ({ page }) => {
+  test.setTimeout(120_000);
+  const problems: string[] = [];
+  page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
+  page.on("pageerror", (e) => problems.push(String(e)));
+  const check = async (label: string) => {
+    const small = await page.evaluate(() => {
+      const wide = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+      const targets = [...document.querySelectorAll<HTMLElement>("button, select, input, summary, .button, nav a")].filter((n) => n.offsetParent !== null || getComputedStyle(n).position === "fixed").map((n) => ({ n: n.textContent?.slice(0, 20) || n.id, r: n.getBoundingClientRect() })).filter(({ r }) => r.width > 0 && (r.width < 44 || r.height < 44)).map(({ n, r }) => `${n} ${r.width}x${r.height}`);
+      return { wide, targets, body: parseFloat(getComputedStyle(document.body).fontSize) };
+    });
+    expect(small, label).toMatchObject({ wide: 0, targets: [] });
+    expect(small.body).toBeGreaterThanOrEqual(16);
+  };
+  await page.goto("/h5/login");
+  await expect(page.getByLabel("Language")).toBeVisible();
+  await check("login");
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].html}`), "login").toEqual([]);
+  await signIn(page, PEOPLE.patient);
+  for (const name of PAGES) {
+    await page.goto(`/h5/${name}`);
+    await settled(page);
+    await check(name);
+    expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0].html}`), name).toEqual([]);
+  }
+  await page.getByRole("link", { name: "Profile" }).click();
+  await page.getByRole("button", { name: "Large" }).click();
+  await page.getByLabel("Language").selectOption("zh-CN");
+  await expect(page.getByRole("heading", { level: 1, name: "我的" })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const name of PAGES) {
+    await page.goto(`/h5/${name}`);
+    await expect(page.getByText("正在加载…")).toHaveCount(0);
+    await check(`${name}, 320 px, large text, Chinese`);
+  }
+  await page.goto("/h5/profile");
+  await page.getByLabel("语言").selectOption("en");
+  for (const name of PAGES) {
+    await page.goto(`/h5/${name}`);
+    await settled(page);
+    await check(`${name}, 320 px, large text, English`);
+  }
+  // No content security policy report, script error or failed request.
+  expect(problems.filter((p) => !p.includes("401"))).toEqual([]);
+});
+
+test("server text cannot become markup", async ({ page }) => {
+  const username = `markup.${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}@gmail.com`;
+  await addPatient(username, "<img src=x onerror=alert(1)>");
+  await signIn(page, { username });
+  await expect(page.getByText("Hello, <img src=x onerror=alert(1)>")).toBeVisible();
+  await expect(page.locator("main img")).toHaveCount(0);
+});

@@ -51,7 +51,7 @@ const tag = (kind: string, name: string, text: string) => h("span", { class: `ta
 function tags(reading: Reading, latest: boolean): Node | null {
   const at = Date.parse(reading.measured_at ?? reading.received_at);
   const list = [
-    reading.type === "steps" ? null : reading.out_of_range ? tag("warn", "alert", t("tag.range")) : tag("ok", "ok", t("tag.within")),
+    reading.out_of_range === null ? null : reading.out_of_range ? tag("warn", "alert", t("tag.range")) : tag("ok", "ok", t("tag.within")),
     latest && Date.now() - at > DAY ? tag("", "clock", t("tag.old")) : null,
     reading.uploaded_late ? tag("", "clock", t("tag.late")) : null,
   ].filter((item) => item !== null);
@@ -92,7 +92,7 @@ const isoSeconds = (at: Date) => at.toISOString().replace(/\.\d{3}Z$/, "Z");
 type Meds = { medications: Medication[]; intakes: Intake[] };
 async function medications(ctx: Context): Promise<Meds> {
   const data = await api<Meds>("GET", `/medications${query({ patient_id: ctx.patientId, since: isoSeconds(startOfDay(7)) })}`);
-  setTimes(data.medications);
+  setTimes(ctx.patientId, data.medications);
   return data;
 }
 
@@ -173,7 +173,7 @@ export async function monitoringPage(ctx: Context): Promise<Node> {
     cards.replaceChildren(
       ...(data.latest.length === 0 ? [h("p", { class: "empty" }, t("empty"))] : data.latest.map((r) => h("section", { class: "card" }, h("h2", null, word("type", r.type)), ...readingBody(r, true)))),
     );
-    checked.textContent = `${received(data.last_received_at)} ${t("mon.checked", { time: timeOnly(Date.now()) })}`;
+    checked.replaceChildren(received(data.last_received_at), h("br"), t("mon.checked", { time: timeOnly(Date.now()) }));
   };
   paint(await overview(ctx));
   const refresh = async () => {
@@ -197,7 +197,7 @@ export async function monitoringPage(ctx: Context): Promise<Node> {
     if (mine !== asked) return;
     charts.replaceChildren(
       ...([["blood_pressure", "mmHg", a, bp], ["heart_rate", "bpm", b, hr]] as const).map(([type, unit, data, series]) =>
-        h("section", { class: "card" }, h("h3", null, `${word("type", type)} (${unit})`), trend(type, data.points, series), data.truncated && h("p", { class: "muted" }, t("chart.cut"))),
+        h("section", { class: "card" }, h("h3", null, `${word("type", type)} (${unit})`), trend(type, data.points.filter((p) => type !== "blood_pressure" || p.unit === unit), series), data.truncated && h("p", { class: "muted" }, t("chart.cut"))),
       ),
     );
   };
@@ -234,7 +234,7 @@ export async function historyPage(ctx: Context): Promise<Node> {
     const data = await api<{ records: Reading[]; next_cursor: string | null }>("GET", `/records${query({ ...filter, limit: 20, cursor: fresh ? "" : cursor })}`);
     cursor = data.next_cursor;
     if (fresh) list.replaceChildren();
-    list.append(...data.records.map((r) => h("li", null, h("h3", null, word("type", r.type)), ...readingBody(r, false))));
+    list.append(...data.records.map((r) => h("li", null, h("h2", null, word("type", r.type)), ...readingBody(r, false))));
     more.hidden = cursor === null;
     count.textContent = t("hist.count", { n: list.childElementCount });
     holder.replaceChildren(...(list.childElementCount ? [count, list, more] : [h("p", { class: "empty" }, t("empty"))]));
@@ -372,12 +372,6 @@ export async function medicationsPage(ctx: Context): Promise<Node> {
 export async function devicesPage(ctx: Context): Promise<Node> {
   const { collectors } = await api<{ collectors: Collector[] }>("GET", `/devices${query({ patient_id: ctx.patientId })}`);
   const own = ctx.me.people.some((p) => p.id === ctx.patientId && p.relation === "self");
-  const codeBox = h("div", { "aria-live": "polite" });
-  const pair = async (device?: string) => {
-    const issued = await api<{ code: string; expires_at: string }>("POST", "/devices/pairing-code", device ? { device_id: device } : {});
-    codeBox.replaceChildren(h("section", { class: "card" }, h("h2", null, t("dev.code")), h("p", { class: "code" }, issued.code), h("p", null, t("dev.pairHow", { time: timeOnly(issued.expires_at) }))));
-    codeBox.scrollIntoView({ block: "center" });
-  };
   const remove = async (id: string) => {
     if (!(await confirmBox(t("dev.unbindTitle"), t("dev.unbindText"), t("dev.unbind"), t("cancel")))) return;
     await api("POST", `/devices/${encodeURIComponent(id)}/unbind`);
@@ -402,13 +396,14 @@ export async function devicesPage(ctx: Context): Promise<Node> {
               h("p", { class: "muted small" }, c.id),
               h("p", { class: "tags" }, c.authorised ? tag("ok", "ok", t("dev.authorised")) : tag("warn", "alert", t("dev.notAuthorised"))),
               h("dl", { class: "facts" }, fact(t("dev.lastSync"), c.last_received_at ? dateTime(c.last_received_at) : t("dev.never")), c.sensors.length ? fact(t("dev.sensors"), h("ul", null, ...c.sensors.map((s) => h("li", null, `${s.model} (${dateTime(s.last_received_at)})`)))) : null),
-              own && h("div", { class: "row" }, action(t("dev.pairAgain"), "plain", ctx, () => pair(c.id)), action(t("dev.unbind"), "danger", ctx, () => remove(c.id), `${t("dev.unbind")}: ${c.name}`)),
+              own && h("div", { class: "row" }, action(t("dev.unbind"), "danger", ctx, () => remove(c.id), `${t("dev.unbind")}: ${c.name}`)),
             ),
           ),
         ),
     h("p", { class: "muted" }, t("dev.syncNote")),
-    codeBox,
-    own ? action(t("dev.pairNew"), "", ctx, () => pair()) : h("p", { class: "muted" }, t("dev.readonly")),
+    own
+      ? h("section", { class: "card" }, h("h2", null, t("dev.add")), h("p", null, t("dev.addHow")), h("a", { class: "button plain", href: "/download/healthApp.apk", download: true }, t("dev.app")))
+      : h("p", { class: "muted" }, t("dev.readonly")),
   );
 }
 

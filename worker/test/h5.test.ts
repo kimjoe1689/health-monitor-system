@@ -119,7 +119,6 @@ describe("H5 access to patients", () => {
 
   it("keeps patient-only actions from caregivers", async () => {
     expect((await web("GET", "/caregivers", cc)).status).toBe(403);
-    expect((await web("POST", "/devices/pairing-code", cc, {})).status).toBe(403);
     expect((await web("POST", "/devices/h5-dev-1/unbind", cc, {})).status).toBe(403);
   });
 
@@ -161,6 +160,13 @@ describe("H5 readings", () => {
     expect(await plan("AND e.measurement_type = 'heart_rate'")).not.toContain("TEMP B-TREE");
     expect(await plan("")).toMatch(/idx_events_vitals_time/);
     expect(await plan("")).not.toContain("TEMP B-TREE");
+  });
+
+  it("does not judge a kPa reading by the mmHg range", async () => {
+    const user = await person("h5.kpa", "patient");
+    const token = await collector("h5-dev-kpa", user.token);
+    expect((await upload("h5-dev-kpa", token, "h5-kpa", { unit: "kPa", wall_time_utc: iso(-60_000), values: { systolic: 16.5, diastolic: 10.6 } })).status).toBe(201);
+    expect((await web("GET", "/overview", await signIn(user.email))).json.latest[0]).toMatchObject({ unit: "kPa", out_of_range: null });
   });
 
   it("filters, pages without gaps and draws trends in time order", async () => {
@@ -235,28 +241,20 @@ describe("H5 medications", () => {
 });
 
 describe("H5 devices", () => {
-  it("connects a phone by code, shows its upload, and keeps history after removal", async () => {
+  it("lists the phone that signed in, shows its upload, and keeps history after removal", async () => {
     const user = await person("h5.pairing", "patient");
     const uc = await signIn(user.email);
-    const first = await web("POST", "/devices/pairing-code", uc, {});
-    const issued = await web("POST", "/devices/pairing-code", uc, {});
-    expect(issued.status, issued.text).toBe(201);
-    expect(issued.json.device_id, "an unused phone is reused").toBe(first.json.device_id);
-    const old = await call("POST", "/api/v1/devices/pair", { code: first.json.code, device_id: first.json.device_id }, "", { "cf-connecting-ip": nextIP() });
-    expect(old.status, "a newer code replaces the old one").not.toBe(201);
-    const paired = await call("POST", "/api/v1/devices/pair", { code: issued.json.code }, "", { "cf-connecting-ip": nextIP() });
-    expect([200, 201], paired.text).toContain(paired.status);
-    const id = issued.json.device_id;
-    expect((await upload(id, paired.json.token, "h5-pair-1", { wall_time_utc: iso(-30_000) })).status).toBe(201);
+    const id = "h5-own-phone";
+    const phone = await collector(id, user.token);
+    expect((await upload(id, phone, "h5-pair-1", { wall_time_utc: iso(-30_000) })).status).toBe(201);
     const list = (await web("GET", "/devices", uc)).json.collectors;
     expect(list).toHaveLength(1);
     expect(list[0]).toMatchObject({ id, authorised: true, sensors: [{ model: "Synthetic BP" }] });
-    expect((await web("POST", "/devices/pairing-code", oc, { device_id: id })).status, "someone else's phone").toBe(404);
     expect((await web("POST", `/devices/${id}/unbind`, oc, {})).status).toBe(404);
     expect((await web("POST", `/devices/${id}/unbind`, uc, {})).status).toBe(200);
     expect((await web("GET", "/devices", uc)).json.collectors).toEqual([]);
     expect((await web("GET", "/records", uc)).json.records).toHaveLength(1);
-    expect((await upload(id, paired.json.token, "h5-pair-2")).status, "token ended with the binding").toBe(401);
+    expect((await upload(id, phone, "h5-pair-2")).status, "token ended with the binding").toBe(401);
   });
 });
 

@@ -18,7 +18,7 @@ export type Reading = {
   measured_at: string | null;
   received_at: string;
   uploaded_late: boolean;
-  out_of_range: boolean;
+  out_of_range: boolean | null;
 };
 export type Person = { id: number; display_name: string; relation: "self" | "caregiver" };
 export type Account = { id: number; display_name: string; email: string; username: string };
@@ -53,9 +53,21 @@ export type Collector = {
 
 export const BASE = "/api/v1/h5";
 
+// Requests still open when the page goes away would hold a connection.
+let page = new AbortController();
+addEventListener("pagehide", () => page.abort());
+addEventListener("pageshow", () => {
+  if (page.signal.aborted) page = new AbortController();
+});
+
 /** status 0 means the server could not be reached. */
 export async function api<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const stop = new AbortController();
+  const cancel = () => stop.abort();
+  const timer = setTimeout(cancel, 15_000);
+  page.signal.addEventListener("abort", cancel, { once: true });
   let response: Response;
+  let data: unknown;
   try {
     response = await fetch(BASE + path, {
       method,
@@ -63,12 +75,21 @@ export async function api<T>(method: string, path: string, body?: unknown): Prom
       cache: "no-store",
       headers: { "X-H5-Client": "1", ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(15_000),
+      signal: stop.signal,
     });
+    // A body that is not JSON is a server fault. A body that stops coming is a network fault.
+    const text = await response.text();
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = null;
+    }
   } catch {
     throw new ApiError(0, "network");
+  } finally {
+    clearTimeout(timer);
+    page.signal.removeEventListener("abort", cancel);
   }
-  const data: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     const code = data && typeof data === "object" && "error" in data ? String(data.error) : "";
     throw new ApiError(response.status, code, Number(response.headers.get("retry-after") ?? 0));

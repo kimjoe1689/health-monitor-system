@@ -33,8 +33,9 @@ if (process.argv.includes("--check")) {
   }
   console.log("public/h5 is up to date");
 } else {
-  rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
+  // The folder itself stays, so a running `wrangler dev` keeps watching it.
+  for (const name of readdirSync(out)) if (!(name in files)) rmSync(join(out, name));
   for (const [name, body] of Object.entries(files)) writeFileSync(join(out, name), body);
   console.log(Object.entries(files).map(([name, body]) => `${name} ${Buffer.byteLength(body)} B`).join("\n"));
 }

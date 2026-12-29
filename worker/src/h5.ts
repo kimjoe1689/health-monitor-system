@@ -30,7 +30,6 @@ import {
 } from "./monitor";
 import { unbindOwn } from "./ownership";
 import { auditStatement, endSession, type Attempt } from "./security";
-import { issuePairingCode } from "./store";
 import { formatRFC3339, nowNano, parseRFC3339 } from "./time";
 
 const COOKIE = "h5_session";
@@ -139,7 +138,8 @@ function record(row: EventRow): Record<string, unknown> {
     measured_at: row.wall_time_utc,
     received_at: row.server_received_at,
     uploaded_late: Number.isFinite(measured) && received - measured > LATE_MS,
-    out_of_range: outOfRange(row.measurement_type, values),
+    /** null when there is no range to compare with: steps, or a cuff that reports kPa. */
+    out_of_range: row.measurement_type === "steps" || (row.measurement_type === "blood_pressure" && row.unit !== "mmHg") ? null : outOfRange(row.measurement_type, values),
   };
 }
 
@@ -262,13 +262,14 @@ export function mountH5(app: Hono<{ Bindings: Env }>, deps: Deps): void {
     const who = await me(c);
     if (who instanceof Response) return who;
     const patient = who.roles.includes("patient");
-    const [cared, profile, doctor] = await Promise.all([
+    const [cared, profile, doctor, login] = await Promise.all([
       who.roles.includes("caregiver") ? caregiverPatients(c.env.DB, who.user.id) : Promise.resolve([]),
       patient ? c.env.DB.prepare("SELECT age_years, sex FROM patient_profiles WHERE app_user_id = ?").bind(who.user.id).first<{ age_years: number; sex: string }>() : null,
       patient ? selectedDoctor(c.env.DB, who.user.id) : null,
+      c.env.DB.prepare("SELECT COALESCE(username, '') AS username FROM app_users WHERE id = ?").bind(who.user.id).first<{ username: string }>(),
     ]);
     return reply(200, {
-      user: person(who.user),
+      user: { ...person(who.user), username: login?.username ?? "" },
       roles: who.roles,
       people: [
         ...(patient ? [{ id: who.user.id, display_name: who.user.display_name, relation: "self" }] : []),
@@ -451,40 +452,6 @@ export function mountH5(app: Hono<{ Bindings: Env }>, deps: Deps): void {
         sensors: models.results.filter((m) => m.device_id === row.device_id).map((m) => ({ model: m.model, kind: m.kind, last_received_at: m.last_received_at })),
       })),
     });
-  });
-
-  // A pairing code is how a phone gets a device token without knowing the
-  // password. A code for a new collector creates it already owned by the patient.
-  app.post(`${API}/devices/pairing-code`, async (c) => {
-    const who = await self(c);
-    if (who instanceof Response) return who;
-    const body = await deps.readJSON(c.req.raw);
-    if (!body.ok) return reply(400, { error: "invalid JSON" });
-    let id = typeof body.value.device_id === "string" ? body.value.device_id : "";
-    if (id !== "") {
-      const own = await c.env.DB.prepare("SELECT 1 FROM devices WHERE device_id = ? AND owner_user_id = ?").bind(id, who.user.id).first();
-      if (!own) return reply(404, { error: "device not found" });
-    } else {
-      // Reuse a collector that was prepared but never paired, so repeated taps do not pile up rows.
-      const spare = await c.env.DB.prepare(
-        `SELECT device_id FROM devices d WHERE owner_user_id = ? AND device_id LIKE 'phone-%'
-           AND NOT EXISTS (SELECT 1 FROM device_tokens t WHERE t.device_id = d.device_id) LIMIT 1`,
-      ).bind(who.user.id).first<{ device_id: string }>();
-      id = spare?.device_id ?? `phone-${crypto.randomUUID().replaceAll("-", "")}`;
-      if (!spare) {
-        const now = nowNano();
-        await c.env.DB.batch([
-          c.env.DB.prepare("INSERT INTO devices(device_id, name, created_at, owner_user_id) VALUES (?, 'healthApp', ?, ?)").bind(id, now, who.user.id),
-          c.env.DB.prepare("INSERT INTO device_owners(device_id, patient_user_id, created_at) VALUES (?, ?, ?)").bind(id, who.user.id, now),
-          auditStatement(c.env.DB, { kind: "client", id: who.user.id }, "device.bind", "device", id, who.user.id),
-        ]);
-      }
-    }
-    await c.env.DB.prepare("UPDATE pairing_codes SET used_at = ? WHERE device_id = ? AND used_at IS NULL").bind(nowNano(), id).run();
-    const issued = await issuePairingCode(c.env.DB, id);
-    if (!issued) return reply(404, { error: "device not found" });
-    await auditStatement(c.env.DB, { kind: "client", id: who.user.id }, "device.pairing.issue", "device", id, who.user.id).run();
-    return reply(201, { code: issued.code, expires_at: issued.expires_at, device_id: id });
   });
 
   app.post(`${API}/devices/:id/unbind`, async (c) => {
