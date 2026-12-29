@@ -20,6 +20,7 @@ export interface StoredRow {
   canonical_json: string;
   payload_hash: string;
   server_received_at: string;
+  owner_user_id?: number | null;
   owner_username?: string;
   owner_name?: string;
 }
@@ -323,7 +324,7 @@ export async function listEvents(db: D1Database, limit: number, owner = ""): Pro
   const rows = name
     ? await db
         .prepare(
-          `SELECT e.canonical_json, e.payload_hash, e.server_received_at,
+          `SELECT e.canonical_json, e.payload_hash, e.server_received_at, e.owner_user_id,
                   u.username AS owner_username, COALESCE(u.display_name, '') AS owner_name
            FROM app_users u
            CROSS JOIN events e ON e.owner_user_id = u.id
@@ -335,7 +336,7 @@ export async function listEvents(db: D1Database, limit: number, owner = ""): Pro
         .all<StoredRow>()
     : await db
         .prepare(
-          `SELECT e.canonical_json, e.payload_hash, e.server_received_at,
+          `SELECT e.canonical_json, e.payload_hash, e.server_received_at, e.owner_user_id,
                   COALESCE(u.username, '') AS owner_username, COALESCE(u.display_name, '') AS owner_name
            FROM (
              SELECT canonical_json, payload_hash, server_received_at, owner_user_id, event_id
@@ -349,6 +350,17 @@ export async function listEvents(db: D1Database, limit: number, owner = ""): Pro
         .bind(capped)
         .all<StoredRow>();
   return rows.results;
+}
+
+/** Ages of the people in these rows, one row read for each person. Unknown ages are left out. */
+export async function ownerAges(db: D1Database, rows: StoredRow[]): Promise<Map<number, number>> {
+  const ids = [...new Set(rows.flatMap((row) => (row.owner_user_id ? [row.owner_user_id] : [])))];
+  if (ids.length === 0) return new Map();
+  const found = await db
+    .prepare(`SELECT app_user_id, age_years FROM patient_profiles WHERE app_user_id IN (${ids.map(() => "?").join(",")})`)
+    .bind(...ids)
+    .all<{ app_user_id: number; age_years: number }>();
+  return new Map(found.results.map((row) => [row.app_user_id, num(row.age_years)]));
 }
 
 export async function listAllEvents(db: D1Database): Promise<StoredRow[]> {

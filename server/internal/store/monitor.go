@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/kimjoe1689/health-monitor-system/server/internal/rules"
 )
 
 type GoogleSettings struct {
@@ -27,7 +29,10 @@ type MetricPoint struct {
 	At         time.Time      `json:"server_received_at"`
 	Values     map[string]any `json:"values"`
 	OutOfRange bool           `json:"out_of_range"`
-	EventID    string         `json:"event_id"`
+	OutOfDate  bool           `json:"out_of_date"`
+	// Assessment is null for a type without a reference range.
+	Assessment *rules.Assessment `json:"assessment"`
+	EventID    string            `json:"event_id"`
 }
 
 type Intake struct {
@@ -200,14 +205,15 @@ func (s *Store) PatientMetrics(ctx context.Context, patientID int64, kind, from,
 		limit = 50
 	}
 	rows, err := s.read.QueryContext(ctx, `
-		SELECT e.device_id, e.event_id, e.measurement_type, e.values_json, e.server_received_at
+		SELECT e.device_id, e.event_id, e.measurement_type, e.values_json, e.server_received_at, e.unit, e.wall_time_utc,
+		       COALESCE((SELECT age_years FROM patient_profiles WHERE app_user_id = ?), 0)
 		FROM events e
 		WHERE e.owner_user_id = ?
 		  AND (? = '' OR e.measurement_type = ?)
 		  AND (? = '' OR e.server_received_at >= ?)
 		  AND (? = '' OR e.server_received_at <= ?)
 		ORDER BY e.server_received_at DESC
-		LIMIT ?`, patientID, kind, kind, from, from, to, to, limit)
+		LIMIT ?`, patientID, patientID, kind, kind, from, from, to, to, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -215,8 +221,10 @@ func (s *Store) PatientMetrics(ctx context.Context, patientID int64, kind, from,
 	out := []MetricPoint{}
 	for rows.Next() {
 		var point MetricPoint
-		var values, at string
-		if err := rows.Scan(&point.DeviceID, &point.EventID, &point.Type, &values, &at); err != nil {
+		var values, at, unit string
+		var wall sql.NullString
+		var age int
+		if err := rows.Scan(&point.DeviceID, &point.EventID, &point.Type, &values, &at, &unit, &wall, &age); err != nil {
 			return nil, err
 		}
 		parsed, err := time.Parse(time.RFC3339Nano, at)
@@ -225,7 +233,9 @@ func (s *Store) PatientMetrics(ctx context.Context, patientID int64, kind, from,
 		}
 		point.At = parsed
 		_ = json.Unmarshal([]byte(values), &point.Values)
-		point.OutOfRange = outOfRange(point.Type, point.Values)
+		point.Assessment = rules.Evaluate(point.Type, unit, point.Values, age)
+		point.OutOfRange = point.Assessment.OutOfRange()
+		point.OutOfDate = outOfDate(&wall.String, parsed)
 		out = append(out, point)
 	}
 	return out, rows.Err()
@@ -378,38 +388,13 @@ func maskSecret(secret string) string {
 	return "••••" + secret[len(secret)-4:]
 }
 
-func outOfRange(kind string, values map[string]any) bool {
-	num := func(key string) (float64, bool) {
-		value, ok := values[key]
-		if !ok {
-			return 0, false
-		}
-		switch n := value.(type) {
-		case float64:
-			return n, true
-		case int:
-			return float64(n), true
-		default:
-			return 0, false
+// outOfDate uses the time of measurement, or the receipt time when the collector had no reliable clock.
+func outOfDate(wall *string, received time.Time) bool {
+	at := received
+	if wall != nil {
+		if measured, err := time.Parse(time.RFC3339Nano, *wall); err == nil {
+			at = measured
 		}
 	}
-	switch kind {
-	case "heart_rate":
-		if bpm, ok := num("bpm"); ok {
-			return bpm < 50 || bpm > 100
-		}
-	case "blood_pressure":
-		sys, okS := num("systolic")
-		dia, okD := num("diastolic")
-		return (okS && (sys < 90 || sys > 140)) || (okD && (dia < 60 || dia > 90))
-	case "spo2":
-		if spo2, ok := num("spo2"); ok {
-			return spo2 < 95
-		}
-	case "temperature":
-		if c, ok := num("celsius"); ok {
-			return c < 36 || c > 37.5
-		}
-	}
-	return false
+	return rules.OutOfDate(at, time.Now())
 }

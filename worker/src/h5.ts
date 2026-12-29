@@ -22,13 +22,13 @@ import {
   caregiverLinked,
   caregiverPatients,
   linkCaregiver,
-  outOfRange,
   patientCaregivers,
   readGoogle,
   recordIntake,
   unlinkCaregiver,
 } from "./monitor";
 import { unbindOwn } from "./ownership";
+import { evaluate, outOfDate, outOfRange } from "./rules";
 import { auditStatement, endSession, type Attempt } from "./security";
 import { formatRFC3339, nowNano, parseRFC3339 } from "./time";
 
@@ -127,9 +127,11 @@ type EventRow = {
   server_received_at: string;
   values_json: string;
   at: string;
+  age_years: number | null;
 };
 
-const COLS = `e.device_id, e.event_id, e.measurement_type, e.unit, e.sensor_model, e.wall_time_utc, e.server_received_at, e.values_json, ${TIME} AS at`;
+/** The age is one row for each query, not one for each reading. The first argument is the patient. */
+const COLS = `e.device_id, e.event_id, e.measurement_type, e.unit, e.sensor_model, e.wall_time_utc, e.server_received_at, e.values_json, ${TIME} AS at, (SELECT age_years FROM patient_profiles WHERE app_user_id = ?) AS age_years`;
 
 function record(row: EventRow): Record<string, unknown> {
   let values: Record<string, unknown> = {};
@@ -140,6 +142,7 @@ function record(row: EventRow): Record<string, unknown> {
   }
   const measured = row.wall_time_utc ? Date.parse(row.wall_time_utc) : NaN;
   const received = Date.parse(row.server_received_at);
+  const assessment = evaluate(row.measurement_type, row.unit, values, row.age_years ?? 0);
   return {
     id: `${row.device_id}/${row.event_id}`,
     type: row.measurement_type,
@@ -151,8 +154,10 @@ function record(row: EventRow): Record<string, unknown> {
     measured_at: row.wall_time_utc,
     received_at: row.server_received_at,
     uploaded_late: Number.isFinite(measured) && received - measured > LATE_MS,
-    /** null when there is no range to compare with: steps, or a cuff that reports kPa. */
-    out_of_range: row.measurement_type === "steps" || (row.measurement_type === "blood_pressure" && row.unit !== "mmHg") ? null : outOfRange(row.measurement_type, values),
+    /** null when the reading was not compared with a range, for example steps or a cuff that reports kPa. */
+    out_of_range: assessment === null || assessment.severity === null ? null : outOfRange(assessment),
+    out_of_date: outOfDate(row.wall_time_utc ?? row.server_received_at),
+    assessment,
   };
 }
 
@@ -190,7 +195,7 @@ function readings(db: D1Database, patientID: number, f: { type?: string; from?: 
   if (f.from) add(`${TIME} >= ?`, f.from);
   if (f.to) add(`${TIME} < ?`, f.to);
   if (f.before) add(`(${TIME}, e.device_id, e.event_id) < (?, ?, ?)`, ...f.before);
-  return db.prepare(`SELECT ${COLS} FROM events e WHERE ${where.join(" AND ")} ${NEWEST} LIMIT ?`).bind(...args, limit);
+  return db.prepare(`SELECT ${COLS} FROM events e WHERE ${where.join(" AND ")} ${NEWEST} LIMIT ?`).bind(patientID, ...args, limit);
 }
 
 export function mountH5(app: Hono<{ Bindings: Env }>, deps: Deps): void {
@@ -337,7 +342,9 @@ export function mountH5(app: Hono<{ Bindings: Env }>, deps: Deps): void {
     if ("error" in f) return reply(400, f);
     if (f.type === "") return reply(400, { error: "type is required" });
     const rows = await readings(c.env.DB, about.id, f, 301).all<EventRow>();
-    return reply(200, { points: rows.results.slice(0, 300).reverse().map(record), truncated: rows.results.length > 300 });
+    // The chart does not show a status, and 300 assessments would be most of the answer.
+    const point = (row: EventRow) => ({ ...record(row), assessment: undefined });
+    return reply(200, { points: rows.results.slice(0, 300).reverse().map(point), truncated: rows.results.length > 300 });
   });
 
   app.get(`${API}/export.csv`, async (c) => {

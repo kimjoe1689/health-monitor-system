@@ -19,6 +19,19 @@ export type Reading = {
   received_at: string;
   uploaded_late: boolean;
   out_of_range: boolean | null;
+  out_of_date: boolean;
+  /** Judged by the server. null for a type without a reference range, such as steps. Not sent with trends. */
+  assessment?: Assessment | null;
+};
+export type Assessment = {
+  status: string;
+  severity: number | null;
+  label_key: string;
+  color: string;
+  icon: string;
+  recommendation_key: string;
+  reference_range: string;
+  rule_version: string;
 };
 export type Person = { id: number; display_name: string; relation: "self" | "caregiver" };
 export type Account = { id: number; display_name: string; email: string; username: string };

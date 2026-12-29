@@ -281,16 +281,16 @@
   "susUnanswered": "Unanswered",
   "susSubmit": "Save questionnaire",
   "susNext": "Next",
-  "susQ1": "I think that I would like to use this bedside collection app frequently.",
-  "susQ2": "I found the app unnecessarily complex.",
-  "susQ3": "I thought the app was easy to use.",
-  "susQ4": "I think that I would need the support of a technical person to be able to use it.",
-  "susQ5": "I found the various functions in the app were well integrated.",
-  "susQ6": "I thought there was too much inconsistency in the app.",
-  "susQ7": "I would imagine that most people would learn to use it very quickly.",
-  "susQ8": "I found the app very cumbersome to use.",
-  "susQ9": "I felt very confident using it.",
-  "susQ10": "I needed to learn a lot of things before I could get going with it.",
+  "susQ1": "I think that I would like to use this system frequently.",
+  "susQ2": "I found the system unnecessarily complex.",
+  "susQ3": "I thought the system was easy to use.",
+  "susQ4": "I think that I would need the support of a technical person to be able to use this system.",
+  "susQ5": "I found the various functions in this system were well integrated.",
+  "susQ6": "I thought there was too much inconsistency in this system.",
+  "susQ7": "I would imagine that most people would learn to use this system very quickly.",
+  "susQ8": "I found the system very cumbersome to use.",
+  "susQ9": "I felt very confident using the system.",
+  "susQ10": "I needed to learn a lot of things before I could get going with this system.",
   "taskTitle": "Task timer",
   "taskStart": "Start: recognise a reminder",
   "taskUnassisted": "Done unassisted",
@@ -763,6 +763,36 @@
   "monitorLatestSpo2": "Blood oxygen",
   "monitorLatestTemp": "Temperature",
   "monitorOutOfRange": "Outside the usual range",
+  "statusWithinRange": "Within reference range",
+  "statusNeedsAttention": "Needs attention",
+  "statusPromptAssessment": "Needs prompt assessment",
+  "statusNotRated": "Not rated",
+  "statusInvalidData": "Invalid data",
+  "statusNoData": "No data",
+  "statusOutOfDate": "Older than 24 hours",
+  "adviceWithinRange": "Continue your usual measurements.",
+  "adviceNeedsAttention": "Rest, then measure again. If it stays outside the range, tell a doctor or health worker.",
+  "advicePromptAssessment": "Rest for a minute and measure again. If the result is the same, contact a doctor or health facility without delay. If the person has chest pain, trouble breathing, weakness, trouble speaking or feels very unwell, call the local emergency number now.",
+  "adviceNotRated": "The general adult range was not applied to this reading. Ask a doctor which range applies.",
+  "adviceInvalidData": "The value is incomplete or not possible. Check the device and measure again.",
+  "adviceNoData": "No value was received. Measure again.",
+  "readingRange": "General adult reference range: {range}",
+  "@readingRange": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "readingNotDiagnosis": "One reading is not a diagnosis. The range is general and is not a personal target.",
+  "readingRuleSet": "Rule set {version}. Medical validation is pending.",
+  "@readingRuleSet": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "monitorHistory": "History",
   "monitorEmpty": "No measurements yet",
   "monitorHint": "A range mark is a display hint, not a diagnosis",

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:bylwapp/clinical/clinical.dart';
 import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/reminders/reminder_engine.dart';
+import 'package:bylwapp/ui/reading_status.dart';
 
 class DoctorDirectoryScreen extends StatefulWidget {
   const DoctorDirectoryScreen({
@@ -540,14 +541,6 @@ class _PatientMetricsScreenState extends State<PatientMetricsScreen> {
     return null;
   }
 
-  String _text(VitalPoint? point, String fallback) {
-    if (point == null) return fallback;
-    final values = point.values.entries
-        .map((entry) => '${entry.key} ${entry.value}')
-        .join(' · ');
-    return point.outOfRange ? '$values *' : values;
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -575,44 +568,45 @@ class _PatientMetricsScreenState extends State<PatientMetricsScreen> {
               key: const ValueKey('metrics-patient'),
             ),
           ),
-          Text(l.monitorHint),
+          Text(l.readingNotDiagnosis),
           if (_loading) Text(l.monitorLoading),
           if (!_loading && _points.isEmpty)
             Text(l.monitorEmpty, key: const ValueKey('metrics-empty')),
           _MetricCard(
             title: l.monitorLatestBp,
-            value: _text(_latest('blood_pressure'), l.monitorEmpty),
-            flagged: _latest('blood_pressure')?.outOfRange ?? false,
-            flag: l.monitorOutOfRange,
+            point: _latest('blood_pressure'),
             cardKey: 'metric-bp',
           ),
           _MetricCard(
             title: l.monitorLatestHr,
-            value: _text(_latest('heart_rate'), l.monitorEmpty),
-            flagged: _latest('heart_rate')?.outOfRange ?? false,
-            flag: l.monitorOutOfRange,
+            point: _latest('heart_rate'),
             cardKey: 'metric-hr',
           ),
           _MetricCard(
             title: l.monitorLatestSpo2,
-            value: _text(_latest('spo2'), l.monitorEmpty),
-            flagged: _latest('spo2')?.outOfRange ?? false,
-            flag: l.monitorOutOfRange,
+            point: _latest('spo2'),
             cardKey: 'metric-spo2',
           ),
           _MetricCard(
             title: l.monitorLatestTemp,
-            value: _text(_latest('temperature'), l.monitorEmpty),
-            flagged: _latest('temperature')?.outOfRange ?? false,
-            flag: l.monitorOutOfRange,
+            point: _latest('temperature'),
             cardKey: 'metric-temp',
           ),
           Text(l.monitorHistory),
           for (final point in _points)
             ListTile(
-              title: Text(point.type),
-              subtitle: Text(
-                '${point.at}${point.outOfRange ? ' · ${l.monitorOutOfRange}' : ''}',
+              title: Text(
+                [
+                  readingTypeLabel(l, point.type),
+                  readingValueText(point),
+                ].where((part) => part.isNotEmpty).join(' · '),
+              ),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(readingTimeText(context, point.at)),
+                  ReadingStatusBadge(point: point),
+                ],
               ),
             ),
         ],
@@ -646,25 +640,39 @@ class _PatientMetricsScreenState extends State<PatientMetricsScreen> {
 class _MetricCard extends StatelessWidget {
   const _MetricCard({
     required this.title,
-    required this.value,
-    required this.flagged,
-    required this.flag,
+    required this.point,
     required this.cardKey,
   });
 
   final String title;
-  final String value;
-  final bool flagged;
-  final String flag;
+  final VitalPoint? point;
   final String cardKey;
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
+    final reading = point;
     return Card(
       key: ValueKey(cardKey),
-      child: ListTile(
-        title: Text(title),
-        subtitle: Text(flagged ? '$value\n$flag' : value),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: Theme.of(context).textTheme.titleMedium),
+            if (reading == null)
+              Text(l.monitorEmpty)
+            else ...[
+              Text(
+                readingValueText(reading),
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              ReadingStatusBadge(point: reading, latest: true),
+              ReadingStatusDetail(point: reading),
+              Text(readingTimeText(context, reading.at)),
+            ],
+          ],
+        ),
       ),
     );
   }

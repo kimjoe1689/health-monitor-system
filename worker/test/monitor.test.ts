@@ -106,8 +106,7 @@ describe("monitor, google settings, and dose check-in", () => {
     expect((await call("POST", "/api/v1/patient/devices/ring-worker/bind", undefined, patient.token)).status).toBe(200);
     const metrics = await call("GET", `/api/v1/doctor/patients/${patient.id}/metrics?type=blood_pressure`, undefined, doctor.token);
     expect(metrics.status, metrics.text).toBe(200);
-    expect(metrics.text).toContain("out_of_range");
-    expect(metrics.text).toContain("true");
+    expect((metrics.json as { metrics: unknown[] }).metrics[0]).toMatchObject({ out_of_range: true, out_of_date: true, assessment: { status: "prompt_assessment", reference_range: "90–134 / 60–84 mmHg" } });
 
     const rx = await call("POST", "/api/v1/doctor/prescriptions", {
       patient_user_id: patient.id, medication_name: "Aspirin", dosage: "100 mg", frequency: "daily", duration_days: 7,

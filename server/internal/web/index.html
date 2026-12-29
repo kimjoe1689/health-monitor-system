@@ -120,8 +120,6 @@
     .badge.ok { background: var(--ok-bg); color: var(--ok); }
     .badge.wait { background: var(--wait-bg); color: var(--wait); }
     .badge.bad { background: var(--bad-bg); color: var(--bad); }
-    .reading-critical { color: var(--bad); font-weight: 700; }
-    .reading-attention { color: var(--wait); font-weight: 650; }
     .ble-auto { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
     .ble-auto input { width: auto; }
     .ble-known-title { font-size: 15px; margin: 16px 0 4px; }
@@ -131,7 +129,13 @@
     .ble-known-row button { width: auto; }
     .drawer-reading { display: grid; gap: 4px; margin: 0 0 12px; }
     .drawer-reading p { margin: 0; }
-    .reading-normal { color: var(--ok); }
+    .reading { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; border-radius: 999px; padding: 2px 10px 2px 7px; font-size: 12px; font-weight: 650; }
+    .reading svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .reading-ok { background: var(--ok-bg); color: var(--ok); }
+    .reading-warn { background: var(--wait-bg); color: var(--wait); }
+    .reading-bad { background: var(--bad-bg); color: var(--bad); }
+    .reading-neutral { background: #eef2f1; color: #52615d; }
+    .reading-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
     .badge.neutral { background: #eef2f1; color: #52615d; }
     .meta { margin-top: 8px; color: var(--muted); font-size: 13px; overflow-wrap: break-word; }
     .table-wrap { width: 100%; overflow-x: auto; }
@@ -1322,8 +1326,6 @@
       return api("/api/v1/admin/users").then(function (data) {
         state.accounts = data.users || [];
         fillAccountFilter();
-        // Readings are colored by each account's age, so redraw once ages are known.
-        renderRecords();
       }).catch(function () { state.accounts = []; });
     }
     function reloadAccountEvents() {
@@ -1358,10 +1360,9 @@
         var item = latest[type];
         var event = item.event || {};
         var card = el("article", "card");
-        var reading = readingFor(event, item.owner_username);
-        var value = el("div", "value" + (reading ? " reading-" + reading.level : ""), humanValue(event));
-        card.append(el("div", "label", typeLabel(type)), value);
-        if (reading) card.append(el("div", "hint", t("reading." + reading.level) + " · " + t("reading." + "recommend" + reading.level.charAt(0).toUpperCase() + reading.level.slice(1))));
+        var reading = BylwCollector.readingView(item);
+        card.append(el("div", "label", typeLabel(type)), el("div", "value", humanValue(event)));
+        if (reading) card.append(readingLine(reading, true), el("div", "hint", t(reading.adviceKey)));
         else card.append(el("div", "hint", item.server_received_at ? relative(item.server_received_at) : ""));
         host.append(card);
       });
@@ -1396,40 +1397,51 @@
         var event = item.event || {};
         var when = item.server_received_at ? t("time.relAbs", { rel: relative(item.server_received_at), abs: shanghai(new Date(item.server_received_at)) }) : t("time.unknown");
         var owner = item.owner_username || item.owner_name ? accountName({ username: item.owner_username || "", display_name: item.owner_name || "", email: "" }) : "—";
-        var reading = readingFor(event, item.owner_username);
-        var content = el("span", reading ? "reading-" + reading.level : "", humanValue(event));
-        if (reading) content.title = t("reading." + reading.level);
+        var reading = BylwCollector.readingView(item);
+        var content = el("div", "reading-line");
+        content.append(el("span", "", humanValue(event)));
+        if (reading) content.append(readingBadge(reading.color, reading.icon, t(reading.labelKey)));
         return { cells: [when, owner, mono(event.device_id || ""), content, opLabel(event.operating_state)], onClick: function () { openDrawer(item); } };
       })));
       $("page-label").textContent = rows.length ? t("pager.label", { page: state.page, pages: pages, total: rows.length }) : t("pager.none");
       $("prev").disabled = state.page <= 1;
       $("next").disabled = state.page >= pages;
     }
-    function profileFor(username) {
-      var name = String(username || "").toLowerCase();
-      var user = (state.accounts || []).filter(function (item) { return String(item.username || "").toLowerCase() === name; })[0];
-      return { ageYears: user && user.age_years ? Number(user.age_years) : 0, sex: user && user.sex ? user.sex : "" };
+    function readingBadge(color, path, text) {
+      var badge = el("span", "reading reading-" + color);
+      var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      var shape = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      shape.setAttribute("d", path);
+      svg.append(shape);
+      badge.append(svg, el("span", "", text));
+      return badge;
     }
-    function readingFor(event, username) {
-      if (!window.BylwCollector || !BylwCollector.interpretReading) return null;
-      return BylwCollector.interpretReading(event, profileFor(username));
+    // Age of the reading is shown beside the status, never as a status.
+    function readingLine(reading, latest) {
+      var line = el("div", "reading-line");
+      line.append(readingBadge(reading.color, reading.icon, t(reading.labelKey)));
+      if (latest && reading.outOfDate) line.append(readingBadge("neutral", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7.5V12l3 2", t("status.out_of_date")));
+      return line;
     }
-    var RECOMMEND = { normal: "reading.recommendNormal", attention: "reading.recommendAttention", critical: "reading.recommendCritical", unrated: "reading.recommendUnrated" };
-    function renderDrawerReading(event, username) {
+    function renderDrawerReading(item) {
       var host = $("drawer-reading");
       if (!host) return;
       host.replaceChildren();
-      var reading = readingFor(event, username);
-      if (!reading) { host.hidden = true; return; }
-      host.append(el("p", "reading-" + reading.level, t("reading." + reading.level)));
+      var reading = BylwCollector.readingView(item);
+      host.hidden = !reading;
+      if (!reading) return;
+      host.append(readingLine(reading, true));
       if (reading.range) {
         var range = el("p");
         range.append(bdi(t("reading.range", { range: reading.range })));
         host.append(range);
       }
-      if (RECOMMEND[reading.recommendation]) host.append(el("p", "", t(RECOMMEND[reading.recommendation])));
-      if (!reading.ageKnown) host.append(el("p", "sub", t("reading.noProfile")));
-      host.hidden = false;
+      host.append(el("p", "", t(reading.adviceKey)), el("p", "sub", t("reading.notDiagnosis")));
+      var source = el("p", "sub", t("reading.ruleSet", { version: reading.ruleVersion }) + " ");
+      source.append(bdi(reading.source));
+      host.append(source);
     }
     function renderIso() {
       var host = $("iso");
@@ -1443,7 +1455,7 @@
       var event = item.event || {};
       $("drawer-title").textContent = humanValue(event);
       $("drawer-sub").textContent = t("drawer.sub", { device: event.device_id || "", rel: relative(item.server_received_at), abs: item.server_received_at ? shanghai(new Date(item.server_received_at)) : "" });
-      renderDrawerReading(event, item.owner_username);
+      renderDrawerReading(item);
       $("drawer-hash").replaceChildren(bdi(t("drawer.hash", { hash: item.payload_hash || "" })));
       var payload = { server_received_at: item.server_received_at, payload_hash: item.payload_hash, event: event };
       if (item.canonical_json) payload.canonical_json = item.canonical_json;

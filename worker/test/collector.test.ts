@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
+import vectors from "../../server/internal/rules/testdata/vectors.json";
+import { evaluate } from "../src/rules";
 
 const require = createRequire(import.meta.url);
 const collector = require("../../server/internal/web/collector.js");
@@ -44,11 +47,6 @@ describe("web bluetooth collector", () => {
     expect(collector.isHeartRateName("MHR123")).toBe(true);
     expect(collector.isHeartRateName("strap H303")).toBe(true);
     expect(collector.isHeartRateName("YE680B")).toBe(false);
-    expect(collector.interpretReading({ measurement_type: "blood_pressure", values: { systolic: 120, diastolic: 80 } }, { ageYears: 70 }).level).toBe("normal");
-    expect(collector.interpretReading({ measurement_type: "blood_pressure", values: { systolic: 188, diastolic: 70 } }, { ageYears: 70 }).level).toBe("critical");
-    expect(collector.interpretReading({ measurement_type: "heart_rate", values: { bpm: 96 } }, { ageYears: 70 }).level).toBe("attention");
-    expect(collector.interpretReading({ measurement_type: "heart_rate", values: { bpm: 96 } }, { ageYears: 40 }).level).toBe("normal");
-    expect(collector.interpretReading({ measurement_type: "spo2", values: { spo2: 88 } }, {}).level).toBe("critical");
     expect(collector.iso25010().map((item: { id: string }) => item.id)).toEqual([
       "functional", "performance", "compatibility", "usability", "reliability", "security", "maintainability", "portability",
     ]);
@@ -177,31 +175,31 @@ describe("web bluetooth collector", () => {
   });
 });
 
-describe("reading interpretation", () => {
-  it("does not treat a missing value as zero", () => {
-    expect(collector.interpretReading({ measurement_type: "spo2", values: { spo2: null } }, {})).toBeNull();
-    expect(collector.interpretReading({ measurement_type: "spo2", values: { spo2: "" } }, {})).toBeNull();
-    expect(collector.interpretReading({ measurement_type: "heart_rate", values: {} }, {})).toBeNull();
-    expect(collector.interpretReading({ measurement_type: "heart_rate", values: { bpm: "72" } }, {}).level).toBe("normal");
+describe("the status of a reading on a page", () => {
+  const checked = vectors as unknown as { name: string; type: string; unit: string; values: Record<string, unknown>; age: number; status: string | null }[];
+
+  it("gives every shared vector words, a color and an icon in the console, in all 13 languages", () => {
+    const page = readFileSync("src/admin-page.ts", "utf8");
+    const html = JSON.parse(page.match(/ADMIN_HTML: string = (".*");/)![1]) as string;
+    const locales = Object.values(JSON.parse(html.match(/<script id="i18n-data" type="application\/json">(.*?)<\/script>/s)![1]) as Record<string, Record<string, string>>);
+    expect(locales).toHaveLength(13);
+    const icons = new Map<string, string>();
+    for (const v of checked) {
+      const view = collector.readingView({ assessment: evaluate(v.type, v.unit, v.values, v.age), out_of_date: false });
+      if (v.status === null) {
+        expect(view, v.name).toBeNull();
+        continue;
+      }
+      expect(view.labelKey, v.name).toBe(`status.${v.status}`);
+      expect(["ok", "warn", "bad", "neutral"]).toContain(view.color);
+      icons.set(v.status, view.icon);
+      for (const words of locales) expect(words[view.labelKey] && words[view.adviceKey], v.name).toBeTruthy();
+    }
+    expect(new Set(icons.values()).size).toBe(6);
   });
 
-  it("reports the range it used and whether the age was known", () => {
-    const older = collector.interpretReading({ measurement_type: "blood_pressure", values: { systolic: 145, diastolic: 80 } }, { ageYears: 70 });
-    expect(older.level).toBe("normal");
-    expect(older.range).toBe("90–149 / <90 mmHg");
-    expect(older.ageKnown).toBe(true);
-    const unknown = collector.interpretReading({ measurement_type: "blood_pressure", values: { systolic: 145, diastolic: 80 } }, { ageYears: 0 });
-    expect(unknown.level).toBe("attention");
-    expect(unknown.range).toBe("90–139 / <90 mmHg");
-    expect(unknown.ageKnown).toBe(false);
-    expect(collector.interpretReading({ measurement_type: "heart_rate", values: { bpm: 95 } }, { ageYears: 70 }).range).toBe("50–90 bpm");
-  });
-
-  it("does not apply adult ranges under 18", () => {
-    const child = collector.interpretReading({ measurement_type: "heart_rate", values: { bpm: 120 } }, { ageYears: 9 });
-    expect(child.level).toBe("unrated");
-    expect(child.recommendation).toBe("unrated");
-    expect(child.range).toBe("");
+  it("shows nothing when the server sent no assessment", () => {
+    expect(collector.readingView({ event: {} })).toBeNull();
   });
 });
 

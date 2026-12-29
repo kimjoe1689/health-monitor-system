@@ -5,7 +5,7 @@
   "scripts": {
     "test": "vitest run && vitest run --config vitest.empty.config.ts && vitest run --config vitest.collector.config.ts",
     "typecheck": "tsc --noEmit && tsc -p h5 && tsc -p e2e",
-    "lint": "oxlint --deny-warnings h5/src src/h5.ts src/ownership.ts src/security.ts e2e",
+    "lint": "oxlint --deny-warnings h5/src h5/test src/h5.ts src/rules.ts src/ownership.ts src/security.ts e2e",
     "types": "wrangler types",
     "build:admin": "node scripts/build-admin-page.mjs",
     "build:h5": "node scripts/build-h5.mjs",

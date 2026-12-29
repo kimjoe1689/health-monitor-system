@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kimjoe1689/health-monitor-system/server/internal/rules"
 	"github.com/kimjoe1689/health-monitor-system/server/schema"
 	"golang.org/x/crypto/bcrypt"
 	"modernc.org/sqlite"
@@ -61,6 +62,9 @@ type StoredEvent struct {
 	ServerReceivedAt time.Time    `json:"server_received_at"`
 	OwnerUsername    string       `json:"owner_username,omitempty"`
 	OwnerName        string       `json:"owner_name,omitempty"`
+	// Set by ListEvents for the console. Exports keep the stored record without a judgement.
+	OutOfDate  *bool             `json:"out_of_date,omitempty"`
+	Assessment *rules.Assessment `json:"assessment,omitempty"`
 }
 
 type IngestOutcome struct {
@@ -494,9 +498,10 @@ func (s *Store) ListEvents(ctx context.Context, limit int, owner string) ([]Stor
 	owner = strings.ToLower(strings.TrimSpace(owner))
 	rows, err := s.read.QueryContext(ctx, `
 		SELECT e.canonical_json, e.payload_hash, e.server_received_at,
-		       COALESCE(u.username, ''), COALESCE(u.display_name, '')
+		       COALESCE(u.username, ''), COALESCE(u.display_name, ''), COALESCE(p.age_years, 0)
 		FROM events e
 		LEFT JOIN app_users u ON u.id = e.owner_user_id
+		LEFT JOIN patient_profiles p ON p.app_user_id = e.owner_user_id
 		WHERE (? = '' OR lower(COALESCE(u.username, '')) = ?)
 		ORDER BY e.server_received_at DESC, e.event_id DESC LIMIT ?`, owner, owner, limit)
 	if err != nil {
@@ -506,7 +511,8 @@ func (s *Store) ListEvents(ctx context.Context, limit int, owner string) ([]Stor
 	out := []StoredEvent{}
 	for rows.Next() {
 		var body, hash, received, username, name string
-		if err := rows.Scan(&body, &hash, &received, &username, &name); err != nil {
+		var age int
+		if err := rows.Scan(&body, &hash, &received, &username, &name, &age); err != nil {
 			return nil, err
 		}
 		var event schema.Event
@@ -514,9 +520,11 @@ func (s *Store) ListEvents(ctx context.Context, limit int, owner string) ([]Stor
 			return nil, err
 		}
 		at, _ := time.Parse(time.RFC3339Nano, received)
+		old := outOfDate(event.WallTimeUTC, at)
 		out = append(out, StoredEvent{
 			Event: event, PayloadHash: hash, CanonicalJSON: body, ServerReceivedAt: at,
-			OwnerUsername: username, OwnerName: name,
+			OwnerUsername: username, OwnerName: name, OutOfDate: &old,
+			Assessment: rules.Evaluate(event.MeasurementType, event.Unit, event.Values, age),
 		})
 	}
 	return out, rows.Err()

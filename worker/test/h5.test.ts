@@ -148,7 +148,10 @@ describe("H5 readings", () => {
     expect(view.latest).toHaveLength(1);
     expect(view.latest[0]).toMatchObject({ type: "blood_pressure", measured_at: now, uploaded_late: false, out_of_range: false, values: { systolic: 128, diastolic: 82 } });
     const list = (await web("GET", "/records?type=blood_pressure", pc)).json.records;
-    expect(list[1]).toMatchObject({ uploaded_late: true, out_of_range: true });
+    expect(list[1]).toMatchObject({ uploaded_late: true, out_of_range: true, out_of_date: true, assessment: { status: "needs_attention", reference_range: "90–134 / 60–84 mmHg" } });
+    expect(view.latest[0]).toMatchObject({ out_of_date: false, assessment: { status: "within_range", review_status: "pending_medical_validation" } });
+    // The chart needs no status, so trends stay small.
+    expect((await web("GET", "/trends?type=blood_pressure", pc)).json.points[0]).not.toHaveProperty("assessment");
   });
 
   it("finds the newest readings through an index, however long the history is", async () => {
@@ -166,7 +169,7 @@ describe("H5 readings", () => {
     const user = await person("h5.kpa", "patient");
     const token = await collector("h5-dev-kpa", user.token);
     expect((await upload("h5-dev-kpa", token, "h5-kpa", { unit: "kPa", wall_time_utc: iso(-60_000), values: { systolic: 16.5, diastolic: 10.6 } })).status).toBe(201);
-    expect((await web("GET", "/overview", await signIn(user.email))).json.latest[0]).toMatchObject({ unit: "kPa", out_of_range: null });
+    expect((await web("GET", "/overview", await signIn(user.email))).json.latest[0]).toMatchObject({ unit: "kPa", out_of_range: null, assessment: { status: "not_rated", reason: "unit" } });
   });
 
   it("filters, pages without gaps and draws trends in time order", async () => {

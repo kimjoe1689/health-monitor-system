@@ -106,6 +106,42 @@ class RxItem {
   }
 }
 
+/// How the server judged one reading. The app shows it and holds no limits of
+/// its own. See docs/health-rules.md.
+class ReadingAssessment {
+  const ReadingAssessment({
+    required this.status,
+    this.color = '',
+    this.icon = '',
+    this.reason = '',
+    this.unit = '',
+    this.referenceRange = '',
+    this.ruleVersion = '',
+  });
+
+  final String status;
+  final String color;
+  final String icon;
+  final String reason;
+  final String unit;
+  final String referenceRange;
+  final String ruleVersion;
+
+  static ReadingAssessment? fromJson(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    String text(String key) => json[key]?.toString() ?? '';
+    return ReadingAssessment(
+      status: text('status'),
+      color: text('color'),
+      icon: text('icon'),
+      reason: text('reason'),
+      unit: text('unit'),
+      referenceRange: text('reference_range'),
+      ruleVersion: text('rule_version'),
+    );
+  }
+}
+
 class VitalPoint {
   const VitalPoint({
     required this.deviceId,
@@ -114,6 +150,8 @@ class VitalPoint {
     required this.at,
     required this.values,
     required this.outOfRange,
+    this.outOfDate = false,
+    this.assessment,
   });
 
   final String deviceId;
@@ -122,6 +160,11 @@ class VitalPoint {
   final String at;
   final Map<String, dynamic> values;
   final bool outOfRange;
+  final bool outOfDate;
+
+  /// Null when an older server sent only [outOfRange], or when the type has
+  /// no reference range.
+  final ReadingAssessment? assessment;
 
   factory VitalPoint.fromJson(Map<String, dynamic> json) {
     final values = json['values'];
@@ -132,6 +175,8 @@ class VitalPoint {
       at: json['server_received_at']?.toString() ?? '',
       values: values is Map<String, dynamic> ? values : const {},
       outOfRange: json['out_of_range'] == true,
+      outOfDate: json['out_of_date'] == true,
+      assessment: ReadingAssessment.fromJson(json['assessment']),
     );
   }
 }

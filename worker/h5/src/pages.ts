@@ -1,7 +1,7 @@
 import { api, ApiError, BASE, query, type Account, type Collector, type Intake, type Medication, type Reading } from "./api";
 import { trend, type Series } from "./chart";
 import { confirmBox, h, icon, toast } from "./dom";
-import { dateOnly, dateTime, t, timeOnly, word } from "./i18n";
+import { dateOnly, dateTime, serverText, t, timeOnly, word } from "./i18n";
 import { setTimes } from "./reminders";
 import { settingsControls } from "./settings";
 import { every, type Context } from "./state";
@@ -50,10 +50,10 @@ function valueOf(reading: Reading): { main: string; unit: string; extra: string 
 const tag = (kind: string, name: string, text: string) => h("span", { class: `tag ${kind}` }, icon(name), text);
 
 function tags(reading: Reading, latest: boolean): Node | null {
-  const at = Date.parse(reading.measured_at ?? reading.received_at);
+  const a = reading.assessment;
   const list = [
-    reading.out_of_range === null ? null : reading.out_of_range ? tag("warn", "alert", t("tag.range")) : tag("ok", "ok", t("tag.within")),
-    latest && Date.now() - at > DAY ? tag("", "clock", t("tag.old")) : null,
+    a && tag(a.color, a.icon, serverText(a.label_key)),
+    latest && reading.out_of_date ? tag("", "clock", t("status.out_of_date")) : null,
     reading.uploaded_late ? tag("", "clock", t("tag.late")) : null,
   ].filter((item) => item !== null);
   return list.length ? h("p", { class: "tags" }, ...list) : null;
@@ -63,15 +63,22 @@ function fact(label: string, value: Node | string): HTMLElement {
   return h("div", null, h("dt", null, label), h("dd", null, value));
 }
 
+/** Shown on every page that shows a status. */
+function rangeNote(): Node {
+  return h("p", { class: "muted" }, `${t("reading.notDiagnosis")} ${t("reading.pending")}`);
+}
+
 function readingBody(reading: Reading, latest: boolean): Node[] {
   const value = valueOf(reading);
   return [
     h("p", { class: "value" }, value.main, value.unit ? h("small", null, ` ${value.unit}`) : null),
     ...(value.extra ? [h("p", null, value.extra)] : []),
     ...[tags(reading, latest)].filter((n) => n !== null),
+    ...(latest && reading.assessment ? [h("p", null, serverText(reading.assessment.recommendation_key))] : []),
     h(
       "dl",
       { class: "facts" },
+      reading.assessment?.reference_range ? fact(t("mon.range"), reading.assessment.reference_range) : null,
       reading.measured_at ? fact(t("mon.measured"), dateTime(reading.measured_at)) : null,
       fact(t("mon.received"), dateTime(reading.received_at)),
       fact(t("mon.model"), reading.model || "–"),
@@ -148,7 +155,8 @@ export async function homePage(ctx: Context): Promise<Node> {
       h("h2", { id: "latest" }, t("home.latest")),
       data.latest.length === 0
         ? h("p", { class: "empty" }, t("empty"))
-        : h("ul", { class: "items" }, ...data.latest.slice(0, 2).map((r) => h("li", null, h("h3", null, word("type", r.type)), h("p", { class: "value" }, valueOf(r).main, h("small", null, ` ${valueOf(r).unit}`)), tags(r, true), h("p", { class: "muted" }, dateTime(r.measured_at ?? r.received_at))))),
+        : h("ul", { class: "items" }, ...data.latest.slice(0, 2).map((r) => h("li", null, h("h3", null, word("type", r.type)), h("p", { class: "value" }, valueOf(r).main, h("small", null, ` ${valueOf(r).unit}`)), tags(r, true), r.assessment?.severity ? h("p", null, serverText(r.assessment.recommendation_key)) : null, h("p", { class: "muted" }, dateTime(r.measured_at ?? r.received_at))))),
+      data.latest.length > 0 && rangeNote(),
       h("p", { class: "muted" }, received(data.last_received_at)),
       h("a", { class: "button plain", href: "/h5/monitoring" }, t("home.openMonitoring")),
     ),
@@ -211,7 +219,7 @@ export async function monitoringPage(ctx: Context): Promise<Node> {
     h("p", { class: "muted" }, t("mon.poll")),
     h("div", { class: "heading" }, checked, action(t("refresh"), "plain", ctx, refresh)),
     cards,
-    h("p", { class: "muted" }, t("range.note")),
+    rangeNote(),
     h("h2", null, t("mon.trends")),
     h("label", { for: "period" }, t("mon.period"), period),
     charts,
@@ -275,7 +283,7 @@ export async function historyPage(ctx: Context): Promise<Node> {
     holder,
     download,
     h("p", { class: "muted" }, t("hist.exportNote")),
-    h("p", { class: "muted" }, t("range.note")),
+    rangeNote(),
   );
 }
 

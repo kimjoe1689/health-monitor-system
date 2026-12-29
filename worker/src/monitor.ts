@@ -1,4 +1,5 @@
 import { appUserByEmail, publicUser, type AppUser } from "./accounts";
+import { evaluate, outOfDate, outOfRange } from "./rules";
 import { auditStatement } from "./security";
 import { nowNano } from "./time";
 
@@ -151,44 +152,19 @@ export async function doctorCanSee(db: D1Database, doctorID: number, patientID: 
   return Number(link?.n ?? 0) > 0 ? "ok" : "forbidden";
 }
 
-function numberValue(values: Record<string, unknown>, key: string): number | null {
-  const value = values[key];
-  return typeof value === "number" ? value : null;
-}
-
-export function outOfRange(kind: string, values: Record<string, unknown>): boolean {
-  if (kind === "heart_rate") {
-    const bpm = numberValue(values, "bpm");
-    return bpm !== null && (bpm < 50 || bpm > 100);
-  }
-  if (kind === "blood_pressure") {
-    const sys = numberValue(values, "systolic");
-    const dia = numberValue(values, "diastolic");
-    return (sys !== null && (sys < 90 || sys > 140)) || (dia !== null && (dia < 60 || dia > 90));
-  }
-  if (kind === "spo2") {
-    const spo2 = numberValue(values, "spo2");
-    return spo2 !== null && spo2 < 95;
-  }
-  if (kind === "temperature") {
-    const celsius = numberValue(values, "celsius");
-    return celsius !== null && (celsius < 36 || celsius > 37.5);
-  }
-  return false;
-}
-
 export async function patientMetrics(db: D1Database, patientID: number, kind: string, from: string, to: string, limit: number): Promise<Record<string, unknown>[]> {
   const cap = limit > 0 && limit <= 200 ? limit : 50;
   const rows = await db
-    .prepare(`SELECT e.device_id, e.event_id, e.measurement_type, e.values_json, e.server_received_at
+    .prepare(`SELECT e.device_id, e.event_id, e.measurement_type, e.values_json, e.server_received_at, e.unit, e.wall_time_utc,
+        (SELECT age_years FROM patient_profiles WHERE app_user_id = ?) AS age_years
       FROM events e
       WHERE e.owner_user_id = ?
         AND (? = '' OR e.measurement_type = ?)
         AND (? = '' OR e.server_received_at >= ?)
         AND (? = '' OR e.server_received_at <= ?)
       ORDER BY e.server_received_at DESC LIMIT ?`)
-    .bind(patientID, kind, kind, from, from, to, to, cap)
-    .all<{ device_id: string; event_id: string; measurement_type: string; values_json: string; server_received_at: string }>();
+    .bind(patientID, patientID, kind, kind, from, from, to, to, cap)
+    .all<{ device_id: string; event_id: string; measurement_type: string; values_json: string; server_received_at: string; unit: string; wall_time_utc: string | null; age_years: number | null }>();
   return rows.results.map((row) => {
     let values: Record<string, unknown> = {};
     try {
@@ -196,13 +172,16 @@ export async function patientMetrics(db: D1Database, patientID: number, kind: st
     } catch {
       values = {};
     }
+    const assessment = evaluate(row.measurement_type, row.unit, values, row.age_years ?? 0);
     return {
       device_id: row.device_id,
       event_id: row.event_id,
       measurement_type: row.measurement_type,
       server_received_at: row.server_received_at,
       values,
-      out_of_range: outOfRange(row.measurement_type, values),
+      out_of_range: outOfRange(assessment),
+      out_of_date: outOfDate(row.wall_time_utc ?? row.server_received_at),
+      assessment,
     };
   });
 }

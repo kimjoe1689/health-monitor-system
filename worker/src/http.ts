@@ -36,6 +36,7 @@ import { createManaged, savePatientProfile, searchManaged, setStatus, updateMana
 import { localizedAdminPage, matchLocale } from "./i18n";
 import { csvLine, encode, jsonBody, Ordered, Raw } from "./json";
 import { summarizeRQ1, summarizeRQ2, summarizeRQ3, summarizeRQ4, type Rate, type RQ1, type RQ2, type RQ4, type SUSResult } from "./metrics";
+import { evaluate, outOfDate } from "./rules";
 import { payloadHash, prepare, type MeasureEvent } from "./schema";
 import {
   addGroundTruth,
@@ -56,6 +57,7 @@ import {
   issuePairingCode,
   listAllEvents,
   listEvents,
+  ownerAges,
   listGroundTruth,
   login,
   ping,
@@ -764,9 +766,10 @@ app.get("/api/v1/dashboard/events", async (c) => {
     return user;
   }
   const items = await listEvents(c.env.DB, 100, c.req.query("owner") ?? "");
+  const ages = await ownerAges(c.env.DB, items);
   return json(200, {
     note: "最近 100 条是可见性视图，不是丢失清单，也不是论文第四章的结果。",
-    events: items.map(storedEventJSON),
+    events: items.map((row) => assessedEventJSON(row, ages.get(row.owner_user_id ?? 0) ?? 0)),
   });
 });
 
@@ -1617,7 +1620,20 @@ function parseCSV(text: string): string[][] | null {
 }
 
 function storedEventJSON(row: StoredRow): Ordered {
+  return new Ordered(storedEventFields(row, JSON.parse(row.canonical_json) as MeasureEvent));
+}
+
+/** For the console only. Exports keep the stored record without a judgement. */
+function assessedEventJSON(row: StoredRow, ageYears: number): Ordered {
   const event = JSON.parse(row.canonical_json) as MeasureEvent;
+  const fields = storedEventFields(row, event);
+  fields.push(["out_of_date", outOfDate(event.wall_time_utc ?? row.server_received_at)]);
+  const assessment = evaluate(event.measurement_type, event.unit, event.values, ageYears);
+  if (assessment) fields.push(["assessment", new Ordered(Object.entries(assessment))]);
+  return new Ordered(fields);
+}
+
+function storedEventFields(row: StoredRow, event: MeasureEvent): Array<[string, unknown]> {
   const fields: Array<[string, unknown]> = [
     ["event", eventStruct(event)],
     ["payload_hash", row.payload_hash],
@@ -1626,7 +1642,7 @@ function storedEventJSON(row: StoredRow): Ordered {
   ];
   if (row.owner_username) fields.push(["owner_username", row.owner_username]);
   if (row.owner_name) fields.push(["owner_name", row.owner_name]);
-  return new Ordered(fields);
+  return fields;
 }
 
 function eventStruct(event: MeasureEvent): Ordered {
