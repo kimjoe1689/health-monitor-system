@@ -15,6 +15,9 @@ Updated 2026-12-29. Branch `feature/patient-h5-client`, from `main` at 88108d8. 
 | CI | Done | Five jobs, including the browser tests in Chrome and WebKit |
 | Upgrade and rollback rehearsal | Done, local | Old version, new version, old version again on one database: 20 of 20 checks passed |
 | Daily D1 limit | Fixed on the branch | See "Live site is paused" below |
+| Health rules | Done, **medical validation pending** | One versioned rule set for console, H5 and healthApp. See [health-rules.md](../health-rules.md) |
+| Doctor advice on readings | Design only | Waits for the adviser. See [doctor-advice-design.md](../doctor-advice-design.md) |
+| SUS questionnaire | Done | Standard English items, five labeled choices. Other languages are unvalidated translations |
 | Thesis | Done | New Word and PDF copy, 106 pages, Figures A17 to A26. 9 pages need a person. Reports are in the thesis folder |
 
 ## Commits
@@ -44,7 +47,7 @@ Until the branch is live: close dashboards that are not in use. Before the defen
 | CI, conflicts, behind `main` | Pass, none, no |
 | Security tests | Pass |
 | D1 backup | Plan ready. The backup itself has not been made |
-| Migration and rollback | Plan ready and rehearsed locally |
+| Migration and rollback | Plan ready and rehearsed locally. The health rules add no migration |
 | Old and new healthApp | Rehearsed at API level. New app works with both servers. Old app keeps uploading, but cannot add a new phone after the update |
 | New healthApp release | Not released |
 | Google redirect address | Not confirmed |
@@ -64,3 +67,5 @@ Until the branch is live: close dashboards that are not in use. Before the defen
 - [ ] Test on a real Android phone and a real iPhone
 - [ ] Add the Google redirect address, then test Google sign-in
 - [ ] Release the new healthApp before the server
+- [ ] Have a doctor review the health limits, and decide if ring temperature may be rated
+- [ ] Ask the adviser about doctor advice on readings

@@ -17,9 +17,11 @@ Adds a separate phone web client for patients and caregivers and closes weakness
 - Worker: `/h5/` pages and `/api/v1/h5`. The Go server does not have them.
 - Dashboard: reads far fewer database rows, so one open page no longer uses up the daily D1 limit.
 - healthApp: renews its token, keeps unsent readings with the person measured.
+- Health status: one versioned rule set, judged by the server, for the console, H5 and healthApp. More readings are marked than before, for example a pulse from 50 to 59 and blood pressure from 135/85. The limits are **not yet validated by a doctor** (`docs/health-rules.md`). No migration, and exports and hashes stay the same.
+- SUS questionnaire: the ten standard English items with five labeled choices.
 
 **Tests**
 
-Worker 112, Go all packages, healthApp 141, browser 31 (Chrome and WebKit phone emulation). Not tested: real phones, a real Bluetooth device, Google sign-in on the live address.
+Worker 115, Go 89, healthApp 146, browser 33 (Chrome and WebKit phone emulation). Not tested: real phones, a real Bluetooth device, Google sign-in on the live address.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
