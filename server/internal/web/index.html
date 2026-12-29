@@ -556,7 +556,7 @@
     };
     var PREFER = ["heart_rate", "blood_pressure", "spo2", "temperature", "steps", "stress", "hrv"];
     var locale = "en";
-    var state = { token: "", role: "", roles: [], username: "", view: "overview", devices: [], events: [], recordEvents: null, recordOwner: "", accounts: null, conflicts: [], series: [], seriesType: "heart_rate", seriesTouched: false, range: "7d", page: 1, pageSize: 8, loading: false, updatedAt: null, rq: null, recon: null, pair: null, error: null, autoBusy: false, refreshGen: 0, recordGen: 0 };
+    var state = { token: "", role: "", roles: [], username: "", view: "overview", devices: [], events: [], recordEvents: null, recordOwner: "", accounts: null, conflicts: [], series: [], seriesType: "heart_rate", seriesTouched: false, range: "7d", page: 1, pageSize: 8, loading: false, updatedAt: null, rq: null, recon: null, pair: null, error: null, autoBusy: false, lastActive: Date.now(), lastRefresh: 0, refreshGen: 0, recordGen: 0 };
     function $(id) { return document.getElementById(id); }
     function fmtInt(value) {
       var n = Number(value);
@@ -1600,7 +1600,9 @@
       ]).then(function (rows) {
         if (gen !== state.refreshGen) return;
         state.devices = Array.isArray(rows[0]) ? rows[0] : [];
+        var newest = state.events[0] && state.events[0].payload_hash;
         state.events = rows[1] && Array.isArray(rows[1].events) ? rows[1].events : [];
+        if (state.events[0] && state.events[0].payload_hash !== newest) state.lastActive = Date.now();
         state.conflicts = Array.isArray(rows[2]) ? rows[2] : [];
         if (!state.recordOwner) state.recordEvents = null;
         if (!state.seriesTouched) {
@@ -1647,7 +1649,8 @@
         busy: state.autoBusy
       })) return;
       var view = BylwCollector.autoRefreshView(state.view);
-      if (!view) return;
+      if (!view || !BylwCollector.refreshDue(Date.now(), state.lastActive, state.lastRefresh)) return;
+      state.lastRefresh = Date.now();
       state.autoBusy = true;
       var job = view === "users" ? loadUsers(true) : view === "doctors" ? loadDoctors(true) : view === "research" ? ensureRQ(true) : view === "reconcile" ? ensureRecon(true) : refresh(true);
       Promise.resolve(job).then(function () { state.autoBusy = false; }, function () { state.autoBusy = false; });
@@ -2238,6 +2241,9 @@
     });
     var initial = storedLocale();
     setLocale(supported(initial) ? initial : "", false);
+    ["pointerdown", "keydown", "wheel", "visibilitychange"].forEach(function (name) {
+      document.addEventListener(name, function () { state.lastActive = Date.now(); }, { passive: true });
+    });
     setInterval(refreshCurrent, window.BylwCollector ? BylwCollector.autoRefreshMs : 5000);
     if (token()) {
       state.token = token();

@@ -1,6 +1,6 @@
 # H5 progress
 
-Updated 2026-12-29. Branch `feature/patient-h5-client`, from `main` at 88108d8. Local only: not pushed, merged or deployed.
+Updated 2026-12-29. Branch `feature/patient-h5-client`, from `main` at 88108d8. Pushed as [draft pull request 6](https://github.com/kimjoe1689/health-monitor-system/pull/6). **NOT_MERGED, NOT_DEPLOYED.**
 
 | Stage | State | Result |
 | --- | --- | --- |
@@ -12,6 +12,9 @@ Updated 2026-12-29. Branch `feature/patient-h5-client`, from `main` at 88108d8. 
 | Automated tests and regression | Done | See H5-TEST-REPORT |
 | Local acceptance and screenshots | Done | 16 screenshots, browser emulation |
 | Second security review | Done | 12 findings, 11 fixed, 1 needs a decision (unverified Gmail addresses) |
+| CI | Done | Five jobs, including the browser tests in Chrome and WebKit |
+| Upgrade and rollback rehearsal | Done, local | Old version, new version, old version again on one database: 20 of 20 checks passed |
+| Daily D1 limit | Fixed on the branch | See "Live site is paused" below |
 | Thesis | Done | New Word and PDF copy, 106 pages, Figures A17 to A26. 9 pages need a person. Reports are in the thesis folder |
 
 ## Commits
@@ -24,11 +27,38 @@ Updated 2026-12-29. Branch `feature/patient-h5-client`, from `main` at 88108d8. 
 
 Later commits on the branch: `git log --oneline 88108d8..`
 
+## Live site is paused
+
+Checked on 2026-12-29 at 12:41 UTC: every route that needs the database answered `503 d1 read limit`. The free plan of D1 allows 5 million rows read a day and starts again at 00:00 UTC (08:00 in Manila).
+
+Cause, measured locally with 5,000 readings on the code of `main`: one dashboard left open reads 402 rows every 5 seconds (about 7 million a day) and 30,011 rows every 3 minutes for the device list (about 14 million a day). H5 uses the same database, so it would stop as well.
+
+Fixed on the branch: the device list reads 16 rows after the first call of a Worker instance (about 10,000 for that first call), the list of one user no longer reads the whole table, and a dashboard without use or new readings for 2 minutes asks once a minute.
+
+Until the branch is live: close dashboards that are not in use. Before the defense, check the D1 usage page in Cloudflare or use the paid plan.
+
+## Merge check
+
+| Condition | State |
+| --- | --- |
+| CI, conflicts, behind `main` | Pass, none, no |
+| Security tests | Pass |
+| D1 backup | Plan ready. The backup itself has not been made |
+| Migration and rollback | Plan ready and rehearsed locally |
+| Old and new healthApp | Rehearsed at API level. New app works with both servers. Old app keeps uploading, but cannot add a new phone after the update |
+| New healthApp release | Not released |
+| Google redirect address | Not confirmed |
+| Real Bluetooth devices and phones | Not tested |
+| Merging to `main` deploys to the live site | Yes, by Cloudflare Workers Builds |
+
+**Result: BLOCKED** by the open items above and below.
+
 ## For a person to do
+
+- [ ] Make the D1 backup (after the daily limit has started again)
 
 - [ ] Change the passwords of the demo accounts on the live site
 - [ ] Decide how new accounts prove their Gmail address (H5-SECURITY-REPORT, remaining risk 1)
-- [ ] Decide on preview builds before the first push (see H5-DEPLOYMENT)
 - [ ] Confirm the blood pressure monitor model on the nameplate. The code says YE680B, live records say BP-YE690AR
 - [ ] Test with the real monitor and heart rate strap
 - [ ] Test on a real Android phone and a real iPhone

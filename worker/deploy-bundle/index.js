@@ -1145,7 +1145,7 @@ async function listEvents(db, limit, owner = "") {
     `SELECT e.canonical_json, e.payload_hash, e.server_received_at,
                   u.username AS owner_username, COALESCE(u.display_name, '') AS owner_name
            FROM app_users u
-           JOIN events e ON e.owner_user_id = u.id
+           CROSS JOIN events e ON e.owner_user_id = u.id
            WHERE lower(u.username) = ?
            ORDER BY e.server_received_at DESC, e.event_id DESC
            LIMIT ?`
@@ -1172,24 +1172,33 @@ async function listAllEvents(db) {
   return rows.results;
 }
 __name(listAllEvents, "listAllEvents");
+var counted = /* @__PURE__ */ new WeakMap();
+async function eventCounts(db) {
+  const newest = num((await db.prepare("SELECT MAX(rowid) AS n FROM events").first())?.n ?? 0);
+  const known = counted.get(db);
+  const from = known && known.upTo <= newest ? known : { upTo: 0, byDevice: /* @__PURE__ */ new Map() };
+  if (from.upTo === newest) return from.byDevice;
+  const added = await db.prepare("SELECT device_id, COUNT(1) AS n FROM events WHERE rowid > ? AND rowid <= ? GROUP BY +device_id").bind(from.upTo, newest).all();
+  const byDevice = new Map(from.byDevice);
+  for (const row of added.results) byDevice.set(row.device_id, (byDevice.get(row.device_id) ?? 0) + num(row.n));
+  counted.set(db, { upTo: newest, byDevice });
+  return byDevice;
+}
+__name(eventCounts, "eventCounts");
 async function deviceStatuses(db, staleMs) {
   const devices = await db.prepare("SELECT device_id, name FROM devices ORDER BY device_id").all();
   const latest = await db.prepare(
-    `SELECT device_id, server_received_at, operating_state, sensor_address, sensor_kind, sensor_model, event_count
-       FROM (
-         SELECT device_id, server_received_at, operating_state, sensor_address, sensor_kind, sensor_model,
-                COUNT(1) OVER (PARTITION BY device_id) AS event_count,
-                ROW_NUMBER() OVER (PARTITION BY device_id ORDER BY server_received_at DESC, event_id DESC) AS rn
-         FROM events
-       )
-       WHERE rn = 1`
+    `SELECT e.device_id, e.server_received_at, e.operating_state, e.sensor_address, e.sensor_kind, e.sensor_model
+       FROM devices d JOIN events e ON e.rowid = (
+         SELECT rowid FROM events WHERE device_id = d.device_id ORDER BY server_received_at DESC, event_id DESC LIMIT 1
+       )`
   ).all();
   const logs = await db.prepare(
-    `SELECT device_id, result, COUNT(1) AS n
-       FROM ingest_log
-       WHERE result IN ('conflict', 'duplicate')
-       GROUP BY device_id, result`
+    `SELECT l.device_id, l.result, COUNT(1) AS n
+       FROM devices d JOIN ingest_log l ON l.device_id = d.device_id AND l.result IN ('conflict', 'duplicate')
+       GROUP BY l.device_id, l.result`
   ).all();
+  const stored = await eventCounts(db);
   const byDevice = new Map(latest.results.map((row) => [row.device_id, row]));
   const conflicts2 = /* @__PURE__ */ new Map();
   const duplicates = /* @__PURE__ */ new Map();
@@ -1211,7 +1220,7 @@ async function deviceStatuses(db, staleMs) {
       sensor_model: row?.sensor_model ?? "",
       open_conflicts: conflicts2.get(device.device_id) ?? 0,
       duplicate_acks: duplicates.get(device.device_id) ?? 0,
-      event_count: num(row?.event_count)
+      event_count: stored.get(device.device_id) ?? 0
     };
   });
 }
@@ -5418,6 +5427,12 @@ var ADMIN_HTML = `<!DOCTYPE html>
     return !!(opts.loggedIn && !opts.hidden && !opts.modal && !opts.editing && !opts.busy);
   }
 
+  // Every refresh reads some 400 database rows, and the hosted database has a daily limit.
+  // A page that nobody uses and that gets no new reading asks once a minute.
+  function refreshDue(now, lastActive, lastRefresh) {
+    return now - lastActive < 120000 || now - lastRefresh >= 60000;
+  }
+
   function autoRefreshView(view) {
     // Research and reconciliation reread the whole event history. Refresh them on open, not every 5 seconds.
     if (view === "settings" || view === "exports" || view === "collect" || view === "research" || view === "reconcile") return "";
@@ -6063,6 +6078,7 @@ var ADMIN_HTML = `<!DOCTYPE html>
     payloadHash: payloadHash,
     autoRefreshMs: AUTO_REFRESH_MS,
     shouldAutoRefresh: shouldAutoRefresh,
+    refreshDue: refreshDue,
     autoRefreshView: autoRefreshView,
     matchLocale: matchLocale,
     isSmartRingName: isSmartRingName,
@@ -6118,7 +6134,7 @@ var ADMIN_HTML = `<!DOCTYPE html>
     };
     var PREFER = ["heart_rate", "blood_pressure", "spo2", "temperature", "steps", "stress", "hrv"];
     var locale = "en";
-    var state = { token: "", role: "", roles: [], username: "", view: "overview", devices: [], events: [], recordEvents: null, recordOwner: "", accounts: null, conflicts: [], series: [], seriesType: "heart_rate", seriesTouched: false, range: "7d", page: 1, pageSize: 8, loading: false, updatedAt: null, rq: null, recon: null, pair: null, error: null, autoBusy: false, refreshGen: 0, recordGen: 0 };
+    var state = { token: "", role: "", roles: [], username: "", view: "overview", devices: [], events: [], recordEvents: null, recordOwner: "", accounts: null, conflicts: [], series: [], seriesType: "heart_rate", seriesTouched: false, range: "7d", page: 1, pageSize: 8, loading: false, updatedAt: null, rq: null, recon: null, pair: null, error: null, autoBusy: false, lastActive: Date.now(), lastRefresh: 0, refreshGen: 0, recordGen: 0 };
     function $(id) { return document.getElementById(id); }
     function fmtInt(value) {
       var n = Number(value);
@@ -7162,7 +7178,9 @@ var ADMIN_HTML = `<!DOCTYPE html>
       ]).then(function (rows) {
         if (gen !== state.refreshGen) return;
         state.devices = Array.isArray(rows[0]) ? rows[0] : [];
+        var newest = state.events[0] && state.events[0].payload_hash;
         state.events = rows[1] && Array.isArray(rows[1].events) ? rows[1].events : [];
+        if (state.events[0] && state.events[0].payload_hash !== newest) state.lastActive = Date.now();
         state.conflicts = Array.isArray(rows[2]) ? rows[2] : [];
         if (!state.recordOwner) state.recordEvents = null;
         if (!state.seriesTouched) {
@@ -7209,7 +7227,8 @@ var ADMIN_HTML = `<!DOCTYPE html>
         busy: state.autoBusy
       })) return;
       var view = BylwCollector.autoRefreshView(state.view);
-      if (!view) return;
+      if (!view || !BylwCollector.refreshDue(Date.now(), state.lastActive, state.lastRefresh)) return;
+      state.lastRefresh = Date.now();
       state.autoBusy = true;
       var job = view === "users" ? loadUsers(true) : view === "doctors" ? loadDoctors(true) : view === "research" ? ensureRQ(true) : view === "reconcile" ? ensureRecon(true) : refresh(true);
       Promise.resolve(job).then(function () { state.autoBusy = false; }, function () { state.autoBusy = false; });
@@ -7800,6 +7819,9 @@ var ADMIN_HTML = `<!DOCTYPE html>
     });
     var initial = storedLocale();
     setLocale(supported(initial) ? initial : "", false);
+    ["pointerdown", "keydown", "wheel", "visibilitychange"].forEach(function (name) {
+      document.addEventListener(name, function () { state.lastActive = Date.now(); }, { passive: true });
+    });
     setInterval(refreshCurrent, window.BylwCollector ? BylwCollector.autoRefreshMs : 5000);
     if (token()) {
       state.token = token();

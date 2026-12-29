@@ -1,10 +1,11 @@
 # H5 deployment plan
 
-Nothing in this branch has been deployed, merged or pushed. Each step below needs the owner's decision.
+The branch is pushed as draft pull request 6. It is not merged or deployed. Each step below needs the owner's decision.
 
 ## Before you start
 
-- **A push of the branch may start a Cloudflare preview build.** The preview would use the live D1 database, and the first request would add the new tables. Turn off preview builds for this branch, or give previews their own database, before the first push.
+- GitHub shows no Cloudflare preview build for this branch. Keep preview builds off, or give them their own database: a preview would use the live D1 database.
+- The export and the first request read the database. Do them when the daily D1 read limit is not used up.
 - A push to `main` deploys to the live site.
 
 ## Order
@@ -34,16 +35,6 @@ H5 needs no new secret.
 3. Tokens and sessions stay valid. Devices that were unbound stay unbound.
 4. Restore the database only if data was damaged. A restore loses everything stored after the backup.
 
-## Pull request text
+The upgrade and the way back were rehearsed on a local database with synthetic data on 2026-12-29: readings, sessions and uploads from the old and the new healthApp worked after both steps.
 
-**Title:** Secure device access and add the patient web client
-
-**Text:**
-
-> A device id alone no longer returns a token or moves a device. Sign-in is limited, sessions can be ended, and old readings keep their owner. Patients and caregivers get their own mobile page at /h5/ with readings, trends, history, medication, devices and caregivers. The dashboard and healthApp routes still work.
->
-> The new healthApp must be released before this is deployed. See docs/h5/H5-DEPLOYMENT.md.
->
-> Not tested: real Bluetooth devices, real iPhone, Google sign-in on the live address.
->
-> 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+The pull request text is in H5-PR-DESCRIPTION.md.

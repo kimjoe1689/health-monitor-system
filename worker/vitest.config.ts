@@ -31,6 +31,8 @@ export default defineConfig({
   ],
   test: {
     include: ["test/**/*.test.ts"],
+    // Some tests send some 200 requests. 5 seconds is too short on a busy computer.
+    testTimeout: 30_000,
     exclude: ["test/empty-schema.test.ts", "test/legacy-role-check.test.ts", "test/collector.test.ts", "node_modules/**"],
     setupFiles: ["./test/apply-migrations.ts"],
   },

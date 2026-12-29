@@ -8,7 +8,7 @@ Date: 2026-12-29. Windows 11, Node 26, local Worker with a new empty D1 database
 
 | Suite | Result |
 | --- | --- |
-| Worker: contract, security, H5 API | 98 passed |
+| Worker: contract, security, H5 API, rows read | 99 passed |
 | Worker: empty database | 3 passed |
 | Worker: web collector | 10 passed |
 | Go server (`go vet`, `go test ./...`) | passed |

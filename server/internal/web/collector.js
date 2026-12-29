@@ -18,6 +18,12 @@
     return !!(opts.loggedIn && !opts.hidden && !opts.modal && !opts.editing && !opts.busy);
   }
 
+  // Every refresh reads some 400 database rows, and the hosted database has a daily limit.
+  // A page that nobody uses and that gets no new reading asks once a minute.
+  function refreshDue(now, lastActive, lastRefresh) {
+    return now - lastActive < 120000 || now - lastRefresh >= 60000;
+  }
+
   function autoRefreshView(view) {
     // Research and reconciliation reread the whole event history. Refresh them on open, not every 5 seconds.
     if (view === "settings" || view === "exports" || view === "collect" || view === "research" || view === "reconcile") return "";
@@ -663,6 +669,7 @@
     payloadHash: payloadHash,
     autoRefreshMs: AUTO_REFRESH_MS,
     shouldAutoRefresh: shouldAutoRefresh,
+    refreshDue: refreshDue,
     autoRefreshView: autoRefreshView,
     matchLocale: matchLocale,
     isSmartRingName: isSmartRingName,

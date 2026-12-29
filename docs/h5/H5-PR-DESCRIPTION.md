@@ -15,10 +15,11 @@ Adds a separate phone web client for patients and caregivers and closes weakness
 
 - Worker and Go server: proof for device tokens and ownership, tokens can be ended, guess limits, sign-out on the server.
 - Worker: `/h5/` pages and `/api/v1/h5`. The Go server does not have them.
+- Dashboard: reads far fewer database rows, so one open page no longer uses up the daily D1 limit.
 - healthApp: renews its token, keeps unsent readings with the person measured.
 
 **Tests**
 
-Worker 111, Go all packages, healthApp 141, browser 31 (Chrome and WebKit phone emulation). Not tested: real phones, a real Bluetooth device, Google sign-in on the live address.
+Worker 112, Go all packages, healthApp 141, browser 31 (Chrome and WebKit phone emulation). Not tested: real phones, a real Bluetooth device, Google sign-in on the live address.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

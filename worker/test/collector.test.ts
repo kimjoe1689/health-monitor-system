@@ -68,6 +68,10 @@ describe("web bluetooth collector", () => {
     expect(collector.shouldAutoRefresh({ loggedIn: true, modal: true })).toBe(false);
     expect(collector.shouldAutoRefresh({ loggedIn: true, editing: true })).toBe(false);
     expect(collector.shouldAutoRefresh({ loggedIn: false })).toBe(false);
+    const minute = 60_000;
+    expect(collector.refreshDue(10 * minute, 9 * minute, 10 * minute - 5000), "in use").toBe(true);
+    expect(collector.refreshDue(10 * minute, 5 * minute, 10 * minute - 5000), "left open").toBe(false);
+    expect(collector.refreshDue(10 * minute, 5 * minute, 9 * minute), "left open, a minute later").toBe(true);
     expect(collector.autoRefreshView("users")).toBe("users");
     expect(collector.autoRefreshView("settings")).toBe("");
     expect(collector.autoRefreshView("collect")).toBe("");
