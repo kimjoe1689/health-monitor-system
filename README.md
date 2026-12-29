@@ -8,6 +8,8 @@ health-monitor-system is a Bluetooth health-data application. The repository has
   Go admin console. It receives measurements uploaded by clients and shows them in the browser. Kept for a local or LAN deployment.
 - `worker/`：同一套 HTTP 接口的 Cloudflare Workers + D1 实现，按免费套餐部署。
   The same HTTP API on Cloudflare Workers + D1, sized for the free tier.
+  它也提供患者和看护者用的手机网页 `/h5/`，源码在 `worker/h5/`，说明见 [docs/h5](docs/h5/H5-IMPLEMENTATION.md)。Go 服务端没有这个网页。
+  It also serves the mobile page for patients and caregivers at `/h5/`. The source is in `worker/h5/`; see [docs/h5](docs/h5/H5-IMPLEMENTATION.md). The Go server does not have this page.
 - `app/`：Flutter 客户端，安装后的名称是 healthApp，包名仍是 `com.bylwapp.bylwapp`。它连接血压计、心率带和智能戒指，把数据记在本机 SQLite，再上传到后台。
   Flutter client. The installed name is healthApp. The package id stays `com.bylwapp.bylwapp`. It connects to a blood-pressure monitor, a heart-rate strap, and a smart ring, stores data in local SQLite, then uploads it.
 
