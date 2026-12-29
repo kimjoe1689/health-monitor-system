@@ -143,6 +143,8 @@
   "ledgerSave": "Guardar referencia",
   "susIncomplete": "Hay preguntas sin responder, así que no se calcula la puntuación total.",
   "susSaved": "Guardado, puntuación {score}",
+  "susDisagree": "Totalmente en desacuerdo",
+  "susAgree": "Totalmente de acuerdo",
   "susUnanswered": "Sin responder",
   "susSubmit": "Guardar cuestionario",
   "susNext": "Siguiente",

@@ -143,6 +143,8 @@
   "ledgerSave": "Salvar referência",
   "susIncomplete": "Há perguntas sem resposta, então a pontuação total não é calculada.",
   "susSaved": "Salvo, pontuação {score}",
+  "susDisagree": "Discordo totalmente",
+  "susAgree": "Concordo totalmente",
   "susUnanswered": "Sem resposta",
   "susSubmit": "Salvar questionário",
   "susNext": "Próxima",

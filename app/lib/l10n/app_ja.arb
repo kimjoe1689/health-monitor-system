@@ -143,6 +143,8 @@
   "ledgerSave": "対照を書き込む",
   "susIncomplete": "未回答の質問があるため、合計スコアは計算しません。",
   "susSaved": "記録しました。スコア {score}",
+  "susDisagree": "まったくそう思わない",
+  "susAgree": "強くそう思う",
   "susUnanswered": "未回答",
   "susSubmit": "アンケートを保存",
   "susNext": "次へ",

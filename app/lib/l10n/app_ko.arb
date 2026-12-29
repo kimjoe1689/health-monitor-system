@@ -143,6 +143,8 @@
   "ledgerSave": "대조 기록 저장",
   "susIncomplete": "답하지 않은 문항이 있어 총점을 계산하지 않습니다.",
   "susSaved": "기록했습니다. 점수 {score}",
+  "susDisagree": "전혀 동의하지 않음",
+  "susAgree": "매우 동의함",
   "susUnanswered": "미응답",
   "susSubmit": "설문 저장",
   "susNext": "다음",

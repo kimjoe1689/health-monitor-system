@@ -278,6 +278,8 @@
       }
     }
   },
+  "susDisagree": "Strongly disagree",
+  "susAgree": "Strongly agree",
   "susUnanswered": "Unanswered",
   "susSubmit": "Save questionnaire",
   "susNext": "Next",

@@ -143,6 +143,8 @@
   "ledgerSave": "Enregistrer la référence",
   "susIncomplete": "Certaines questions sont sans réponse ; aucun score total n'est calculé.",
   "susSaved": "Enregistré, score {score}",
+  "susDisagree": "Pas du tout d’accord",
+  "susAgree": "Tout à fait d’accord",
   "susUnanswered": "Sans réponse",
   "susSubmit": "Enregistrer le questionnaire",
   "susNext": "Suivant",

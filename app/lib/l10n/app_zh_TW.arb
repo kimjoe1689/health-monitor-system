@@ -143,6 +143,8 @@
   "ledgerSave": "寫入對照",
   "susIncomplete": "有題目未作答，不計算總分。",
   "susSaved": "已記錄，分數 {score}",
+  "susDisagree": "非常不同意",
+  "susAgree": "非常同意",
   "susUnanswered": "未答",
   "susSubmit": "儲存問卷",
   "susNext": "下一題",

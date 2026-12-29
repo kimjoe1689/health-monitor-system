@@ -143,6 +143,8 @@
   "ledgerSave": "حفظ المرجع",
   "susIncomplete": "توجد أسئلة بلا إجابة، لذا لا تُحسب الدرجة الكلية.",
   "susSaved": "تم الحفظ، الدرجة {score}",
+  "susDisagree": "لا أوافق بشدة",
+  "susAgree": "أوافق بشدة",
   "susUnanswered": "بلا إجابة",
   "susSubmit": "حفظ الاستبيان",
   "susNext": "التالي",

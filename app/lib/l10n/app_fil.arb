@@ -143,6 +143,8 @@
   "ledgerSave": "I-save ang reference",
   "susIncomplete": "May mga tanong na walang sagot, kaya walang kabuuang score na kinakalkula.",
   "susSaved": "Na-save, score {score}",
+  "susDisagree": "Lubos na hindi sumasang-ayon",
+  "susAgree": "Lubos na sumasang-ayon",
   "susUnanswered": "Walang sagot",
   "susSubmit": "I-save ang questionnaire",
   "susNext": "Susunod",

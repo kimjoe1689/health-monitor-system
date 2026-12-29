@@ -143,6 +143,8 @@
   "ledgerSave": "Referenz speichern",
   "susIncomplete": "Einige Fragen sind unbeantwortet, daher wird kein Gesamtwert berechnet.",
   "susSaved": "Gespeichert, Wert {score}",
+  "susDisagree": "Stimme überhaupt nicht zu",
+  "susAgree": "Stimme voll und ganz zu",
   "susUnanswered": "Unbeantwortet",
   "susSubmit": "Fragebogen speichern",
   "susNext": "Weiter",
