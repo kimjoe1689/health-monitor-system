@@ -95,6 +95,71 @@ test("a phone that signed in uploads a reading and it appears without a reload",
   await expect(page.getByText("2 records shown")).toBeVisible();
 });
 
+test("a reading from a clock that runs ahead is marked and does not stay on top", async ({ page }) => {
+  const user = await newPatient("ahead");
+  const phone = await addPhone(user.token);
+  await sendReading(phone.device, phone.token, "ah-1", Date.now() + 400 * 86_400_000, "heart_rate", { bpm: 61 });
+  await signIn(page, user);
+  await page.goto("/h5/monitoring");
+  await settled(page);
+  await expect(page.getByText("Device clock ahead")).toBeVisible();
+  await expect(page.getByText("Both times are kept.")).toBeVisible();
+  await expect(page.getByText("Device clock said")).toBeVisible();
+  await sendReading(phone.device, phone.token, "ah-2", Date.now(), "heart_rate", { bpm: 72 });
+  await page.getByRole("button", { name: "Refresh" }).click();
+  await expect(page.locator(".value").first()).toHaveText("72 bpm");
+  await expect(page.getByText("Device clock ahead")).toHaveCount(0);
+});
+
+test("a phone set to another time zone still shows Philippine time", async ({ browser }) => {
+  const user = await newPatient("abroad");
+  const phone = await addPhone(user.token);
+  // 00:30 in Manila is still the day before in UTC and in New York.
+  const night = new Date(Date.now() - 86_400_000);
+  night.setUTCHours(16, 30, 0, 0);
+  const midnight = night.getTime() > Date.now() - 3600_000 ? night.getTime() - 86_400_000 : night.getTime();
+  await sendReading(phone.device, phone.token, "tz-1", midnight, "heart_rate", { bpm: 64 });
+  const { defaultBrowserType: _type, ...options } = test.info().project.use as Record<string, unknown>;
+  const context = await browser.newContext({ ...options, timezoneId: "America/New_York" });
+  const page = await context.newPage();
+  await signIn(page, user);
+  await page.goto("/h5/history");
+  await settled(page);
+  await expect(page.getByText(/12:30\sAM/).first()).toBeVisible();
+  await expect(page.getByText("All times are Philippine time (Manila).")).toBeVisible();
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(midnight);
+  await page.getByLabel("From date").fill(day);
+  await page.getByLabel("To date").fill(day);
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(page.getByText("1 records shown")).toBeVisible();
+  await context.close();
+});
+
+test("a dose sent again after a lost answer is one dose", async ({ page }) => {
+  const medicine = { id: 1, name: "Synthetic Tablet", dosage: "1", frequency: "x", duration_days: 9, instructions: "", status: "active", doctor_name: "d", created_at: "2026-12-29T00:00:00Z", ends_at: "2027-01-07T00:00:00Z", reminders: [] };
+  const sent: string[] = [];
+  await signIn(page, PEOPLE.patient);
+  await page.route("**/api/v1/h5/medications*", (route) => route.fulfill({ json: { medications: [medicine], intakes: [] } }));
+  await page.route("**/api/v1/h5/medications/1/intakes", async (route) => {
+    const at = (route.request().postDataJSON() as { scheduled_time: string }).scheduled_time;
+    sent.push(at);
+    if (sent.length === 1) return route.abort();
+    return route.fulfill({ json: { intake: { id: 1, prescription_id: 1, scheduled_time: at, status: "taken", confirmed_by_role: "patient" } } });
+  });
+  await page.clock.install({ time: new Date("2026-12-30T07:59:50+08:00") });
+  await page.goto("/h5/medications");
+  await settled(page);
+  await page.getByText("Record a dose now").click();
+  const button = page.getByRole("button", { name: "Mark as taken: Synthetic Tablet" });
+  await button.click();
+  await expect.poll(() => sent.length).toBe(1);
+  await expect(button).toBeEnabled();
+  await page.clock.runFor(30_000);
+  await button.click();
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1], "the minute changed, the dose did not").toBe(sent[0]);
+});
+
 test("each status has words and an icon, and is no diagnosis", async ({ page }) => {
   const user = await newPatient("status");
   const phone = await addPhone(user.token);

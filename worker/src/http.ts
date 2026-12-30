@@ -32,7 +32,7 @@ import { createManaged, savePatientProfile, searchManaged, setStatus, updateMana
 import { localizedAdminPage, matchLocale } from "./i18n";
 import { csvLine, encode, jsonBody, Ordered, Raw } from "./json";
 import { summarizeRQ1, summarizeRQ2, summarizeRQ3, summarizeRQ4, type Rate, type RQ1, type RQ2, type RQ4, type SUSResult } from "./metrics";
-import { evaluate, outOfDate } from "./rules";
+import { clockAhead, evaluate, outOfDate, takenAt } from "./rules";
 import { payloadHash, prepare, type MeasureEvent } from "./schema";
 import {
   addGroundTruth,
@@ -79,6 +79,7 @@ import {
   saveGoogle,
   recentIntakes,
   unlinkCaregiver,
+  doseMinute,
 } from "./monitor";
 import { DEFAULT_STALE_MS, formatRFC3339, parseDuration, parseRFC3339 } from "./time";
 import { randomToken } from "./crypto";
@@ -586,7 +587,8 @@ app.post("/api/v1/prescriptions/:id/intake", async (c) => {
   const raw = String(body.value.scheduled_time ?? "").trim();
   const at = raw === "" ? new Date() : parseRFC3339(raw);
   if (!at) return json(400, { error: "scheduled_time must be RFC3339" });
-  const scheduled = formatRFC3339(at);
+  if (at.getTime() > Date.now() + 24 * 3600_000) return json(400, { error: "scheduled_time is out of range" });
+  const scheduled = doseMinute(at);
   const status = String(body.value.status ?? "taken");
   const saved = await recordIntake(c.env.DB, Number(c.req.param("id")), user.id, user.role, scheduled, status, String(body.value.note ?? "").trim());
   if (saved.error === "missing") return json(404, { error: "prescription not found" });
@@ -1662,7 +1664,8 @@ function storedEventJSON(row: StoredRow): Ordered {
 function assessedEventJSON(row: StoredRow, ageYears: number): Ordered {
   const event = JSON.parse(row.canonical_json) as MeasureEvent;
   const fields = storedEventFields(row, event);
-  fields.push(["out_of_date", outOfDate(event.wall_time_utc ?? row.server_received_at)]);
+  fields.push(["out_of_date", outOfDate(takenAt(event.wall_time_utc, row.server_received_at))]);
+  fields.push(["clock_ahead", clockAhead(event.wall_time_utc, row.server_received_at)]);
   const assessment = evaluate(event.measurement_type, event.unit, event.values, ageYears, event.sensor_kind);
   if (assessment) fields.push(["assessment", new Ordered(Object.entries(assessment))]);
   return new Ordered(fields);

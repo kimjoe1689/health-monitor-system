@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/kimjoe1689/health-monitor-system/server/schema"
 )
@@ -206,6 +207,27 @@ func TestDoctorMetricsCaregiverAndIdempotentIntake(t *testing.T) {
 	}
 	if bad := postIntake(srv, fmt.Sprintf("/api/v1/prescriptions/%d/intake", rxID), map[string]string{"scheduled_time": "this morning"}, patToken); bad.Code != http.StatusBadRequest {
 		t.Fatalf("bad time %d", bad.Code)
+	}
+	take := func(at string) (int, int64) {
+		res := postIntake(srv, fmt.Sprintf("/api/v1/prescriptions/%d/intake", rxID), map[string]string{"scheduled_time": at}, patToken)
+		var payload struct {
+			Intake struct {
+				ID int64 `json:"id"`
+			} `json:"intake"`
+		}
+		_ = json.Unmarshal(res.Body.Bytes(), &payload)
+		return res.Code, payload.Intake.ID
+	}
+	for _, same := range []string{"2026-12-05T16:00:00+08:00", "2026-12-05T08:00:41Z"} {
+		if code, id := take(same); code != http.StatusOK || id != ids[0] {
+			t.Fatalf("%s: %d, dose %d instead of %d", same, code, id, ids[0])
+		}
+	}
+	if code, id := take("2026-12-05T20:00:00Z"); code != http.StatusOK || id == ids[0] {
+		t.Fatalf("a second dose on the same day: %d, dose %d", code, id)
+	}
+	if code, _ := take(time.Now().Add(25 * time.Hour).UTC().Format(time.RFC3339)); code != http.StatusBadRequest {
+		t.Fatalf("a dose a day ahead: %d", code)
 	}
 	log := do(t, srv, http.MethodGet, fmt.Sprintf("/api/v1/doctor/prescriptions/%d/intakes", rxID), nil, docToken)
 	if log.Code != http.StatusOK || !strings.Contains(log.Body.String(), `"taken"`) {

@@ -5,7 +5,7 @@ import { dateOnly, dateTime, serverText, t, timeOnly, word } from "./i18n";
 import { setTimes } from "./reminders";
 import { settingsControls } from "./settings";
 import { every, type Context } from "./state";
-import { HERE, todayAt } from "./zone";
+import { dayStart, todayAt, ZONE } from "./zone";
 
 const TYPES = ["blood_pressure", "heart_rate", "spo2", "temperature", "steps"] as const;
 const DAY = 24 * 60 * 60 * 1000;
@@ -54,6 +54,7 @@ function tags(reading: Reading, latest: boolean): Node | null {
   const list = [
     a && tag(a.color, a.icon, serverText(a.label_key)),
     latest && reading.out_of_date ? tag("", "clock", t("status.out_of_date")) : null,
+    reading.clock_ahead ? tag("warn", "clock", t("tag.clockAhead")) : null,
     reading.uploaded_late ? tag("", "clock", t("tag.late")) : null,
   ].filter((item) => item !== null);
   return list.length ? h("p", { class: "tags" }, ...list) : null;
@@ -65,7 +66,7 @@ function fact(label: string, value: Node | string): HTMLElement {
 
 /** Shown on every page that shows a status. */
 function rangeNote(): Node {
-  return h("p", { class: "muted" }, `${t("reading.notDiagnosis")} ${t("reading.pending")}`);
+  return h("p", { class: "muted" }, `${t("reading.notDiagnosis")} ${t("reading.pending")} ${t("time.zone")}`);
 }
 
 function readingBody(reading: Reading, latest: boolean): Node[] {
@@ -79,11 +80,12 @@ function readingBody(reading: Reading, latest: boolean): Node[] {
       "dl",
       { class: "facts" },
       reading.assessment?.reference_range ? fact(t("mon.range"), reading.assessment.reference_range) : null,
-      reading.measured_at ? fact(t("mon.measured"), dateTime(reading.measured_at)) : null,
+      reading.measured_at ? fact(t(reading.clock_ahead ? "mon.deviceClock" : "mon.measured"), dateTime(reading.measured_at)) : null,
       fact(t("mon.received"), dateTime(reading.received_at)),
       fact(t("mon.model"), reading.model || "–"),
     ),
     ...(reading.measured_at ? [] : [h("p", { class: "muted" }, t("mon.noClock"))]),
+    ...(reading.clock_ahead ? [h("p", { class: "muted" }, t("mon.clockAhead"))] : []),
   ];
 }
 
@@ -91,15 +93,11 @@ type Overview = { last_received_at: string | null; latest: Reading[] };
 const overview = (ctx: Context) => api<Overview>("GET", `/overview${query({ patient_id: ctx.patientId })}`);
 const received = (at: string | null) => (at ? t("home.lastReceived", { time: dateTime(at) }) : t("home.neverReceived"));
 
-const startOfDay = (back = 0) => {
-  const day = new Date();
-  return new Date(day.getFullYear(), day.getMonth(), day.getDate() - back);
-};
 const isoSeconds = (at: Date) => at.toISOString().replace(/\.\d{3}Z$/, "Z");
 
 type Meds = { medications: Medication[]; intakes: Intake[] };
 async function medications(ctx: Context): Promise<Meds> {
-  const data = await api<Meds>("GET", `/medications${query({ patient_id: ctx.patientId, since: isoSeconds(startOfDay(7)) })}`);
+  const data = await api<Meds>("GET", `/medications${query({ patient_id: ctx.patientId, since: isoSeconds(todayAt("00:00", ZONE, Date.now() - 7 * DAY)) })}`);
   setTimes(ctx.patientId, data.medications, data.intakes);
   return data;
 }
@@ -111,7 +109,7 @@ function todaySlots(data: Meds): Slot[] {
     .flatMap((medication) =>
       medication.reminders.map(({ time: clock, zone }) => {
         const at = todayAt(clock, zone);
-        const time = zone === HERE ? clock : `${clock} (${zone})`;
+        const time = zone === ZONE ? clock : `${clock} (${zone})`;
         const intake = data.intakes.find((i) => i.prescription_id === medication.id && Date.parse(i.scheduled_time) === at.getTime());
         return { medication, time, at, intake };
       }),
@@ -256,12 +254,8 @@ export async function historyPage(ctx: Context): Promise<Node> {
   async function apply(): Promise<void> {
     note.hidden = !(from.value && to.value && from.value > to.value);
     if (!note.hidden) return;
-    // The chosen days are local days, and the To day is included.
-    const edge = (value: string, add: number) => {
-      if (!value) return "";
-      const [y, m, d] = value.split("-").map(Number);
-      return isoSeconds(new Date(y, m - 1, d + add));
-    };
+    // The chosen days are Philippine days, and the To day is included.
+    const edge = (value: string, add: number) => (value ? isoSeconds(dayStart(value, ZONE, add)) : "");
     filter = { patient_id: ctx.patientId, type: type.value, from: edge(from.value, 0), to: edge(to.value, 1) };
     download.setAttribute("href", `${BASE}/export.csv${query(filter)}`);
     await load(true);
@@ -301,6 +295,7 @@ function notifyCard(redraw: () => void): Node {
 
 function medicationCard(ctx: Context, m: Medication): Node {
   const active = m.status === "active";
+  let tapped = 0;
   const input = h("input", { type: "time", class: "time-input", id: `time-${m.id}`, required: true });
   return h(
     "section",
@@ -322,7 +317,7 @@ function medicationCard(ctx: Context, m: Medication): Node {
           "div",
           { class: "row" },
           ...m.reminders.map((r) =>
-            h("span", { class: "chip" }, r.zone === HERE ? r.time : `${r.time} (${r.zone})`, h("button", { type: "button", "aria-label": about(t("med.remove", { time: r.time }), m), onclick: () => void api("DELETE", `/reminders/${r.id}`).then(ctx.reload, (e: unknown) => complain(e, ctx)) }, "×")),
+            h("span", { class: "chip" }, r.zone === ZONE ? r.time : `${r.time} (${r.zone})`, h("button", { type: "button", "aria-label": about(t("med.remove", { time: r.time }), m), onclick: () => void api("DELETE", `/reminders/${r.id}`).then(ctx.reload, (e: unknown) => complain(e, ctx)) }, "×")),
           ),
         ),
     active &&
@@ -333,7 +328,7 @@ function medicationCard(ctx: Context, m: Medication): Node {
         action(t("med.add"), "plain", ctx, async () => {
           if (!input.value) return input.focus();
           try {
-            await api("POST", `/medications/${m.id}/reminders`, { time: input.value.slice(0, 5), zone: ctx.patientId === ctx.me.user.id ? HERE : (m.reminders[0]?.zone ?? HERE) });
+            await api("POST", `/medications/${m.id}/reminders`, { time: input.value.slice(0, 5), zone: ctx.patientId === ctx.me.user.id ? ZONE : (m.reminders[0]?.zone ?? ZONE) });
             ctx.reload();
           } catch (error) {
             if (error instanceof ApiError && error.status === 409) toast(t("med.tooMany"), "bad");
@@ -344,10 +339,10 @@ function medicationCard(ctx: Context, m: Medication): Node {
     m.status === "ended" && h("p", null, t("med.endedNote")),
     active &&
       h("details", null, h("summary", null, t("med.recordNow")), doseButtons(ctx, m, () => {
-        // Whole minutes, so a repeated tap is the same dose.
-        const now = new Date();
-        now.setSeconds(0, 0);
-        return now;
+        // Whole minutes, so a repeated tap is the same dose. A try without an answer may have been saved:
+        // the next try keeps its minute. A saved dose draws the page again, which starts afresh.
+        if (Date.now() - tapped > 10 * 60_000) tapped = Math.floor(Date.now() / 60_000) * 60_000;
+        return new Date(tapped);
       })),
   );
 }
@@ -369,7 +364,7 @@ export async function medicationsPage(ctx: Context): Promise<Node> {
         : h("ul", { class: "items" }, ...slots.map((slot) => h("li", null, h("h3", null, `${slot.time} · ${slot.medication.name}`), h("p", { class: "tags" }, intakeTag(slot.intake)), slot.intake ? null : doseButtons(ctx, slot.medication, () => slot.at, slot.time)))),
     ),
     h("h2", null, t("med.list")),
-    h("p", { class: "muted" }, t("med.readonly")),
+    h("p", { class: "muted" }, `${t("med.readonly")} ${t("time.zone")}`),
     ...data.medications.map((m) => medicationCard(ctx, m)),
     h(
       "section",

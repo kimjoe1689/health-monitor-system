@@ -26,9 +26,10 @@ import {
   readGoogle,
   recordIntake,
   unlinkCaregiver,
+  doseMinute,
 } from "./monitor";
 import { unbindOwn } from "./ownership";
-import { evaluate, outOfDate, outOfRange } from "./rules";
+import { clockAhead, evaluate, outOfDate, outOfRange } from "./rules";
 import { auditStatement, endSession, type Attempt } from "./security";
 import { formatRFC3339, nowNano, parseRFC3339 } from "./time";
 
@@ -113,8 +114,11 @@ function courseEnd(row: { created_at: string; duration_days: number }): number {
   return Date.parse(row.created_at) + Number(row.duration_days) * 24 * 60 * 60 * 1000;
 }
 
-/** Local parts of the clock the reading carries, or the receipt time when it had none. */
-const TIME = "COALESCE(e.wall_time_utc, e.server_received_at)";
+/**
+ * The clock the reading carries, or the receipt time when it had none. A reading cannot be taken after it was
+ * received, so a clock that runs ahead does not keep one reading on top for days. Both times stay stored.
+ */
+const TIME = "MIN(COALESCE(e.wall_time_utc, e.server_received_at), e.server_received_at)";
 
 type EventRow = {
   device_id: string;
@@ -153,10 +157,13 @@ function record(row: EventRow): Record<string, unknown> {
     /** null when the collector clock was not trustworthy; the page then says so. */
     measured_at: row.wall_time_utc,
     received_at: row.server_received_at,
+    /** The time to sort and draw by. */
+    at: row.at,
+    clock_ahead: clockAhead(row.wall_time_utc, row.server_received_at),
     uploaded_late: Number.isFinite(measured) && received - measured > LATE_MS,
     /** null when the reading was not compared with a range, for example steps or a cuff that reports kPa. */
     out_of_range: assessment === null || assessment.severity === null ? null : outOfRange(assessment),
-    out_of_date: outOfDate(row.wall_time_utc ?? row.server_received_at),
+    out_of_date: outOfDate(row.at),
     assessment,
   };
 }
@@ -417,7 +424,7 @@ export function mountH5(app: Hono<{ Bindings: Env }>, deps: Deps): void {
     // The last doses can still be written down after the course is over.
     if (at.getTime() > target.end) return reply(409, { error: "course has ended" });
     const note = String(body.value.note ?? "").trim().slice(0, 200);
-    const saved = await recordIntake(c.env.DB, target.id, who.user.id, target.subject.role, formatRFC3339(at), status, note);
+    const saved = await recordIntake(c.env.DB, target.id, who.user.id, target.subject.role, doseMinute(at), status, note);
     if (saved.error) return reply(saved.error === "missing" ? 404 : 403, { error: "intake was not saved" });
     return reply(200, { intake: saved.intake });
   });

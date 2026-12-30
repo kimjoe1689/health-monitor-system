@@ -37,6 +37,8 @@ The page asks the server every 30 seconds while it is visible. It shows stored r
 - **No pairing code.** healthApp has no screen to enter one. A phone is added by signing in to healthApp with the same account.
 - **No offline copy.** There is no service worker and no stored health data. Only language and text size are kept on the phone.
 - **Reminder times are typed in by a person.** The doctor's free-text frequency is shown as written and is never turned into a clock time. The page never records a dose as missed.
+- **Philippine time.** The database stores UTC. H5 and the console show and ask for Asia/Manila time, whatever the phone is set to. A reminder keeps the zone it was made in.
+- **The server's clock decides.** A device clock that runs ahead no longer keeps its reading on top or makes an old reading look new. The page says when that happened.
 - **Plain block layout.** Nested CSS grids made WebKit spend 4 to 6 seconds on the Monitoring page. The same page now loads in under 0.5 seconds in the same test.
 
 ## Files

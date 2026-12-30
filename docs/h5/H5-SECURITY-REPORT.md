@@ -46,6 +46,18 @@ A separate reviewer (an AI agent that had not written the code) read the branch 
 
 The live site still has accounts that use the published demo password until this branch is deployed or the passwords are changed. **PENDING_MANUAL_VERIFICATION**
 
+## Time and dose review (2026-12-30)
+
+| # | Problem | Status | Fix |
+| --- | --- | --- | --- |
+| 1 | A reading from a device clock that ran ahead stayed the "latest" one and never became old | FIXED | Order, periods, charts and age use the receipt time in that case. The reading is marked, and both times are kept |
+| 2 | healthApp's route accepted a dose for any future time, on both servers | FIXED | At most 24 hours ahead, as in H5 |
+| 3 | A dose sent without a time, or with seconds, was stored twice when it was sent twice | FIXED | Doses count in whole minutes. The unique index in the database already stopped equal times |
+| 4 | "Record a dose now" in H5, tried again after a lost answer, made a second dose in the next minute | FIXED | The second try keeps the minute of the first for 10 minutes |
+| 5 | H5 used the time zone of the phone for days and times, and the console said "Shanghai" | FIXED | Asia/Manila in both. It has the same offset as Shanghai, so times shown in the console did not change |
+
+Two tries on purpose in different minutes are two doses. healthApp asks before it saves a second one.
+
 ## Third review: Google sign-in (2026-12-30)
 
 | # | Problem | Status | Fix |

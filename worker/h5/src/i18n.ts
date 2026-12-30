@@ -1,3 +1,5 @@
+import { ZONE } from "./zone";
+
 const en = {
   "app.name": "Health Monitor",
   "app.tagline": "For patients and caregivers",
@@ -56,12 +58,16 @@ const en = {
   "mon.received": "Received by server",
   "mon.model": "Device",
   "mon.noClock": "The collector had no reliable clock. The time shown is when the server received it.",
+  "mon.deviceClock": "Device clock said",
+  "mon.clockAhead": "The device clock was ahead of the server, so the time of receipt is used for order and trends. Both times are kept.",
+  "time.zone": "All times are Philippine time (Manila).",
   "mon.trends": "Trends",
   "mon.period": "Period",
   "days.7": "7 days",
   "days.30": "30 days",
   "days.90": "90 days",
   "tag.late": "Uploaded later",
+  "tag.clockAhead": "Device clock ahead",
   "status.within_range": "Within reference range",
   "status.needs_attention": "Needs attention",
   "status.prompt_assessment": "Needs prompt assessment",
@@ -277,12 +283,16 @@ const zh: Record<Key, string> = {
   "mon.received": "服务器接收时间",
   "mon.model": "设备",
   "mon.noClock": "采集端当时没有可靠时钟，此处显示的是服务器接收时间。",
+  "mon.deviceClock": "设备时钟显示",
+  "mon.clockAhead": "设备时钟比服务器快，排序和趋势改用服务器接收时间。两个时间都已保存。",
+  "time.zone": "所有时间均为菲律宾时间（马尼拉）。",
   "mon.trends": "趋势",
   "mon.period": "时间范围",
   "days.7": "7 天",
   "days.30": "30 天",
   "days.90": "90 天",
   "tag.late": "延后上传",
+  "tag.clockAhead": "设备时钟超前",
   "status.within_range": "在参考范围内",
   "status.needs_attention": "需要留意",
   "status.prompt_assessment": "需要尽快评估",
@@ -468,7 +478,7 @@ export function word(prefix: string, value: string): string {
 
 const show = (options: Intl.DateTimeFormatOptions) => (iso: string | number | Date) => {
   const at = new Date(iso);
-  return Number.isNaN(at.getTime()) ? "–" : new Intl.DateTimeFormat(locale, options).format(at);
+  return Number.isNaN(at.getTime()) ? "–" : new Intl.DateTimeFormat(locale, { timeZone: ZONE, ...options }).format(at);
 };
 
 export const dateTime = show({ year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });

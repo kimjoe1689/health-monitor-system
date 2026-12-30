@@ -321,7 +321,12 @@ func (h *handler) recordIntake(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	body.Scheduled = at.UTC().Format(time.RFC3339)
+	if at.After(time.Now().Add(24 * time.Hour)) {
+		writeError(w, http.StatusBadRequest, "scheduled_time is out of range")
+		return
+	}
+	// A dose belongs to a whole minute, so a repeated tap or a second request is the same dose.
+	body.Scheduled = at.UTC().Truncate(time.Minute).Format(time.RFC3339)
 	if body.Status == "" {
 		body.Status = "taken"
 	}

@@ -24,6 +24,7 @@ For patients and caregivers. The page works in the browser of a phone. You do no
 | --- | --- |
 | No Data Available | Nothing is stored yet. Take a measurement with healthApp |
 | Uploaded later | The reading waited on the phone before it was sent |
+| Device clock ahead | The date or time on the phone or device is wrong. Set it, then measure again. The page uses the time when the server got the reading |
 | Within reference range | The reading is in the general adult range. Go on as usual |
 | Needs attention | Rest, then measure again. If it stays the same, tell your doctor |
 | Needs prompt assessment | Rest one minute and measure again. If it stays the same, contact a doctor without delay. If you feel very unwell, call the emergency number |

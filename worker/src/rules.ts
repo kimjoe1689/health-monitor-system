@@ -88,6 +88,19 @@ export function outOfRange(a: Assessment | null): boolean {
   return a !== null && a.severity !== null && a.severity > 0;
 }
 
+/** Clocks differ a little and a request takes time. This is a technical tolerance, not a medical limit. */
+const CLOCK_TOLERANCE_MS = 5 * 60 * 1000;
+
+/** The device says it measured after the server already had the reading, so its clock was ahead. */
+export function clockAhead(wall: string | null | undefined, received: string): boolean {
+  return Boolean(wall) && Date.parse(wall!) - Date.parse(received) > CLOCK_TOLERANCE_MS;
+}
+
+/** When the reading was taken, as far as the server can trust it: never later than its receipt. */
+export function takenAt(wall: string | null | undefined, received: string): string {
+  return wall && Date.parse(wall) < Date.parse(received) ? wall : received;
+}
+
 /** Too old to describe the person now. Separate from the status: an old reading keeps its status. */
 export function outOfDate(at: string, now = Date.now()): boolean {
   return now - Date.parse(at) > file.stale_after_hours * 60 * 60 * 1000;

@@ -1,7 +1,7 @@
 import { appUserByEmail, publicUser, type AppUser } from "./accounts";
-import { evaluate, outOfDate, outOfRange } from "./rules";
+import { clockAhead, evaluate, outOfDate, outOfRange, takenAt } from "./rules";
 import { auditStatement } from "./security";
-import { nowNano } from "./time";
+import { formatRFC3339, nowNano } from "./time";
 
 export type GoogleSettings = {
   google_login_enabled: boolean;
@@ -180,10 +180,16 @@ export async function patientMetrics(db: D1Database, patientID: number, kind: st
       server_received_at: row.server_received_at,
       values,
       out_of_range: outOfRange(assessment),
-      out_of_date: outOfDate(row.wall_time_utc ?? row.server_received_at),
+      out_of_date: outOfDate(takenAt(row.wall_time_utc, row.server_received_at)),
+      clock_ahead: clockAhead(row.wall_time_utc, row.server_received_at),
       assessment,
     };
   });
+}
+
+/** A dose belongs to a whole minute, so a repeated tap or a second request is the same dose. */
+export function doseMinute(at: Date): string {
+  return formatRFC3339(new Date(Math.floor(at.getTime() / 60_000) * 60_000));
 }
 
 export type Intake = {

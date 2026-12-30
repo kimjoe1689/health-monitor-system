@@ -1,4 +1,5 @@
 import { env } from "cloudflare:test";
+import { clockAhead, takenAt } from "../src/rules";
 import { describe, expect, it } from "vitest";
 import { evaluate, outOfDate, outOfRange, type Assessment } from "../src/rules";
 import { listEvents, ownerAges } from "../src/store";
@@ -53,5 +54,21 @@ describe("where clients read the assessment", () => {
       expect(file.status, path).toBe(200);
       expect(file.text, path).not.toMatch(/assessment|out_of_|rule_version/);
     }
+  });
+});
+
+describe("the time of a reading", () => {
+  const received = "2026-12-29T16:00:30.5Z";
+  it("is never later than its receipt", () => {
+    expect(takenAt("2026-12-29T15:59:59Z", received)).toBe("2026-12-29T15:59:59Z");
+    expect(takenAt("2026-12-29T16:00:31Z", received)).toBe(received);
+    expect(takenAt("2036-01-01T00:00:00Z", received)).toBe(received);
+    expect(takenAt(null, received)).toBe(received);
+  });
+  it("is marked only when the device clock is more than five minutes ahead", () => {
+    expect(clockAhead("2026-12-29T16:05:30Z", received)).toBe(false);
+    expect(clockAhead("2026-12-29T16:05:31Z", received)).toBe(true);
+    expect(clockAhead("2020-01-01T00:00:00Z", received)).toBe(false);
+    expect(clockAhead(null, received)).toBe(false);
   });
 });

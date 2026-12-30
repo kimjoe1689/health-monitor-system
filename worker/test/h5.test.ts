@@ -157,13 +157,45 @@ describe("H5 readings", () => {
 
   it("finds the newest readings through an index, however long the history is", async () => {
     const plan = async (extra: string) => {
-      const rows = await env.DB.prepare(`EXPLAIN QUERY PLAN SELECT e.event_id, COALESCE(e.wall_time_utc, e.server_received_at) AS at FROM events e WHERE e.owner_user_id = 1 AND e.measurement_type IN ('blood_pressure', 'heart_rate', 'spo2', 'temperature', 'steps') ${extra} ORDER BY at DESC, e.device_id DESC, e.event_id DESC LIMIT 1`).all<{ detail: string }>();
+      const rows = await env.DB.prepare(`EXPLAIN QUERY PLAN SELECT e.event_id, MIN(COALESCE(e.wall_time_utc, e.server_received_at), e.server_received_at) AS at FROM events e WHERE e.owner_user_id = 1 AND e.measurement_type IN ('blood_pressure', 'heart_rate', 'spo2', 'temperature', 'steps') ${extra} ORDER BY at DESC, e.device_id DESC, e.event_id DESC LIMIT 1`).all<{ detail: string }>();
       return rows.results.map((r) => r.detail).join("; ");
     };
     expect(await plan("AND e.measurement_type = 'heart_rate'")).toMatch(/idx_events_vitals_type/);
     expect(await plan("AND e.measurement_type = 'heart_rate'")).not.toContain("TEMP B-TREE");
     expect(await plan("")).toMatch(/idx_events_vitals_time/);
     expect(await plan("")).not.toContain("TEMP B-TREE");
+  });
+
+  it("does not let a clock that runs ahead keep one reading on top, and keeps both times", async () => {
+    const user = await person("h5.ahead", "patient");
+    const token = await collector("h5-dev-ahead", user.token);
+    const cookie = await signIn(user.email);
+    const send = async (id: string, wall: string | null, bpm: number) => {
+      const res = await upload("h5-dev-ahead", token, id, { measurement_type: "heart_rate", sensor_kind: "heart_rate", unit: "bpm", wall_time_utc: wall, ...(wall ? {} : { clock_state: "UNSET" }), values: { bpm } });
+      expect(res.status, res.text).toBe(201);
+    };
+    const ahead = iso(365 * 86400_000);
+    await send("a-year-ahead", ahead, 61);
+    await send("a-small-difference", iso(4 * 60_000), 62);
+    await send("over-the-tolerance", iso(6 * 60_000), 63);
+    await send("yesterday", iso(-86400_000 + 60_000), 64);
+    await send("no-clock", null, 65);
+    const list = (await web("GET", "/records", cookie)).json.records;
+    expect(list.map((r: { values: { bpm: number } }) => r.values.bpm)).toEqual([65, 63, 62, 61, 64]);
+    expect(list.map((r: { clock_ahead: boolean }) => r.clock_ahead)).toEqual([false, true, false, true, false]);
+    expect(list[3], "the device time is not changed").toMatchObject({ measured_at: ahead, at: list[3].received_at, uploaded_late: false, out_of_date: false });
+    const stored = await env.DB.prepare("SELECT wall_time_utc, server_received_at FROM events WHERE event_id = 'a-year-ahead'").first<{ wall_time_utc: string; server_received_at: string }>();
+    expect(stored!.wall_time_utc).toBe(ahead);
+    expect(Math.abs(Date.parse(stored!.server_received_at) - Date.now())).toBeLessThan(60_000);
+    // Two days later the reading is old, whatever its device said.
+    await env.DB.prepare("UPDATE events SET server_received_at = ? WHERE event_id = 'a-year-ahead'").bind(iso(-2 * 86400_000)).run();
+    const old = (await web("GET", "/records", cookie)).json.records.at(-1);
+    expect(old).toMatchObject({ values: { bpm: 61 }, out_of_date: true, clock_ahead: true });
+    // A period that ends today does not lose it, and the chart stays in time order.
+    expect((await web("GET", `/records?to=${iso(0)}`, cookie)).json.records).toHaveLength(5);
+    const points = (await web("GET", "/trends?type=heart_rate", cookie)).json.points.map((p: { at: string }) => Date.parse(p.at));
+    expect(points).toEqual([...points].sort((x, y) => x - y));
+    expect(Math.max(...points)).toBeLessThanOrEqual(Date.now());
   });
 
   it("does not judge a kPa reading by the mmHg range", async () => {
@@ -237,6 +269,27 @@ describe("H5 medications", () => {
     expect((await web("POST", `/medications/${rx}/intakes`, oc, { scheduled_time: at, status: "taken" })).status).toBe(404);
     const seen = await call("GET", `/api/v1/doctor/prescriptions/${rx}/intakes`, undefined, doctor.token);
     expect(seen.json.intakes, "the doctor sees the same record").toHaveLength(1);
+  });
+
+  it("keeps doses of other times and other medicines apart, and one dose once", async () => {
+    const made = await call("POST", "/api/v1/doctor/prescriptions", { patient_user_id: patient.id, medication_name: "Synthetic Capsule", dosage: "1", frequency: "Twice a day", duration_days: 30 }, doctor.token);
+    const second = (made.json.prescription ?? made.json).id as number;
+    const take = (id: number, scheduled_time: string) => web("POST", `/medications/${id}/intakes`, pc, { scheduled_time, status: "taken" });
+    const [morning, evening] = [minute(-10 * 3600_000), minute(-2 * 3600_000)];
+    const manila = new Date(Date.parse(morning) + 8 * 3600_000).toISOString().replace(/\.\d{3}Z$/, "+08:00");
+    const all = await Promise.all([
+      ...[morning, morning, manila, morning.replace(/:00Z$/, ":42Z"), morning.replace("Z", ".000Z")].map((at) => take(second, at)),
+      take(second, evening),
+      take(rx, morning),
+    ]);
+    for (const res of all) expect(res.status, res.text).toBe(200);
+    const ids = all.map((res) => res.json.intake.id as number);
+    expect(new Set(ids.slice(0, 5)).size, "the same dose, sent five times in four ways").toBe(1);
+    expect(new Set(ids).size, "another time and another medicine are other doses").toBe(3);
+    const rows = await env.DB.prepare("SELECT scheduled_time FROM prescription_intakes WHERE prescription_id = ? ORDER BY scheduled_time").bind(second).all<{ scheduled_time: string }>();
+    expect(rows.results.map((r) => r.scheduled_time)).toEqual([morning, evening]);
+    expect((await take(second, iso(25 * 3600_000))).status, "a day ahead").toBe(400);
+    await env.DB.batch([env.DB.prepare("DELETE FROM prescription_intakes WHERE prescription_id = ?").bind(second), env.DB.prepare("DELETE FROM prescriptions WHERE id = ?").bind(second)]);
   });
 
   it("needs a real time zone and gives it back", async () => {

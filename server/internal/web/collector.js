@@ -86,7 +86,8 @@
       source: a.source,
       color: READING_COLORS[a.color] || "neutral",
       icon: READING_ICONS[a.icon] || READING_ICONS.info,
-      outOfDate: !!item.out_of_date
+      outOfDate: !!item.out_of_date,
+      clockAhead: !!item.clock_ahead
     };
   }
 

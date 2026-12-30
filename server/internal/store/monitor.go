@@ -30,6 +30,7 @@ type MetricPoint struct {
 	Values     map[string]any `json:"values"`
 	OutOfRange bool           `json:"out_of_range"`
 	OutOfDate  bool           `json:"out_of_date"`
+	ClockAhead bool           `json:"clock_ahead"`
 	// Assessment is null for a type without a reference range.
 	Assessment *rules.Assessment `json:"assessment"`
 	EventID    string            `json:"event_id"`
@@ -236,6 +237,7 @@ func (s *Store) PatientMetrics(ctx context.Context, patientID int64, kind, from,
 		point.Assessment = rules.Evaluate(point.Type, unit, sensor, point.Values, age)
 		point.OutOfRange = point.Assessment.OutOfRange()
 		point.OutOfDate = outOfDate(&wall.String, parsed)
+		point.ClockAhead = clockAhead(&wall.String, parsed)
 		out = append(out, point)
 	}
 	return out, rows.Err()
@@ -394,11 +396,24 @@ func maskSecret(secret string) string {
 	return "••••" + secret[len(secret)-4:]
 }
 
+// clockTolerance is technical, not medical: clocks differ a little and a request takes time.
+const clockTolerance = 5 * time.Minute
+
+// clockAhead says the device claims to have measured after the server already had the reading.
+func clockAhead(wall *string, received time.Time) bool {
+	if wall == nil {
+		return false
+	}
+	measured, err := time.Parse(time.RFC3339Nano, *wall)
+	return err == nil && measured.Sub(received) > clockTolerance
+}
+
 // outOfDate uses the time of measurement, or the receipt time when the collector had no reliable clock.
+// A reading cannot be taken after it was received, so a clock that is ahead does not keep it fresh.
 func outOfDate(wall *string, received time.Time) bool {
 	at := received
 	if wall != nil {
-		if measured, err := time.Parse(time.RFC3339Nano, *wall); err == nil {
+		if measured, err := time.Parse(time.RFC3339Nano, *wall); err == nil && measured.Before(received) {
 			at = measured
 		}
 	}

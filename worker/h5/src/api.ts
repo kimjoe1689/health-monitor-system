@@ -17,6 +17,10 @@ export type Reading = {
   device_id: string;
   measured_at: string | null;
   received_at: string;
+  /** The time to sort and draw by: never later than the receipt. */
+  at: string;
+  /** The device clock was ahead of the server. */
+  clock_ahead: boolean;
   uploaded_late: boolean;
   out_of_range: boolean | null;
   out_of_date: boolean;

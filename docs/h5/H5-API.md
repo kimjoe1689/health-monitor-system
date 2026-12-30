@@ -23,7 +23,7 @@ Routes marked **P** take an optional `patient_id`. Without it, the patient is th
 | `GET /trends` **P** `type, from, to` | Up to 300 readings in time order |
 | `GET /export.csv` **P** `type, from, to` | Newest 5,000 records at most; the file name then ends in `newest-5000-only`. Written to the audit table |
 | `GET /medications` **P** `since` | Prescriptions, reminder times, recorded doses |
-| `POST /medications/{id}/intakes` `{scheduled_time, status, note?}` | `taken` or `skipped`. The first record for a time is kept |
+| `POST /medications/{id}/intakes` `{scheduled_time, status, note?}` | `taken` or `skipped`. Times count in whole minutes, and the first record for a minute is kept. From 48 hours ago to 24 hours ahead |
 | `POST /medications/{id}/reminders` `{time, zone}` | `HH:MM` and an IANA time zone, up to 6 per prescription |
 | `DELETE /reminders/{id}` | Remove a reminder time |
 | `GET /devices` **P** | Phones and kiosks, last upload, devices seen recently |
@@ -32,7 +32,9 @@ Routes marked **P** take an optional `patient_id`. Without it, the patient is th
 
 Record types: `blood_pressure`, `heart_rate`, `spo2`, `temperature`, `steps`.
 
-A record has `measured_at` (null when the collector had no reliable clock), `received_at`, `uploaded_late`, `out_of_date` (older than 24 hours), `assessment` and `out_of_range` (null when the reading was not compared).
+A record has `measured_at` (the device's own time, null when it had no reliable clock), `received_at` (the server's time), `at` (the time used for order, periods and charts), `clock_ahead`, `uploaded_late`, `out_of_date` (older than 24 hours), `assessment` and `out_of_range` (null when the reading was not compared).
+
+`at` is `measured_at`, but never later than `received_at`: a reading cannot be taken after the server has it. `clock_ahead` is true when the device time is more than 5 minutes after the receipt. The 5 minutes are a technical tolerance, not a medical limit. The reading is kept and both times stay as they were sent.
 
 `assessment` is the server's judgement: status, general adult range, color, icon and rule version. `/trends` leaves it out. See [health-rules.md](../health-rules.md).
 

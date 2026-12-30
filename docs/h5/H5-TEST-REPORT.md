@@ -8,12 +8,12 @@ Date: 2026-12-30. Windows 11, Node 26, local Worker with a new empty D1 database
 
 | Suite | Result |
 | --- | --- |
-| Worker: contract, security, H5 API, health rules, Google sign-in, rows read | 116 passed |
+| Worker: contract, security, H5 API, health rules, Google sign-in, rows read | 122 passed |
 | Worker: empty database | 3 passed |
 | Worker: web collector, status words | 10 passed |
-| Go server (`go vet`, `go test ./...`) | no issues, 91 tests passed |
-| healthApp (`flutter analyze`, `flutter test`) | no issues, 152 passed, 2 skipped (one needs a local server and passed with one, the other only draws pictures) |
-| Browser tests (Playwright) | 33 passed: 18 Chrome, 15 WebKit |
+| Go server (`go vet`, `go test ./...`) | no issues, 92 tests passed |
+| healthApp (`flutter analyze`, `flutter test`) | no issues, 153 passed, 2 skipped (one needs a local server and passed with one, the other only draws pictures) |
+| Browser tests (Playwright) | 41 passed: 22 Chrome, 19 WebKit |
 | Database upgrade, second run, backup and restore, local D1 | passed |
 | Tests of `main` on the new database schema | 51 passed |
 | Google sign-in with Google's own servers | PENDING_REAL_OAUTH_TEST |
@@ -54,6 +54,9 @@ Accessibility: axe reported no violations on the eight pages in English at the s
 | A reading in kPa would have been compared with the mmHg range | No comparison for kPa |
 | Console, healthApp and H5 used different health limits | One rule set on the server. See [health-rules.md](../health-rules.md) |
 | The SUS questionnaire had shortened English items and a slider without labels | Standard items, five labeled choices, no default answer |
+| A device clock ahead of the server kept its reading on top | The receipt time is used, and the reading is marked |
+| A dose tried again after a lost answer became a second dose | The second try keeps its minute |
+| Days and times followed the time zone of the phone | Asia/Manila everywhere |
 | History skipped a heading level | Corrected |
 
 A second review by reading the code found 12 more problems. See H5-SECURITY-REPORT.

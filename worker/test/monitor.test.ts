@@ -144,6 +144,12 @@ describe("monitor, google settings, and dose check-in", () => {
       expect((await call("GET", `${path}since=yesterday`, undefined, token)).status).toBe(400);
     }
     expect((await call("POST", `/api/v1/prescriptions/${rxID}/intake`, { scheduled_time: "this morning" }, patient.token)).status).toBe(400);
+    const take = (body: Record<string, string>) => call("POST", `/api/v1/prescriptions/${rxID}/intake`, body, patient.token);
+    expect((await take({ scheduled_time: new Date(Date.now() + 25 * 3600_000).toISOString() })).status, "a day ahead").toBe(400);
+    for (const same of ["2026-12-05T16:00:00+08:00", "2026-12-05T08:00:41Z"]) expect((await take({ scheduled_time: same })).json.intake.id, same).toBe(ids[0]);
+    const later = await take({ scheduled_time: "2026-12-05T20:00:00Z" });
+    expect(later.json.intake.id, "a second dose on the same day").not.toBe(ids[0]);
+    expect((await take({})).json.intake.scheduled_time, "no time means this minute").toMatch(/:00Z$/);
     const log = await call("GET", `/api/v1/doctor/prescriptions/${rxID}/intakes`, undefined, doctor.token);
     expect(log.status, log.text).toBe(200);
     expect(log.text).toContain("taken");

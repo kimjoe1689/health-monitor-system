@@ -64,6 +64,7 @@ type StoredEvent struct {
 	OwnerName        string       `json:"owner_name,omitempty"`
 	// Set by ListEvents for the console. Exports keep the stored record without a judgement.
 	OutOfDate  *bool             `json:"out_of_date,omitempty"`
+	ClockAhead *bool             `json:"clock_ahead,omitempty"`
 	Assessment *rules.Assessment `json:"assessment,omitempty"`
 }
 
@@ -520,10 +521,10 @@ func (s *Store) ListEvents(ctx context.Context, limit int, owner string) ([]Stor
 			return nil, err
 		}
 		at, _ := time.Parse(time.RFC3339Nano, received)
-		old := outOfDate(event.WallTimeUTC, at)
+		old, ahead := outOfDate(event.WallTimeUTC, at), clockAhead(event.WallTimeUTC, at)
 		out = append(out, StoredEvent{
 			Event: event, PayloadHash: hash, CanonicalJSON: body, ServerReceivedAt: at,
-			OwnerUsername: username, OwnerName: name, OutOfDate: &old,
+			OwnerUsername: username, OwnerName: name, OutOfDate: &old, ClockAhead: &ahead,
 			Assessment: rules.Evaluate(event.MeasurementType, event.Unit, event.SensorKind, event.Values, age),
 		})
 	}

@@ -26,7 +26,7 @@ export function trend(type: string, readings: Reading[], series: Series[]): HTML
       const value = reading.values[item.key];
       if (typeof value === "number") values[item.key] = value;
     }
-    if (Object.keys(values).length === series.length) points.push({ at: Date.parse(reading.measured_at ?? reading.received_at), values });
+    if (Object.keys(values).length === series.length) points.push({ at: Date.parse(reading.at), values });
   }
   if (points.length === 0) return h("p", { class: "empty" }, t("empty"));
   const all = points.flatMap((p) => Object.values(p.values));
