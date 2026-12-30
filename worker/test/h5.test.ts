@@ -173,6 +173,8 @@ describe("H5 readings", () => {
     const send = async (id: string, wall: string | null, bpm: number) => {
       const res = await upload("h5-dev-ahead", token, id, { measurement_type: "heart_rate", sensor_kind: "heart_rate", unit: "bpm", wall_time_utc: wall, ...(wall ? {} : { clock_state: "UNSET" }), values: { bpm } });
       expect(res.status, res.text).toBe(201);
+      // Receipt times are in milliseconds. Two in the same one would have no order.
+      await new Promise((done) => setTimeout(done, 5));
     };
     const ahead = iso(365 * 86400_000);
     await send("a-year-ahead", ahead, 61);
