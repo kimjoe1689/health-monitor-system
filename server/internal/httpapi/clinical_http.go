@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/kimjoe1689/health-monitor-system/server/internal/clinical"
@@ -372,12 +371,16 @@ func (h *handler) patientPrescriptions(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	since, ok := sinceQuery(w, r)
+	if !ok {
+		return
+	}
 	list, err := h.store.PatientPrescriptions(r.Context(), user.ID)
 	if err != nil {
 		h.storeError(w, r, err, "prescriptions failed")
 		return
 	}
-	intakes, err := h.store.TodayIntakes(r.Context(), user.ID, time.Now().UTC().Format("2006-01-02"))
+	intakes, err := h.store.RecentIntakes(r.Context(), user.ID, since)
 	if err != nil {
 		h.storeError(w, r, err, "prescriptions failed")
 		return

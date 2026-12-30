@@ -389,6 +389,7 @@
   "intakeTaken": "Als eingenommen markieren",
   "intakeAssist": "Einnahme bestätigen",
   "intakeDone": "Eingenommen",
+  "intakeAgain": "Eine Einnahme ist bereits eingetragen: {time}. Noch eine eintragen?",
   "intakePending": "Noch nicht markiert",
   "googleSignInOn": "Google-Anmeldung ist verfügbar",
   "googleSignInOff": "Google-Anmeldung ist aus",

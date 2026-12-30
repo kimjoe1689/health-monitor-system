@@ -317,12 +317,18 @@ func (s *Store) PrescriptionIntakes(ctx context.Context, prescriptionID, doctorI
 	return collectIntakes(rows)
 }
 
-func (s *Store) TodayIntakes(ctx context.Context, patientID int64, day string) ([]Intake, error) {
+// RecentIntakes returns doses since that moment. Without it, it returns the
+// doses of the UTC day, which released healthApp versions expect.
+func (s *Store) RecentIntakes(ctx context.Context, patientID int64, since string) ([]Intake, error) {
+	match, arg := "scheduled_time >= ?", since
+	if since == "" {
+		match, arg = "scheduled_time LIKE ?", time.Now().UTC().Format("2006-01-02")+"%"
+	}
 	rows, err := s.read.QueryContext(ctx, `
 		SELECT id, prescription_id, patient_user_id, scheduled_time, taken_at, confirmed_by_user_id, confirmed_by_role, status, note
 		FROM prescription_intakes
-		WHERE patient_user_id = ? AND scheduled_time LIKE ?
-		ORDER BY scheduled_time`, patientID, day+"%")
+		WHERE patient_user_id = ? AND `+match+`
+		ORDER BY scheduled_time`, patientID, arg)
 	if err != nil {
 		return nil, err
 	}

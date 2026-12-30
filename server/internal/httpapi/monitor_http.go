@@ -241,12 +241,16 @@ func (h *handler) caregiverPrescriptions(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusForbidden, "patient is not linked")
 		return
 	}
+	since, ok := sinceQuery(w, r)
+	if !ok {
+		return
+	}
 	list, err := h.store.PatientPrescriptions(r.Context(), patientID)
 	if err != nil {
 		h.storeError(w, r, err, "caregiver prescriptions failed")
 		return
 	}
-	intakes, err := h.store.TodayIntakes(r.Context(), patientID, time.Now().UTC().Format("2006-01-02"))
+	intakes, err := h.store.RecentIntakes(r.Context(), patientID, since)
 	if err != nil {
 		h.storeError(w, r, err, "caregiver prescriptions failed")
 		return
@@ -310,9 +314,14 @@ func (h *handler) recordIntake(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &body) {
 		return
 	}
-	if strings.TrimSpace(body.Scheduled) == "" {
-		body.Scheduled = time.Now().UTC().Format("2006-01-02T15:04:05Z")
+	at := time.Now()
+	if raw := strings.TrimSpace(body.Scheduled); raw != "" {
+		if at, err = time.Parse(time.RFC3339, raw); err != nil {
+			writeError(w, http.StatusBadRequest, "scheduled_time must be RFC3339")
+			return
+		}
 	}
+	body.Scheduled = at.UTC().Format(time.RFC3339)
 	if body.Status == "" {
 		body.Status = "taken"
 	}
@@ -368,4 +377,18 @@ func publicUsers(list []store.AppUser) []map[string]any {
 		out = append(out, publicAppUser(user))
 	}
 	return out
+}
+
+// sinceQuery reads an optional time. It is "" when it was not sent.
+func sinceQuery(w http.ResponseWriter, r *http.Request) (string, bool) {
+	raw := r.URL.Query().Get("since")
+	if raw == "" {
+		return "", true
+	}
+	at, err := time.Parse(time.RFC3339, raw)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "since must be RFC3339")
+		return "", false
+	}
+	return at.UTC().Format(time.RFC3339), true
 }

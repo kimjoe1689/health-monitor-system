@@ -185,6 +185,28 @@ func TestDoctorMetricsCaregiverAndIdempotentIntake(t *testing.T) {
 			t.Fatalf("intake %d code %d id %d body %s", i, code, ids[i], bodies[i])
 		}
 	}
+	// A day in UTC starts at 08:00 in Manila. The time asked for decides, not the date.
+	care := fmt.Sprintf("/api/v1/caregiver/prescriptions?patient_user_id=%d", patID)
+	for _, c := range []struct {
+		path, token string
+		status, n   int
+	}{
+		{"/api/v1/patient/prescriptions", patToken, 200, 0}, // released apps still get the UTC day
+		{"/api/v1/patient/prescriptions?since=2026-12-05T08:00:00Z", patToken, 200, 1},
+		{"/api/v1/patient/prescriptions?since=2026-12-05T16:00:00%2B08:00", patToken, 200, 1},
+		{"/api/v1/patient/prescriptions?since=2026-12-05T08:01:00Z", patToken, 200, 0},
+		{"/api/v1/patient/prescriptions?since=yesterday", patToken, 400, 0},
+		{care + "&since=2026-12-05T08:00:00Z", careToken, 200, 1},
+		{care + "&since=yesterday", careToken, 400, 0},
+	} {
+		res := do(t, srv, http.MethodGet, c.path, nil, c.token)
+		if got := strings.Count(res.Body.String(), `"scheduled_time"`); res.Code != c.status || got != c.n {
+			t.Fatalf("%s: %d with %d doses, want %d with %d", c.path, res.Code, got, c.status, c.n)
+		}
+	}
+	if bad := postIntake(srv, fmt.Sprintf("/api/v1/prescriptions/%d/intake", rxID), map[string]string{"scheduled_time": "this morning"}, patToken); bad.Code != http.StatusBadRequest {
+		t.Fatalf("bad time %d", bad.Code)
+	}
 	log := do(t, srv, http.MethodGet, fmt.Sprintf("/api/v1/doctor/prescriptions/%d/intakes", rxID), nil, docToken)
 	if log.Code != http.StatusOK || !strings.Contains(log.Body.String(), `"taken"`) {
 		t.Fatalf("intakes %d %s", log.Code, log.Body.String())

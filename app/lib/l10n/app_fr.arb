@@ -389,6 +389,7 @@
   "intakeTaken": "Marquer comme pris",
   "intakeAssist": "Confirmer la prise",
   "intakeDone": "Pris",
+  "intakeAgain": "Une prise est déjà enregistrée : {time}. En enregistrer une autre ?",
   "intakePending": "Pas encore marqué",
   "googleSignInOn": "La connexion Google est disponible",
   "googleSignInOff": "La connexion Google est désactivée",

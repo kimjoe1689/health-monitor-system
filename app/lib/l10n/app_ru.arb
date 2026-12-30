@@ -389,6 +389,7 @@
   "intakeTaken": "Отметить приём",
   "intakeAssist": "Подтвердить приём",
   "intakeDone": "Принято",
+  "intakeAgain": "Приём уже записан: {time}. Записать ещё один?",
   "intakePending": "Ещё не отмечено",
   "googleSignInOn": "Вход через Google доступен",
   "googleSignInOff": "Вход через Google выключен",

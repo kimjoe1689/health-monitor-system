@@ -254,11 +254,12 @@ export async function prescriptionIntakes(db: D1Database, prescriptionID: number
   return { intakes: rows.results };
 }
 
-export async function todayIntakes(db: D1Database, patientID: number, day: string): Promise<Intake[]> {
+/** Doses since that moment. Without it, doses of the UTC day, which released healthApp versions expect. */
+export async function recentIntakes(db: D1Database, patientID: number, since: string): Promise<Intake[]> {
   const rows = await db
     .prepare(`SELECT id, prescription_id, patient_user_id, scheduled_time, taken_at, confirmed_by_user_id, confirmed_by_role, status, note
-      FROM prescription_intakes WHERE patient_user_id = ? AND scheduled_time LIKE ? ORDER BY scheduled_time`)
-    .bind(patientID, `${day}%`)
+      FROM prescription_intakes WHERE patient_user_id = ? AND ${since ? "scheduled_time >= ?" : "scheduled_time LIKE ?"} ORDER BY scheduled_time`)
+    .bind(patientID, since || `${new Date().toISOString().slice(0, 10)}%`)
     .all<Intake>();
   return rows.results;
 }

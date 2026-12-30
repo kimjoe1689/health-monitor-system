@@ -389,6 +389,7 @@
   "intakeTaken": "Markahang nainom",
   "intakeAssist": "Kumpirmahin ang pag-inom",
   "intakeDone": "Nainom",
+  "intakeAgain": "May naitala nang dosis: {time}. Magtala ng isa pa?",
   "intakePending": "Hindi pa namarkahan",
   "googleSignInOn": "Available ang Google sign-in",
   "googleSignInOff": "Naka-off ang Google sign-in",

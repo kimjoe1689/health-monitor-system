@@ -190,6 +190,25 @@ test("a due reminder appears on the open page", async ({ page }) => {
   await expect(page.locator("#due")).toHaveText("It is 21:15. Please check your medication list.");
 });
 
+test("a dose that came due on a locked phone is announced on return, unless it is recorded", async ({ page }) => {
+  await signIn(page, PEOPLE.empty);
+  const medicine = { id: 1, name: "x", dosage: "1", frequency: "x", duration_days: 2, instructions: "", status: "active", doctor_name: "d", created_at: "2026-12-29T00:00:00Z", ends_at: "2026-12-31T00:00:00Z", reminders: [{ id: 1, time: "21:15", zone: "Asia/Manila" }] };
+  let intakes: unknown[] = [];
+  await page.route("**/api/v1/h5/medications*", (route) => route.fulfill({ json: { medications: [medicine], intakes } }));
+  await page.clock.install({ time: new Date("2026-12-29T21:14:00+08:00") });
+  await page.goto("/h5/help");
+  await settled(page);
+  // A locked phone runs no timers: the clock jumps and then the page is shown again.
+  await page.clock.setSystemTime(new Date("2026-12-29T21:20:00+08:00"));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.locator("#due")).toHaveText("It is 21:15. Please check your medication list.");
+  intakes = [{ id: 1, prescription_id: 1, scheduled_time: "2026-12-29T13:15:00Z", status: "taken", confirmed_by_role: "patient" }];
+  await page.reload();
+  await settled(page);
+  await page.clock.runFor(30_000);
+  await expect(page.locator("#due")).toHaveCount(0);
+});
+
 test("nobody's readings stay on the screen while the next page loads", async ({ page }) => {
   const first = await newPatient("picka");
   const second = await newPatient("pickb");

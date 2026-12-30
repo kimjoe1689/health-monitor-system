@@ -389,6 +389,7 @@
   "intakeTaken": "已服药",
   "intakeAssist": "协助确认已服药",
   "intakeDone": "已打卡",
+  "intakeAgain": "已有一次服药记录：{time}。要再记一次吗？",
   "intakePending": "尚未打卡",
   "googleSignInOn": "谷歌登录可用",
   "googleSignInOff": "谷歌登录已关闭",

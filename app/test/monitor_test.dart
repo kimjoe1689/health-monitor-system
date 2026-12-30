@@ -259,4 +259,87 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Pris'), findsWidgets);
   });
+
+  testWidgets('the second dose of a day can be saved, after a question', (
+    tester,
+  ) async {
+    final doses = <Map<String, dynamic>>[];
+    final asked = <Uri>[];
+    var down = false;
+    final client = ClinicalClient(
+      baseUrl: 'https://example.test',
+      token: 'tok',
+      httpClient: MockClient((request) async {
+        if (down) throw http.ClientException('offline');
+        if (request.method == 'GET') {
+          asked.add(request.url);
+          return http.Response(
+            jsonEncode({
+              'prescriptions': [
+                {
+                  'id': 4,
+                  'medication_name': 'Medicine C',
+                  'dosage': '1 tablet',
+                  'frequency': 'twice a day',
+                  'duration_days': 7,
+                },
+              ],
+              'intakes': doses,
+            }),
+            200,
+          );
+        }
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        doses.add({
+          'id': doses.length + 1,
+          'prescription_id': 4,
+          'scheduled_time': body['scheduled_time'],
+          'status': 'taken',
+        });
+        return http.Response(jsonEncode({'intake': doses.last}), 200);
+      }),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: appLocalizationsDelegates,
+        supportedLocales: appLocales,
+        home: PrescriptionListScreen(client: client),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final since = DateTime.parse(asked.first.queryParameters['since']!);
+    expect(DateTime.now().difference(since).inHours, 24);
+
+    // The caregiver saves the morning dose while this list is open.
+    doses.add({
+      'id': 1,
+      'prescription_id': 4,
+      'scheduled_time': utcMinute(
+        DateTime.now().subtract(const Duration(hours: 9)),
+      ),
+      'status': 'taken',
+    });
+    final mark = find.byKey(const ValueKey('intake-4'));
+    await tester.tap(mark);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('A dose is already recorded'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(doses, hasLength(1));
+    expect(find.byKey(const ValueKey('intake-note')), findsNothing);
+    expect(find.textContaining('Taken · '), findsOneWidget);
+
+    await tester.tap(mark);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('intake-again')));
+    await tester.pumpAndSettle();
+    expect(doses, hasLength(2));
+    expect(find.byKey(const ValueKey('intake-note')), findsOneWidget);
+
+    down = true;
+    await tester.tap(mark);
+    await tester.pumpAndSettle();
+    expect(find.text('Network unavailable'), findsOneWidget);
+  });
 }

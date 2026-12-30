@@ -389,6 +389,7 @@
   "intakeTaken": "Marcar como tomada",
   "intakeAssist": "Confirmar a toma",
   "intakeDone": "Tomada",
+  "intakeAgain": "Já existe uma dose registada: {time}. Registar outra?",
   "intakePending": "Ainda sem marca",
   "googleSignInOn": "O início com Google está disponível",
   "googleSignInOff": "O início com Google está desligado",

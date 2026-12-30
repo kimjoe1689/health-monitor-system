@@ -94,6 +94,59 @@ class _DoctorDirectoryScreenState extends State<DoctorDirectoryScreen> {
   }
 }
 
+/// Saves one dose. Reads the list again first, because the patient and a
+/// caregiver can both have it open, and asks before a second dose is saved.
+Future<(RxBundle, bool)> _recordDose(
+  BuildContext context,
+  ClinicalClient client,
+  int prescriptionId,
+  Future<RxBundle> Function() load,
+) async {
+  final bundle = await load();
+  final last = bundle.lastTaken(prescriptionId);
+  if (last != null) {
+    if (!context.mounted) return (bundle, false);
+    final again = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        final words = MaterialLocalizations.of(context);
+        return AlertDialog(
+          content: Text(
+            context.l10n.intakeAgain(readingTimeText(context, last.scheduled)),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(words.cancelButtonLabel),
+            ),
+            TextButton(
+              key: const ValueKey('intake-again'),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(words.okButtonLabel),
+            ),
+          ],
+        );
+      },
+    );
+    if (again != true) return (bundle, false);
+  }
+  final mark = await client.markIntake(
+    prescriptionId,
+    scheduled: utcMinute(DateTime.now()),
+  );
+  return (
+    RxBundle(
+      items: bundle.items,
+      intakes: [...bundle.intakes.where((i) => i.id != mark.id), mark],
+    ),
+    true,
+  );
+}
+
+String _doseText(BuildContext context, IntakeMark? last) => last == null
+    ? context.l10n.intakePending
+    : '${context.l10n.intakeDone} · ${readingTimeText(context, last.scheduled)}';
+
 class PrescriptionListScreen extends StatefulWidget {
   const PrescriptionListScreen({
     super.key,
@@ -139,16 +192,23 @@ class _PrescriptionListScreenState extends State<PrescriptionListScreen> {
     }
   }
 
-  bool _taken(int id) => _intakes.any(
-    (item) => item.prescriptionId == id && item.status == 'taken',
-  );
-
-  String _slot() {
-    final now = DateTime.now().toUtc();
-    final month = now.month.toString().padLeft(2, '0');
-    final day = now.day.toString().padLeft(2, '0');
-    final hour = now.hour.toString().padLeft(2, '0');
-    return '${now.year}-$month-${day}T$hour:00:00Z';
+  Future<void> _mark(RxItem item) async {
+    try {
+      final (bundle, saved) = await _recordDose(
+        context,
+        widget.client!,
+        item.id,
+        widget.client!.myPrescriptionBundle,
+      );
+      if (!mounted) return;
+      setState(() {
+        _items = bundle.items;
+        _intakes = bundle.intakes;
+        _note = saved ? context.l10n.intakeDone : null;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _note = context.l10n.clinicalNetwork);
+    }
   }
 
   @override
@@ -163,7 +223,7 @@ class _PrescriptionListScreenState extends State<PrescriptionListScreen> {
             ListTile(
               title: Text(item.medication),
               subtitle: Text(
-                '${item.dosage} · ${item.frequency} · ${l.clinicalDays(item.days)}\n${item.doctorName} · ${item.specialty}\n${item.instructions}\n${_taken(item.id) ? l.intakeDone : l.intakePending}',
+                '${item.dosage} · ${item.frequency} · ${l.clinicalDays(item.days)}\n${item.doctorName} · ${item.specialty}\n${item.instructions}\n${_doseText(context, RxBundle(items: _items, intakes: _intakes).lastTaken(item.id))}',
               ),
               trailing: Wrap(
                 spacing: 4,
@@ -183,19 +243,7 @@ class _PrescriptionListScreenState extends State<PrescriptionListScreen> {
                   ),
                   TextButton(
                     key: ValueKey('intake-${item.id}'),
-                    onPressed: widget.client == null || _taken(item.id)
-                        ? null
-                        : () async {
-                            final mark = await widget.client!.markIntake(
-                              item.id,
-                              scheduled: _slot(),
-                            );
-                            if (!mounted) return;
-                            setState(() {
-                              _intakes = [..._intakes, mark];
-                              _note = l.intakeDone;
-                            });
-                          },
+                    onPressed: widget.client == null ? null : () => _mark(item),
                     child: Text(
                       widget.forCaregiver ? l.intakeAssist : l.intakeTaken,
                     ),
@@ -795,6 +843,26 @@ class _CaregiverCareScreenState extends State<CaregiverCareScreen> {
     if (patients.isNotEmpty) await _open(patients.first);
   }
 
+  Future<void> _mark(RxItem item) async {
+    final patient = _patientId!;
+    try {
+      final (bundle, saved) = await _recordDose(
+        context,
+        widget.client,
+        item.id,
+        () => widget.client.caregiverPrescriptions(patient),
+      );
+      // Another patient may have been opened while this was saved.
+      if (!mounted || _patientId != patient) return;
+      setState(() {
+        _bundle = bundle;
+        _note = saved ? context.l10n.intakeDone : null;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _note = context.l10n.clinicalNetwork);
+    }
+  }
+
   Future<void> _open(LinkedPerson patient) async {
     final bundle = await widget.client.caregiverPrescriptions(patient.id);
     if (mounted) {
@@ -803,14 +871,6 @@ class _CaregiverCareScreenState extends State<CaregiverCareScreen> {
         _bundle = bundle;
       });
     }
-  }
-
-  String _slot() {
-    final now = DateTime.now().toUtc();
-    final month = now.month.toString().padLeft(2, '0');
-    final day = now.day.toString().padLeft(2, '0');
-    final hour = now.hour.toString().padLeft(2, '0');
-    return '${now.year}-$month-${day}T$hour:00:00Z';
   }
 
   @override
@@ -838,9 +898,7 @@ class _CaregiverCareScreenState extends State<CaregiverCareScreen> {
             for (final item in bundle.items)
               ListTile(
                 title: Text(item.medication),
-                subtitle: Text(
-                  bundle.taken(item.id) ? l.intakeDone : l.intakePending,
-                ),
+                subtitle: Text(_doseText(context, bundle.lastTaken(item.id))),
                 trailing: Wrap(
                   children: [
                     TextButton(
@@ -858,22 +916,7 @@ class _CaregiverCareScreenState extends State<CaregiverCareScreen> {
                     ),
                     TextButton(
                       key: ValueKey('care-intake-${item.id}'),
-                      onPressed: bundle.taken(item.id)
-                          ? null
-                          : () async {
-                              final mark = await widget.client.markIntake(
-                                item.id,
-                                scheduled: _slot(),
-                              );
-                              if (!mounted || _patientId == null) return;
-                              setState(() {
-                                _bundle = RxBundle(
-                                  items: bundle.items,
-                                  intakes: [...bundle.intakes, mark],
-                                );
-                                _note = l.intakeDone;
-                              });
-                            },
+                      onPressed: () => _mark(item),
                       child: Text(l.intakeAssist),
                     ),
                   ],

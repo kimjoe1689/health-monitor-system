@@ -811,6 +811,14 @@
   "intakeTaken": "Mark taken",
   "intakeAssist": "Confirm taken",
   "intakeDone": "Taken",
+  "intakeAgain": "A dose is already recorded: {time}. Record another one?",
+  "@intakeAgain": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "intakePending": "Not marked yet",
   "googleSignInOn": "Google sign-in is available",
   "googleSignInOff": "Google sign-in is off",

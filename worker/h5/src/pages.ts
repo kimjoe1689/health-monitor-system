@@ -100,7 +100,7 @@ const isoSeconds = (at: Date) => at.toISOString().replace(/\.\d{3}Z$/, "Z");
 type Meds = { medications: Medication[]; intakes: Intake[] };
 async function medications(ctx: Context): Promise<Meds> {
   const data = await api<Meds>("GET", `/medications${query({ patient_id: ctx.patientId, since: isoSeconds(startOfDay(7)) })}`);
-  setTimes(ctx.patientId, data.medications);
+  setTimes(ctx.patientId, data.medications, data.intakes);
   return data;
 }
 

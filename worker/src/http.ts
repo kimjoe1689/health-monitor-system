@@ -77,7 +77,7 @@ import {
   readGoogle,
   recordIntake,
   saveGoogle,
-  todayIntakes,
+  recentIntakes,
   unlinkCaregiver,
 } from "./monitor";
 import { DEFAULT_STALE_MS, formatRFC3339, parseDuration, parseRFC3339 } from "./time";
@@ -470,14 +470,22 @@ app.get("/api/v1/patient/doctor", async (c) => {
   return json(200, { doctor: await selectedDoctor(c.env.DB, actor.id) });
 });
 
+/** "" when it was not sent, null when it is not a time. */
+function sinceOf(raw: string | undefined): string | null {
+  if (!raw) return "";
+  const at = parseRFC3339(raw);
+  return at ? formatRFC3339(at) : null;
+}
+
 app.get("/api/v1/patient/prescriptions", async (c) => {
   const actor = await requireRole(c.env.DB, bearer(c.req.raw), "patient");
   if (actor === "401") return json(401, { error: "login required" });
   if (actor === "403") return json(403, { error: "role required" });
-  const day = new Date().toISOString().slice(0, 10);
+  const since = sinceOf(c.req.query("since"));
+  if (since === null) return json(400, { error: "since must be RFC3339" });
   return json(200, {
     prescriptions: await listPrescriptions(c.env.DB, "p.patient_user_id = ?", actor.id),
-    intakes: await todayIntakes(c.env.DB, actor.id, day),
+    intakes: await recentIntakes(c.env.DB, actor.id, since),
   });
 });
 
@@ -543,10 +551,11 @@ app.get("/api/v1/caregiver/prescriptions", async (c) => {
   if (actor === "403") return json(403, { error: "role required" });
   const patientID = Number(c.req.query("patient_user_id") ?? "0");
   if (!(await caregiverLinked(c.env.DB, actor.id, patientID))) return json(403, { error: "patient is not linked" });
-  const day = new Date().toISOString().slice(0, 10);
+  const since = sinceOf(c.req.query("since"));
+  if (since === null) return json(400, { error: "since must be RFC3339" });
   return json(200, {
     prescriptions: await listPrescriptions(c.env.DB, "p.patient_user_id = ?", patientID),
-    intakes: await todayIntakes(c.env.DB, patientID, day),
+    intakes: await recentIntakes(c.env.DB, patientID, since),
   });
 });
 
@@ -574,7 +583,10 @@ app.post("/api/v1/prescriptions/:id/intake", async (c) => {
   if (user === "403") return json(403, { error: "role required" });
   const body = await readJSON(c.req.raw);
   if (!body.ok) return json(400, { error: "invalid JSON" });
-  const scheduled = String(body.value.scheduled_time ?? "").trim() || new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+  const raw = String(body.value.scheduled_time ?? "").trim();
+  const at = raw === "" ? new Date() : parseRFC3339(raw);
+  if (!at) return json(400, { error: "scheduled_time must be RFC3339" });
+  const scheduled = formatRFC3339(at);
   const status = String(body.value.status ?? "taken");
   const saved = await recordIntake(c.env.DB, Number(c.req.param("id")), user.id, user.role, scheduled, status, String(body.value.note ?? "").trim());
   if (saved.error === "missing") return json(404, { error: "prescription not found" });

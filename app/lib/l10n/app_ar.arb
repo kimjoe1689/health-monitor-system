@@ -389,6 +389,7 @@
   "intakeTaken": "تسجيل التناول",
   "intakeAssist": "تأكيد التناول",
   "intakeDone": "تم التناول",
+  "intakeAgain": "توجد جرعة مسجلة بالفعل: {time}. هل تريد تسجيل جرعة أخرى؟",
   "intakePending": "لم يُسجل بعد",
   "googleSignInOn": "تسجيل غوغل متاح",
   "googleSignInOff": "تسجيل غوغل متوقف",

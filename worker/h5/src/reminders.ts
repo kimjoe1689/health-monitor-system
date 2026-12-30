@@ -1,4 +1,4 @@
-import { api, query, type Medication } from "./api";
+import { api, query, type Intake, type Medication } from "./api";
 import { h, toast } from "./dom";
 import { t } from "./i18n";
 import { todayAt } from "./zone";
@@ -7,12 +7,17 @@ let timer = 0;
 let patient = 0;
 /** Doses already announced, as patient and moment, so tomorrow's is a new one. */
 const shown = new Set<string>();
-let times: { time: string; zone: string; end: number }[] = [];
+let times: { rx: number; time: string; zone: string; end: number }[] = [];
+let recorded = new Set<string>();
 let known = 0;
 
-export function setTimes(patientId: number, medications: Medication[]): void {
+/** Browsers slow a hidden page down and stop it on a locked phone, so a dose is still announced a little late. */
+const LATE_MS = 15 * 60_000;
+
+export function setTimes(patientId: number, medications: Medication[], intakes: Intake[]): void {
   known = patientId;
-  times = medications.filter((m) => m.status === "active").flatMap((m) => m.reminders.map((r) => ({ time: r.time, zone: r.zone, end: Date.parse(m.ends_at) })));
+  times = medications.filter((m) => m.status === "active").flatMap((m) => m.reminders.map((r) => ({ rx: m.id, time: r.time, zone: r.zone, end: Date.parse(m.ends_at) })));
+  recorded = new Set(intakes.map((i) => `${i.prescription_id}|${Date.parse(i.scheduled_time)}`));
 }
 
 export function startReminders(patientId: number): void {
@@ -21,15 +26,17 @@ export function startReminders(patientId: number): void {
   clearInterval(timer);
   patient = patientId;
   timer = window.setInterval(check, 15_000);
+  document.addEventListener("visibilitychange", check);
   // Home and Medications have just loaded the list.
   if (known === patientId) return;
-  void api<{ medications: Medication[] }>("GET", `/medications${query({ patient_id: patientId })}`).then((d) => {
-    if (patient === patientId) setTimes(patientId, d.medications);
+  void api<{ medications: Medication[]; intakes: Intake[] }>("GET", `/medications${query({ patient_id: patientId })}`).then((d) => {
+    if (patient === patientId) setTimes(patientId, d.medications, d.intakes);
   }, () => {});
 }
 
 export function stopReminders(): void {
   clearInterval(timer);
+  document.removeEventListener("visibilitychange", check);
   timer = 0;
   patient = 0;
   known = 0;
@@ -41,7 +48,7 @@ function check(): void {
   const now = Date.now();
   const due = times.find((item) => {
     const at = todayAt(item.time, item.zone, now).getTime();
-    return at <= now && now - at < 60_000 && at <= item.end && !shown.has(`${patient}|${at}`);
+    return at <= now && now - at < LATE_MS && at <= item.end && !recorded.has(`${item.rx}|${at}`) && !shown.has(`${patient}|${at}`);
   });
   if (!due) return;
   shown.add(`${patient}|${todayAt(due.time, due.zone, now).getTime()}`);

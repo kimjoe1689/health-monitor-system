@@ -133,6 +133,17 @@ describe("monitor, google settings, and dose check-in", () => {
       return (mark.json as { intake: { id: number } }).intake.id;
     });
     expect(new Set(ids).size).toBe(1);
+    // A day in UTC starts at 08:00 in Manila. The time asked for decides, not the date.
+    const doses = async (path: string, token: string) => (await call("GET", path, undefined, token)).json as { intakes: unknown[] };
+    const about = `/api/v1/caregiver/prescriptions?patient_user_id=${patient.id}`;
+    expect((await doses("/api/v1/patient/prescriptions", patient.token)).intakes, "released apps still get the UTC day").toHaveLength(0);
+    for (const [path, token] of [["/api/v1/patient/prescriptions?", patient.token], [`${about}&`, care.token]] as const) {
+      expect((await doses(`${path}since=2026-12-05T08:00:00Z`, token)).intakes).toHaveLength(1);
+      expect((await doses(`${path}since=2026-12-05T16:00:00%2B08:00`, token)).intakes).toHaveLength(1);
+      expect((await doses(`${path}since=2026-12-05T08:01:00Z`, token)).intakes).toHaveLength(0);
+      expect((await call("GET", `${path}since=yesterday`, undefined, token)).status).toBe(400);
+    }
+    expect((await call("POST", `/api/v1/prescriptions/${rxID}/intake`, { scheduled_time: "this morning" }, patient.token)).status).toBe(400);
     const log = await call("GET", `/api/v1/doctor/prescriptions/${rxID}/intakes`, undefined, doctor.token);
     expect(log.status, log.text).toBe(200);
     expect(log.text).toContain("taken");

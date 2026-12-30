@@ -389,6 +389,7 @@
   "intakeTaken": "服用済みにする",
   "intakeAssist": "服用を確認する",
   "intakeDone": "服用済み",
+  "intakeAgain": "すでに服用の記録があります：{time}。もう一度記録しますか？",
   "intakePending": "まだ未記録",
   "googleSignInOn": "Google ログインを利用できます",
   "googleSignInOff": "Google ログインはオフです",
