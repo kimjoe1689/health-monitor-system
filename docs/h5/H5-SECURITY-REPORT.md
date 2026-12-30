@@ -55,6 +55,7 @@ The live site still has accounts that use the published demo password until this
 | 3 | A dose sent without a time, or with seconds, was stored twice when it was sent twice | FIXED | Doses count in whole minutes. The unique index in the database already stopped equal times |
 | 4 | "Record a dose now" in H5, tried again after a lost answer, made a second dose in the next minute | FIXED | The second try keeps the minute of the first for 10 minutes |
 | 5 | H5 used the time zone of the phone for days and times, and the console said "Shanghai" | FIXED | Asia/Manila in both. It has the same offset as Shanghai, so times shown in the console did not change |
+| 6 | `govulncheck` found six published weaknesses in the Go 1.27.4 standard library (GO-2026-7037, 7038, 7039, 7049, 7051, 7052). They concern the local Go server, not the hosted Worker | FIXED | Go 1.27.5 in `go.mod`, CI and the README. A second scan is clean |
 
 Two tries on purpose in different minutes are two doses. healthApp asks before it saves a second one.
 
@@ -83,7 +84,7 @@ Tests: 12 kinds of wrong tokens, replay, wrong phone secret, pre-registered addr
 | Injection | Bound SQL values. Text nodes only. CSP without inline code. CSV cells that look like formulas are escaped | API and browser tests |
 | Sign-in | Same limits as above. Same answer for a wrong name and a wrong password | API tests |
 | Sensitive data | No health data, token or name in storage or URL. A numeric patient id is in API URLs. `no-store`, `no-referrer` | Browser test |
-| Dependencies | `npm audit`: 0 known advisories after the update of hono, wrangler and the test plugin | 2026-12-29 |
+| Dependencies | `npm audit`: 0 known advisories. `govulncheck` with Go 1.27.5: no vulnerabilities found | 2026-12-30 |
 | Audit | Device changes, caregiver links, doctor choice, CSV downloads and token changes | API tests |
 
 ## Data Privacy Act of 2012: points to check

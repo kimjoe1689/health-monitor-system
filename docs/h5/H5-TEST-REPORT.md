@@ -19,6 +19,7 @@ Date: 2026-12-30. Windows 11, Node 26, local Worker with a new empty D1 database
 | Google sign-in with Google's own servers | PENDING_REAL_OAUTH_TEST |
 | Type check, lint, build | passed |
 | `npm audit` | 0 known advisories |
+| `govulncheck` (Go server) | No vulnerabilities found with Go 1.27.5 |
 
 ## The 15 required items
 

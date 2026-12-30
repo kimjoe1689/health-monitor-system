@@ -84,8 +84,8 @@ A desktop Chrome or Edge browser can collect too. The admin page's Bluetooth col
 
 ## 环境 / Environment
 
-- Go 1.27.4 或更新版本。`modernc.org/sqlite` 当前版本要求 Go 1.26 以上，这样可以不开 CGO、方便交叉编译。
-  Go 1.27.4 or newer. The current `modernc.org/sqlite` needs Go 1.26+, so the build stays CGO-free and easy to cross-compile.
+- Go 1.27.5 或更新版本。`modernc.org/sqlite` 当前版本要求 Go 1.26 以上，这样可以不开 CGO、方便交叉编译。
+  Go 1.27.5 or newer. The current `modernc.org/sqlite` needs Go 1.26+, so the build stays CGO-free and easy to cross-compile.
 - Flutter stable（本仓库在 Flutter 3.50.1 / Dart 3.14.0 上跑过 `flutter analyze` 和 `flutter test`）。
   Flutter stable. This repo has passed `flutter analyze` and `flutter test` on Flutter 3.50.1 / Dart 3.14.0.
 - 客户端测试在 Linux 上需要系统里的 `libsqlite3.so.0`。
