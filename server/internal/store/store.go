@@ -524,7 +524,7 @@ func (s *Store) ListEvents(ctx context.Context, limit int, owner string) ([]Stor
 		out = append(out, StoredEvent{
 			Event: event, PayloadHash: hash, CanonicalJSON: body, ServerReceivedAt: at,
 			OwnerUsername: username, OwnerName: name, OutOfDate: &old,
-			Assessment: rules.Evaluate(event.MeasurementType, event.Unit, event.Values, age),
+			Assessment: rules.Evaluate(event.MeasurementType, event.Unit, event.SensorKind, event.Values, age),
 		})
 	}
 	return out, rows.Err()

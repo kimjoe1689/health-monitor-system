@@ -16,6 +16,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/kimjoe1689/health-monitor-system/server/internal/account"
+	"github.com/kimjoe1689/health-monitor-system/server/internal/google"
 	"github.com/kimjoe1689/health-monitor-system/server/internal/store"
 	"github.com/kimjoe1689/health-monitor-system/server/internal/web"
 	"github.com/kimjoe1689/health-monitor-system/server/metrics"
@@ -65,7 +66,7 @@ func New(st *store.Store, staleAfter time.Duration, opts ...Option) http.Handler
 	for _, opt := range opts {
 		opt(&o)
 	}
-	h := &handler{store: st, staleAfter: staleAfter, logger: o.logger, draining: o.draining, registerLimit: newRateWindow(), demo: o.demo}
+	h := &handler{store: st, staleAfter: staleAfter, logger: o.logger, draining: o.draining, registerLimit: newRateWindow(), google: &google.Verifier{}, demo: o.demo}
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(recoverer(o.logger))
@@ -157,6 +158,7 @@ type handler struct {
 	logger        *slog.Logger
 	draining      func() bool
 	registerLimit *rateWindow
+	google        *google.Verifier
 	demo          bool
 }
 

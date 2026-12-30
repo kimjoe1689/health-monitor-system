@@ -53,7 +53,7 @@ type Attempt struct {
 // hashed so the table holds neither account names nor addresses.
 func (s *Store) StartLogin(ctx context.Context, kind, name, ip string) (Attempt, error) {
 	if kind == ActorClient {
-		name = loginAccountName(name)
+		name = LoginAccountName(name)
 	}
 	name = strings.ToLower(strings.TrimSpace(name))
 	pair := bucketOf("pair|" + kind + "|" + name + "|" + ip)

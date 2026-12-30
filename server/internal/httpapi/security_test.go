@@ -447,11 +447,10 @@ func TestParallelPasswordGuessesAreCounted(t *testing.T) {
 
 func TestOtherSignInRoutesAreThrottled(t *testing.T) {
 	srv, _ := testServer(t)
-	t.Setenv("BYLW_GOOGLE_TEST", "1")
 	for path, body := range map[string]map[string]string{
 		"/api/v1/admin/login":      {"username": "admin", "password": "wrong-pass"},
 		"/api/v1/auth/login":       {"username": "sec-nobody", "password": "wrong-pass"},
-		"/api/v1/auth/google/bind": {"username": "patient1", "password": "wrong-pass", "id_token": "test.sec.bind@gmail.com"},
+		"/api/v1/auth/google/bind": {"username": "patient1", "password": "wrong-pass", "id_token": idToken("sec.bind@gmail.com")},
 	} {
 		remote := nextAddress()
 		for range 8 {
@@ -610,13 +609,12 @@ func TestPublishedPasswordIsRefusedOutsideDemoMode(t *testing.T) {
 	if err := st.SeedDemoAccounts(t.Context(), oldPassword); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("BYLW_GOOGLE_TEST", "1")
 	admin := login(t, srv, "admin", "admin-pass-1")
 	reset := "password must be reset by an administrator"
 	want(t, do(t, srv, http.MethodPost, "/api/v1/auth/login", map[string]string{"username": "patient1", "password": oldPassword}, ""), http.StatusForbidden, reset)
 	want(t, do(t, srv, http.MethodPost, "/api/v1/admin/login", map[string]string{"username": "admin", "password": oldPassword}, ""), http.StatusForbidden, reset)
 	want(t, do(t, srv, http.MethodPost, "/api/v1/auth/google/bind", map[string]string{
-		"username": "patient1", "password": oldPassword, "id_token": "test.sec.pub@gmail.com",
+		"username": "patient1", "password": oldPassword, "id_token": idToken("sec.pub@gmail.com"),
 	}, ""), http.StatusForbidden, reset)
 
 	choose := "password was published, choose another"

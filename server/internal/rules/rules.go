@@ -24,6 +24,8 @@ type indicator struct {
 	ReferenceRange string   `json:"reference_range"`
 	Source         string   `json:"source"`
 	HigherFirst    []string `json:"higher_first"`
+	// NotRatedSensors measure at a place the range was not made for. The value is the advice to show.
+	NotRatedSensors map[string]string `json:"not_rated_sensors"`
 	Values         map[string]struct {
 		Possible [2]float64 `json:"possible"`
 		Bands    []band     `json:"bands"`
@@ -61,7 +63,7 @@ type Assessment struct {
 	// ReferenceRange is empty when the adult range was not applied.
 	ReferenceRange string `json:"reference_range"`
 	Status         string `json:"status"`
-	// Reason is age, unit, type, impossible or incomplete, or empty.
+	// Reason is age, site, unit, type, impossible or incomplete, or empty.
 	Reason            string `json:"reason"`
 	Severity          *int   `json:"severity"`
 	LabelKey          string `json:"label_key"`
@@ -78,26 +80,31 @@ func (a *Assessment) OutOfRange() bool {
 	return a != nil && a.Severity != nil && *a.Severity > 0
 }
 
-// Evaluate returns nil for a type without a reference range. ageYears is 0 when unknown.
-func Evaluate(kind, unit string, values map[string]any, ageYears int) *Assessment {
+// Evaluate returns nil for a type without a reference range. ageYears is 0
+// when unknown, sensor is the kind of device.
+func Evaluate(kind, unit, sensor string, values map[string]any, ageYears int) *Assessment {
 	rule, ok := set.Indicators[kind]
 	if !ok {
 		return nil
 	}
-	status, reason := judge(rule, unit, values, ageYears)
+	status, reason := judge(rule, unit, sensor, values, ageYears)
 	shown := set.Statuses[status]
 	reference := rule.ReferenceRange
 	if status == "not_rated" {
 		reference = ""
 	}
+	advice := shown.RecommendationKey
+	if reason == "site" {
+		advice = rule.NotRatedSensors[sensor]
+	}
 	return &Assessment{
 		Indicator: kind, Unit: rule.Unit, ReferenceRange: reference, Status: status, Reason: reason,
 		Severity: shown.Severity, LabelKey: shown.LabelKey, Color: shown.Color, Icon: shown.Icon,
-		RecommendationKey: shown.RecommendationKey, RuleVersion: set.RuleVersion, ReviewStatus: set.ReviewStatus, Source: rule.Source,
+		RecommendationKey: advice, RuleVersion: set.RuleVersion, ReviewStatus: set.ReviewStatus, Source: rule.Source,
 	}
 }
 
-func judge(rule indicator, unit string, values map[string]any, ageYears int) (status, reason string) {
+func judge(rule indicator, unit, sensor string, values map[string]any, ageYears int) (status, reason string) {
 	missing := 0
 	for key := range rule.Values {
 		if values[key] == nil {
@@ -131,6 +138,9 @@ func judge(rule indicator, unit string, values map[string]any, ageYears int) (st
 	}
 	if ageYears > 0 && ageYears < set.AdultMinAge {
 		return "not_rated", "age"
+	}
+	if _, skip := rule.NotRatedSensors[sensor]; skip {
+		return "not_rated", "site"
 	}
 	status = "within_range"
 	for key, value := range rule.Values {

@@ -47,7 +47,7 @@ A record has `measured_at` (null when the collector had no reliable clock), `rec
 
 ## Google sign-in
 
-`GET /h5/google/start` → Google → `GET /h5/google/callback`. The state value is held in an `HttpOnly` cookie. healthApp keeps `/google/callback` and its app link. The address `https://health.zzjteacher.com/h5/google/callback` must be added in Google Cloud Console before this can work.
+`GET /h5/google/start` → Google → `GET /h5/google/callback`. State, nonce and PKCE come from one secret in an `HttpOnly` cookie. The ID token is checked with Google's keys, and the account is found by its Google `sub`. An unknown account is sent to healthApp. All rules are in [GOOGLE-OAUTH-SETUP.md](../release/GOOGLE-OAUTH-SETUP.md). The address `https://health.zzjteacher.com/h5/google/callback` must be added in Google Cloud Console before this can work.
 
 ## Changed routes outside H5
 
@@ -57,4 +57,6 @@ A record has `measured_at` (null when the collector had no reliable clock), `rec
 | `POST /api/v1/patient/devices/{id}/bind` | Needs `device_token` unless the caller already owns the device |
 | `DELETE /api/v1/patient/devices/{id}/bind` | New. Unbinds and ends tokens |
 | `DELETE /api/v1/admin/devices/{id}/tokens` | New. Revokes tokens |
+| `POST /api/v1/auth/register` | Needs a verified Google sign-in. An e-mail address and a password alone get 403 |
+| `GET /google/start` | New. healthApp opens it |
 | `POST /api/v1/auth/logout` | New. `{all: true}` ends every session |

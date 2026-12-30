@@ -105,5 +105,10 @@
   {"name":"Temp \"36.5\"","type":"temperature","unit":"°C","values":{"celsius":"36.5"},"age":0,"status":"invalid_data","reason":"type"},
   {"name":"Temp in Fahrenheit","type":"temperature","unit":"°F","values":{"celsius":98.6},"age":0,"status":"not_rated","reason":"unit"},
   {"name":"Steps have no range","type":"steps","unit":"steps","values":{"steps":4000},"age":0,"status":null,"reason":""},
-  {"name":"Unknown type","type":"constructor","unit":"x","values":{},"age":0,"status":null,"reason":""}
+  {"name":"Unknown type","type":"constructor","unit":"x","values":{},"age":0,"status":null,"reason":""},
+  {"name":"Ring temp 36.5","type":"temperature","unit":"°C","sensor":"ring","values":{"celsius":36.5},"age":0,"status":"not_rated","reason":"site"},
+  {"name":"Ring temp 34, would be low by mouth","type":"temperature","unit":"°C","sensor":"ring","values":{"celsius":34},"age":0,"status":"not_rated","reason":"site"},
+  {"name":"Ring temp 39.5, would be high by mouth","type":"temperature","unit":"°C","sensor":"ring","values":{"celsius":39.5},"age":70,"status":"not_rated","reason":"site"},
+  {"name":"Ring temp not possible","type":"temperature","unit":"°C","sensor":"ring","values":{"celsius":98.6},"age":0,"status":"invalid_data","reason":"impossible"},
+  {"name":"Ring heart rate is rated","type":"heart_rate","unit":"bpm","sensor":"ring","values":{"bpm":72},"age":0,"status":"within_range","reason":""}
 ]

@@ -1,6 +1,6 @@
 # Health rules: how a reading gets its status
 
-Rule set 1.0.0, 2026-12-29. **Pending medical validation.** No doctor has reviewed these limits yet.
+Rule set 1.1.0, 2026-12-30. **Pending medical validation.** No doctor has reviewed these limits yet.
 
 A status is display information about one reading. It is not a diagnosis, and it gives no treatment and no dose.
 
@@ -12,7 +12,7 @@ A status is display information about one reading. It is not a diagnosis, and it
 | --- | --- |
 | `server/internal/rules/rules.go` | Judges readings in the Go server. The JSON file is embedded |
 | `worker/src/rules.ts` | Judges readings in the Worker. It imports the same file, so there is no second copy |
-| `server/internal/rules/testdata/vectors.json` | 107 readings with the expected status: on each limit, just below, just above, missing, wrong type, impossible, wrong unit, under 18 |
+| `server/internal/rules/testdata/vectors.json` | 112 readings with the expected status: on each limit, just below, just above, missing, wrong type, impossible, wrong unit, under 18 |
 | Console, H5, healthApp | Show what the server sent |
 
 The vectors run in the Go test, the Worker test, the console test, the H5 test and the healthApp test. A change on one side only makes a test fail.
@@ -36,7 +36,7 @@ For blood pressure the more serious of the two numbers decides.
 
 | Status | When |
 | --- | --- |
-| Not rated | The person's recorded age is under 18, or the reading has another unit (for example kPa). No range is shown |
+| Not rated | The person's recorded age is under 18, the reading has another unit (for example kPa), or the temperature comes from the ring. No range is shown |
 | Invalid data | One of the two blood pressure numbers is missing, a value is not a number, or a value is not possible |
 | No data | No value at all |
 | *(no status)* | Types without a reference range: steps, sleep, HRV, stress |
@@ -61,6 +61,8 @@ A value is "not possible" outside these limits (**research choice**, meant only 
 | Philippine guideline 2024 on acute severe blood pressure elevation. [PMC12856959](https://pmc.ncbi.nlm.nih.gov/articles/PMC12856959/) | 180 or more, or 120 or more, without organ damage is "acute severe hypertension". Ask about symptoms | Yes, through Europe PMC |
 | American Heart Association, [Blood pressure readings](https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings) and [Monitoring at home](https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings/monitoring-your-blood-pressure-at-home) | Above 180 or 120: wait a minute, measure again, then contact a professional. With symptoms, call the emergency number. One high reading is not a cause for alarm | Yes |
 | ISH 2020 guideline (doi 10.1161/HYPERTENSIONAHA.120.15026), ESC 2024 guideline (doi 10.1093/eurheartj/ehae178), 2025 AHA/ACC guideline | Cited through the sources above | **Not opened** |
+
+**Diastolic below 80.** The American classification calls blood pressure "normal" when it is below 120 **and** below 80, measured by a professional. That is a class for diagnosis, not the home limit used here. This project marks a diastolic value from 85, the home limit of ESC, ISH and the Asian guidelines, and below 60. A value from 80 to 84 is therefore "within range" here, although the American classification would not call it normal. A doctor has to confirm this choice.
 
 **Home limits are used, not office limits**, because the readings are taken at the bedside without a professional. ACC/AHA uses the lower limit 130/80. This project uses 135/85, as the ESC, ISH and the Asian guidelines do.
 
@@ -93,7 +95,9 @@ NEWS2 is made for clinical staff and acutely ill patients aged 16 or more. Using
 
 The review was preferred to the 36.1–37.2 norm because more than half of its oral readings are from people aged 60 or more, and the narrower norm would mark many healthy older adults.
 
-**Open problem:** the stored reading does not say where the temperature was measured. The smart ring measures at the finger. An oral range does not fit skin temperature. A doctor should decide if ring readings should be "Not rated".
+**Ring temperature is not rated (since 1.1.0).** The ring measures at the finger, and the range above is for the mouth. How the ring turns its sensor value into degrees is not documented by the maker. So the system shows the number, calls it skin temperature, gives no range and no status, and advises a thermometer. At the moment the ring is the only device that sends a temperature, so the oral range is not used until a thermometer is added.
+
+The project sets no limit of its own for skin temperature. No source with a usable limit was found, and a doctor would have to approve one.
 
 ## Age and sex
 
@@ -113,7 +117,7 @@ Sex changes no limit. Under 18 the adult ranges do not apply, so the reading is 
 | Blood pressure | 90–139 / below 90; from age 65 up to 149. Critical 180, 120, below 80 | 90–140 / 60–90 | 90–134 / 60–84. Prompt 180, 120, below 80 |
 | Heart rate | 50–100; from age 65 up to 90. Critical below 40, above 150 | 50–100 | 60–100. Prompt 40 or less, 131 or more |
 | SpO2 | 95 or more. Critical below 90 | 95 or more | 95–100. Prompt 92 or less |
-| Temperature | 35.6–37.7. Critical 35 or less, 39.5 or more | 36–37.5 | 35.7–37.4. Prompt below 35, above 39.4 |
+| Temperature | 35.6–37.7. Critical 35 or less, 39.5 or more | 36–37.5 | 35.7–37.4. Prompt below 35, above 39.4. From the ring: not rated |
 
 More readings are marked than before, above all heart rates from 50 to 59 and blood pressure from 135/85. A person with a slow pulse from training or medicine will often see "Needs attention". That is a point for the medical review.
 
@@ -129,7 +133,7 @@ The pages say that the range is general and is not a personal target.
 
 ## Interface
 
-`assessment` has: `indicator`, `unit`, `reference_range`, `status`, `reason`, `severity` (0, 1, 2 or null), `label_key`, `color`, `icon`, `recommendation_key`, `rule_version`, `review_status`, `source`.
+`assessment` has: `indicator`, `unit`, `reference_range`, `status`, `reason` (`age`, `site`, `unit`, `type`, `impossible`, `incomplete` or empty), `severity` (0, 1, 2 or null), `label_key`, `color`, `icon`, `recommendation_key`, `rule_version`, `review_status`, `source`.
 
 | Where | Note |
 | --- | --- |

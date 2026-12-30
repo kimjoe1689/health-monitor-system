@@ -14,10 +14,10 @@ func TestSharedVectors(t *testing.T) {
 		t.Fatal(err)
 	}
 	var vectors []struct {
-		Name, Type, Unit, Reason string
-		Values                   map[string]any
-		Age                      int
-		Status                   *string
+		Name, Type, Unit, Sensor, Reason string
+		Values                           map[string]any
+		Age                              int
+		Status                           *string
 	}
 	if err := json.Unmarshal(raw, &vectors); err != nil {
 		t.Fatal(err)
@@ -26,7 +26,7 @@ func TestSharedVectors(t *testing.T) {
 		t.Fatalf("only %d vectors", len(vectors))
 	}
 	for _, v := range vectors {
-		got := Evaluate(v.Type, v.Unit, v.Values, v.Age)
+		got := Evaluate(v.Type, v.Unit, v.Sensor, v.Values, v.Age)
 		if v.Status == nil {
 			if got != nil {
 				t.Errorf("%s: got %+v, want no assessment", v.Name, got)

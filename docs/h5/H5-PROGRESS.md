@@ -1,6 +1,6 @@
 # H5 progress
 
-Updated 2026-12-29. Branch `feature/patient-h5-client`, from `main` at 88108d8. Pushed as [draft pull request 6](https://github.com/kimjoe1689/health-monitor-system/pull/6). **NOT_MERGED, NOT_DEPLOYED.**
+Updated 2026-12-30. Branch `feature/patient-h5-client`, from `main` at 88108d8. Pushed as [draft pull request 6](https://github.com/kimjoe1689/health-monitor-system/pull/6). **NOT_MERGED, NOT_DEPLOYED.**
 
 | Stage | State | Result |
 | --- | --- | --- |
@@ -11,7 +11,9 @@ Updated 2026-12-29. Branch `feature/patient-h5-client`, from `main` at 88108d8. 
 | BLE chain | Done with synthetic packets | healthApp code to H5 API. A real device is pending |
 | Automated tests and regression | Done | See H5-TEST-REPORT |
 | Local acceptance and screenshots | Done | 16 screenshots, browser emulation |
-| Second security review | Done | 12 findings, 11 fixed, 1 needs a decision (unverified Gmail addresses) |
+| Second security review | Done | 12 findings, all fixed |
+| Google sign-in for new accounts | Done on the branch, **PENDING_REAL_OAUTH_TEST** | See [GOOGLE-OAUTH-SETUP.md](../release/GOOGLE-OAUTH-SETUP.md) |
+| Database upgrade rehearsal | Done, local | See [DATABASE-UPGRADE.md](../release/DATABASE-UPGRADE.md) |
 | CI | Done | Five jobs, including the browser tests in Chrome and WebKit |
 | Upgrade and rollback rehearsal | Done, local | Old version, new version, old version again on one database: 20 of 20 checks passed |
 | Daily D1 limit | Fixed on the branch | See "Live site is paused" below |
@@ -47,7 +49,7 @@ Until the branch is live: close dashboards that are not in use. Before the defen
 | CI, conflicts, behind `main` | Pass, none, no |
 | Security tests | Pass |
 | D1 backup | Plan ready. The backup itself has not been made |
-| Migration and rollback | Plan ready and rehearsed locally. The health rules add no migration |
+| Migration and rollback | Rehearsed locally with 20,000 made-up readings, 0013 to 0015 |
 | Old and new healthApp | Rehearsed at API level. New app works with both servers. Old app keeps uploading, but cannot add a new phone after the update |
 | New healthApp release | Not released |
 | Google redirect address | Not confirmed |
@@ -61,11 +63,11 @@ Until the branch is live: close dashboards that are not in use. Before the defen
 - [ ] Make the D1 backup (after the daily limit has started again)
 
 - [ ] Change the passwords of the demo accounts on the live site
-- [ ] Decide how new accounts prove their Gmail address (H5-SECURITY-REPORT, remaining risk 1)
 - [ ] Confirm the blood pressure monitor model on the nameplate. The code says YE680B, live records say BP-YE690AR
 - [ ] Test with the real monitor and heart rate strap
 - [ ] Test on a real Android phone and a real iPhone
 - [ ] Add the Google redirect address, then test Google sign-in
-- [ ] Release the new healthApp before the server
-- [ ] Have a doctor review the health limits, and decide if ring temperature may be rated
+- [ ] Create a fixed signing key for healthApp
+- [ ] Release the new healthApp
+- [ ] Have a doctor review the health limits, and confirm that ring temperature stays unrated
 - [ ] Ask the adviser about doctor advice on readings

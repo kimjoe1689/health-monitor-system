@@ -388,6 +388,7 @@
   "advice.within_range": "Messen Sie wie gewohnt weiter.",
   "advice.needs_attention": "Ruhen Sie sich aus und messen Sie erneut. Bleibt der Wert außerhalb des Bereichs, informieren Sie eine Ärztin, einen Arzt oder Pflegepersonal.",
   "advice.prompt_assessment": "Ruhen Sie eine Minute und messen Sie erneut. Ist das Ergebnis gleich, wenden Sie sich umgehend an eine Arztpraxis oder Gesundheitseinrichtung. Bei Brustschmerzen, Atemnot, Schwäche, Sprachstörungen oder starkem Unwohlsein rufen Sie sofort den örtlichen Notruf an.",
+  "advice.skin_temperature": "Der Ring misst am Finger. Das ist die Hauttemperatur, nicht die Körpertemperatur, daher gilt kein Bereich. Prüfen Sie Fieber mit einem Thermometer.",
   "advice.not_rated": "Der allgemeine Erwachsenenbereich wurde auf diese Messung nicht angewendet. Fragen Sie ärztlich nach, welcher Bereich gilt.",
   "advice.invalid_data": "Der Wert ist unvollständig oder nicht möglich. Prüfen Sie das Gerät und messen Sie erneut.",
   "advice.no_data": "Es wurde kein Wert empfangen. Messen Sie erneut.",

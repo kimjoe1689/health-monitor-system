@@ -1,6 +1,6 @@
 # H5 deployment plan
 
-The branch is pushed as draft pull request 6. It is not merged or deployed. Each step below needs the owner's decision.
+The branch is pushed as draft pull request 6. It is not merged or deployed. Each step below needs the owner's decision. Details: [Google sign-in](../release/GOOGLE-OAUTH-SETUP.md), [database](../release/DATABASE-UPGRADE.md), [deployment](../release/DEPLOYMENT-REVIEW.md).
 
 ## Before you start
 
@@ -11,9 +11,9 @@ The branch is pushed as draft pull request 6. It is not merged or deployed. Each
 ## Order
 
 1. **Back up D1**: `npx wrangler d1 export bylwapp --remote --output backup.sql`. Keep the file private. It holds patient data.
-2. **Release the new healthApp first.** It works with the old and the new server. An older healthApp keeps working with its token, but a new sign-in on it cannot bind the phone after step 4.
+2. **Release the new healthApp first.** It works with the old and the new server. An older healthApp keeps working with its token, but a new sign-in on it cannot bind the phone after step 4, and it cannot register new accounts. In the new healthApp, Google sign-in is off until step 4 is done.
 3. **Reset the passwords** of accounts that still use the published demo password. After step 4 those sign-ins are refused.
-4. **Merge and deploy the Worker.** Migrations 0013 and 0014 only add tables and indexes. They run on the first request. Building the two reading indexes reads the event table once.
+4. **Merge and deploy the Worker.** Migrations 0013 to 0015 only add tables and indexes. They run on the first request. Building the two reading indexes reads the event table once.
 5. **Add the Google redirect address** `https://health.zzjteacher.com/h5/google/callback` in Google Cloud Console.
 6. **Check**: `/health`, `/h5/login`, one sign-in as patient, as caregiver and on the dashboard, one upload from healthApp.
 

@@ -1,5 +1,5 @@
 {
-  "rule_version": "1.0.0",
+  "rule_version": "1.1.0",
   "review_status": "pending_medical_validation",
   "scope": "general_adult_reference_range",
   "measurement_context": "home",
@@ -73,6 +73,7 @@
       "unit": "°C",
       "reference_range": "35.7–37.4 °C",
       "source": "Geneva et al. 2019, adult oral range; CDC below 35 °C; MedlinePlus fever above 39.4 °C",
+      "not_rated_sensors": { "ring": "advice.skin_temperature" },
       "values": {
         "celsius": {
           "possible": [25, 45],

@@ -1,5 +1,6 @@
 import { SELF } from "cloudflare:test";
 import { expect } from "vitest";
+import { idToken } from "./google-fake";
 import { payloadHash, prepare, type MeasureEvent } from "../src/schema";
 
 export const origin = "https://bylw-api.zzjteacher.com";
@@ -44,7 +45,7 @@ export type Person = { id: number; token: string; email: string };
 export async function person(name: string, role: string): Promise<Person> {
   const email = `${name}@gmail.com`;
   const password = "synthetic-pass-1";
-  const created = await call("POST", "/api/v1/auth/register", { email, password, role, display_name: name }, "", {
+  const created = await call("POST", "/api/v1/auth/register", { id_token: await idToken(email), password, role, display_name: name }, "", {
     "cf-connecting-ip": nextIP(),
   });
   expect(created.status, created.text).toBe(201);

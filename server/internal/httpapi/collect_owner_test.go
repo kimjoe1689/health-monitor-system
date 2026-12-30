@@ -86,14 +86,13 @@ func TestCollectedReadingBelongsToTheChosenAccount(t *testing.T) {
 	if !strings.Contains(again.Body.String(), `"owner_username":"doctor2"`) {
 		t.Fatalf("client owner missing: %s", again.Body.String())
 	}
-	t.Setenv("BYLW_GOOGLE_TEST", "1")
 	boundGoogle := do(t, srv, http.MethodPost, "/api/v1/auth/google/bind", map[string]string{
-		"username": "doctor1", "password": "qwe123", "id_token": "test.doctor.one@gmail.com",
+		"username": "doctor1", "password": "qwe123", "id_token": idToken("doctor.one@gmail.com"),
 	}, "")
 	if boundGoogle.Code != http.StatusOK || !strings.Contains(boundGoogle.Body.String(), "doctor.one@gmail.com") {
 		t.Fatalf("bind google %d %s", boundGoogle.Code, boundGoogle.Body.String())
 	}
-	googleLogin := do(t, srv, http.MethodPost, "/api/v1/auth/google", map[string]string{"id_token": "test.doctor.one@gmail.com"}, "")
+	googleLogin := do(t, srv, http.MethodPost, "/api/v1/auth/google", map[string]string{"id_token": idToken("doctor.one@gmail.com")}, "")
 	if googleLogin.Code != http.StatusOK || !strings.Contains(googleLogin.Body.String(), `"audience":"client"`) {
 		t.Fatalf("google login %d %s", googleLogin.Code, googleLogin.Body.String())
 	}

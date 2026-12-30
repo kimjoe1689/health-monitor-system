@@ -388,6 +388,7 @@
   "advice.within_range": "Continuez vos mesures habituelles.",
   "advice.needs_attention": "Reposez-vous, puis mesurez à nouveau. Si la valeur reste hors de la plage, parlez-en à un médecin ou à un soignant.",
   "advice.prompt_assessment": "Reposez-vous une minute et mesurez à nouveau. Si le résultat est le même, contactez sans tarder un médecin ou un établissement de santé. En cas de douleur à la poitrine, difficulté à respirer, faiblesse, difficulté à parler ou grand malaise, appelez tout de suite le numéro d’urgence local.",
+  "advice.skin_temperature": "La bague mesure au doigt. C’est la température de la peau, pas celle du corps, donc aucune plage ne s’applique. Utilisez un thermomètre pour vérifier la fièvre.",
   "advice.not_rated": "La plage générale pour adultes n’a pas été appliquée à cette mesure. Demandez à un médecin quelle plage convient.",
   "advice.invalid_data": "La valeur est incomplète ou impossible. Vérifiez l’appareil et mesurez à nouveau.",
   "advice.no_data": "Aucune valeur reçue. Mesurez à nouveau.",

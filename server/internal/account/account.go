@@ -35,7 +35,6 @@ var (
 	ErrPassword        = errors.New("password must be at least 8 characters")
 	ErrManagedPassword = errors.New("password must be at least 6 characters")
 	ErrUsername        = errors.New("username must be 1-80 letters, digits, dots, underscores, or hyphens")
-	ErrIDToken         = errors.New("google id token is not accepted offline")
 )
 
 // NormalizeGoogleEmail trims and lowercases a Gmail or Googlemail address.
@@ -59,20 +58,6 @@ func AppRole(role string) (string, error) {
 	default:
 		return "", ErrRole
 	}
-}
-
-// Provider reports how the account authenticated. An empty token is a
-// password registration. A token of the form "test." + email is the offline
-// fixture used by unit tests and LAN setups; it never calls Google.
-func Provider(email, idToken string) (string, error) {
-	token := strings.TrimSpace(idToken)
-	if token == "" {
-		return ProviderEmail, nil
-	}
-	if token == "test."+email {
-		return ProviderOAuth, nil
-	}
-	return "", ErrIDToken
 }
 
 // HashPassword stores PBKDF2-SHA256 in the same form as the Worker:

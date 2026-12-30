@@ -6,13 +6,13 @@ import rules from "../../server/internal/rules/health-rules.json";
 import vectors from "../../server/internal/rules/testdata/vectors.json";
 import { admin as signInAdmin, call, collector, person, upload } from "./helpers";
 
-type Vector = { name: string; type: string; unit: string; values: Record<string, unknown>; age: number; status: string | null; reason: string };
+type Vector = { name: string; type: string; unit: string; sensor?: string; values: Record<string, unknown>; age: number; status: string | null; reason: string };
 
 describe("the shared rule set", () => {
   it("gives the result of every shared vector", () => {
     expect(vectors.length).toBeGreaterThan(80);
     for (const v of vectors as unknown as Vector[]) {
-      const got = evaluate(v.type, v.unit, v.values, v.age);
+      const got = evaluate(v.type, v.unit, v.values, v.age, v.sensor);
       if (v.status === null) {
         expect(got, v.name).toBeNull();
         expect(outOfRange(got)).toBe(false);

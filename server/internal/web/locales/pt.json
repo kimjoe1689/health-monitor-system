@@ -388,6 +388,7 @@
   "advice.within_range": "Continue as suas medições habituais.",
   "advice.needs_attention": "Descanse e meça de novo. Se continuar fora do intervalo, avise um médico ou profissional de saúde.",
   "advice.prompt_assessment": "Descanse um minuto e meça de novo. Se o resultado for o mesmo, contacte sem demora um médico ou unidade de saúde. Se a pessoa tiver dor no peito, dificuldade em respirar, fraqueza, dificuldade em falar ou se sentir muito mal, ligue já para o número de emergência local.",
+  "advice.skin_temperature": "O anel mede no dedo. É a temperatura da pele, não a do corpo, por isso nenhum intervalo se aplica. Use um termómetro para verificar se há febre.",
   "advice.not_rated": "O intervalo geral de adultos não foi aplicado a esta leitura. Pergunte a um médico qual intervalo se aplica.",
   "advice.invalid_data": "O valor está incompleto ou não é possível. Verifique o dispositivo e meça de novo.",
   "advice.no_data": "Nenhum valor foi recebido. Meça de novo.",

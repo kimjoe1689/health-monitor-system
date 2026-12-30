@@ -1,6 +1,7 @@
 import { env } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 import { network } from "../src/security";
+import { chooseAccount } from "./google-fake";
 import { admin, call, collector, nextIP, person, upload } from "./helpers";
 
 async function linkedDoctor(name: string, patientToken: string): Promise<{ id: number; token: string }> {
@@ -283,7 +284,7 @@ describe("P0-3 sign-in", () => {
 
   it("accepts a Google ticket once", async () => {
     await person("doctor.one", "patient");
-    const page = await call("GET", "/google/callback?code=test-code&state=s");
+    const page = await call("GET", `/google/callback?state=s&code=${await chooseAccount("doctor.one@gmail.com")}`);
     const ticket = /ticket=([^&"]+)/.exec(page.text)?.[1];
     const all = await Promise.all([0, 1, 2].map(() => call("POST", "/api/v1/auth/google/finish", { ticket })));
     expect(all.filter((r) => r.status === 200).length).toBe(1);

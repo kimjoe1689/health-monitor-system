@@ -93,6 +93,26 @@ void main() {
     expect(find.textContaining('1.0.0'), findsOneWidget);
   });
 
+  testWidgets('ring temperature is called skin temperature and is not rated', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        _point({
+          'assessment': {
+            'status': 'not_rated',
+            'reason': 'site',
+            'color': 'neutral',
+            'icon': 'info',
+            'unit': '°C',
+          },
+        }),
+      ),
+    );
+    expect(find.text('Not rated'), findsOneWidget);
+    expect(find.textContaining('skin temperature'), findsOneWidget);
+  });
+
   testWidgets('an older server still marks a reading out of range', (
     tester,
   ) async {

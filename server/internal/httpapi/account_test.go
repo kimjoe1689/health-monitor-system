@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 )
@@ -20,7 +21,7 @@ func TestGoogleAccountRegisterLoginAndAdminSearch(t *testing.T) {
 		t.Fatalf("admin role %d %s", badRole.Code, badRole.Body.String())
 	}
 	badMail := registerAccount(t, srv, "ada@example.com", "patient-pass", "patient", "Ada", "203.0.113.1:2")
-	if badMail.Code != http.StatusBadRequest {
+	if badMail.Code != http.StatusForbidden {
 		t.Fatalf("mail %d %s", badMail.Code, badMail.Body.String())
 	}
 	created := registerAccount(t, srv, "  Ada@Gmail.com ", "patient-pass", "patient", "Ada Lovelace", "203.0.113.1:3")
@@ -87,7 +88,7 @@ func TestConcurrentRegisterIsConflict(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			body := bytes.NewBufferString(`{"email":"race@gmail.com","password":"patient-pass","role":"caregiver","display_name":"Race"}`)
+			body := bytes.NewBufferString(`{"id_token":"` + idToken("race@gmail.com") + `","password":"patient-pass","role":"caregiver","display_name":"Race"}`)
 			req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/register", body)
 			req.RemoteAddr = fmt.Sprintf("198.51.100.%d:9", i+1)
 			req.Header.Set("Content-Type", "application/json")
@@ -133,7 +134,7 @@ func TestRegisterRateLimit(t *testing.T) {
 func registerAccount(t *testing.T, h http.Handler, email, password, role, name, remote string) *httptest.ResponseRecorder {
 	t.Helper()
 	body, err := json.Marshal(map[string]string{
-		"email": email, "password": password, "role": role, "display_name": name,
+		"id_token": idToken(strings.TrimSpace(email)), "email": email, "password": password, "role": role, "display_name": name,
 	})
 	if err != nil {
 		t.Fatal(err)

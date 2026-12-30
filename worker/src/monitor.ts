@@ -155,7 +155,7 @@ export async function doctorCanSee(db: D1Database, doctorID: number, patientID: 
 export async function patientMetrics(db: D1Database, patientID: number, kind: string, from: string, to: string, limit: number): Promise<Record<string, unknown>[]> {
   const cap = limit > 0 && limit <= 200 ? limit : 50;
   const rows = await db
-    .prepare(`SELECT e.device_id, e.event_id, e.measurement_type, e.values_json, e.server_received_at, e.unit, e.wall_time_utc,
+    .prepare(`SELECT e.device_id, e.event_id, e.measurement_type, e.values_json, e.server_received_at, e.unit, e.sensor_kind, e.wall_time_utc,
         (SELECT age_years FROM patient_profiles WHERE app_user_id = ?) AS age_years
       FROM events e
       WHERE e.owner_user_id = ?
@@ -164,7 +164,7 @@ export async function patientMetrics(db: D1Database, patientID: number, kind: st
         AND (? = '' OR e.server_received_at <= ?)
       ORDER BY e.server_received_at DESC LIMIT ?`)
     .bind(patientID, patientID, kind, kind, from, from, to, to, cap)
-    .all<{ device_id: string; event_id: string; measurement_type: string; values_json: string; server_received_at: string; unit: string; wall_time_utc: string | null; age_years: number | null }>();
+    .all<{ device_id: string; event_id: string; measurement_type: string; values_json: string; server_received_at: string; unit: string; sensor_kind: string; wall_time_utc: string | null; age_years: number | null }>();
   return rows.results.map((row) => {
     let values: Record<string, unknown> = {};
     try {
@@ -172,7 +172,7 @@ export async function patientMetrics(db: D1Database, patientID: number, kind: st
     } catch {
       values = {};
     }
-    const assessment = evaluate(row.measurement_type, row.unit, values, row.age_years ?? 0);
+    const assessment = evaluate(row.measurement_type, row.unit, values, row.age_years ?? 0, row.sensor_kind);
     return {
       device_id: row.device_id,
       event_id: row.event_id,

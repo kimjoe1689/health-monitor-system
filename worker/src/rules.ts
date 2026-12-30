@@ -5,12 +5,14 @@
 import file from "../../server/internal/rules/health-rules.json";
 
 type Status = "within_range" | "needs_attention" | "prompt_assessment" | "not_rated" | "invalid_data" | "no_data";
-type Reason = "" | "age" | "unit" | "type" | "impossible" | "incomplete";
+type Reason = "" | "age" | "site" | "unit" | "type" | "impossible" | "incomplete";
 type Indicator = {
   unit: string;
   reference_range: string;
   source: string;
   higher_first?: string[];
+  /** Sensors that measure at a place the range was not made for, with the advice to show. */
+  not_rated_sensors?: Record<string, string>;
   values: Record<string, { possible: number[]; bands: { op: string; limit: number; status: string }[] }>;
 };
 
@@ -35,10 +37,10 @@ export type Assessment = {
 const indicators = new Map<string, Indicator>(Object.entries(file.indicators));
 
 /** Null for a type without a reference range. `ageYears` is 0 when unknown. */
-export function evaluate(kind: string, unit: string, values: Record<string, unknown>, ageYears: number): Assessment | null {
+export function evaluate(kind: string, unit: string, values: Record<string, unknown>, ageYears: number, sensor = ""): Assessment | null {
   const rule = indicators.get(kind);
   if (!rule) return null;
-  const [status, reason] = judge(rule, unit, values, ageYears);
+  const [status, reason] = judge(rule, unit, values, ageYears, sensor);
   const look = file.statuses[status];
   return {
     indicator: kind,
@@ -50,14 +52,14 @@ export function evaluate(kind: string, unit: string, values: Record<string, unkn
     label_key: look.label_key,
     color: look.color,
     icon: look.icon,
-    recommendation_key: look.recommendation_key,
+    recommendation_key: (reason === "site" && rule.not_rated_sensors?.[sensor]) || look.recommendation_key,
     rule_version: file.rule_version,
     review_status: file.review_status,
     source: rule.source,
   };
 }
 
-function judge(rule: Indicator, unit: string, values: Record<string, unknown>, ageYears: number): [Status, Reason] {
+function judge(rule: Indicator, unit: string, values: Record<string, unknown>, ageYears: number, sensor: string): [Status, Reason] {
   const keys = Object.keys(rule.values);
   const missing = keys.filter((key) => values[key] === null || values[key] === undefined).length;
   if (missing === keys.length) return ["no_data", ""];
@@ -68,6 +70,7 @@ function judge(rule: Indicator, unit: string, values: Record<string, unknown>, a
   if (keys.some((key) => numbers[key] < rule.values[key].possible[0] || numbers[key] > rule.values[key].possible[1])) return ["invalid_data", "impossible"];
   if (rule.higher_first && numbers[rule.higher_first[0]] <= numbers[rule.higher_first[1]]) return ["invalid_data", "impossible"];
   if (ageYears > 0 && ageYears < file.adult_min_age) return ["not_rated", "age"];
+  if (rule.not_rated_sensors && Object.hasOwn(rule.not_rated_sensors, sensor)) return ["not_rated", "site"];
   const found = keys.flatMap((key) => rule.values[key].bands.filter((band) => holds(band.op, numbers[key], band.limit)).map((band) => band.status));
   if (found.includes("prompt_assessment")) return ["prompt_assessment", ""];
   return [found.includes("needs_attention") ? "needs_attention" : "within_range", ""];

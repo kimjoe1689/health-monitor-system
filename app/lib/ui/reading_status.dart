@@ -33,7 +33,10 @@ ReadingLook? readingLook(AppLocalizations l, VitalPoint point) {
     'within_range' => (l.statusWithinRange, l.adviceWithinRange),
     'needs_attention' => (l.statusNeedsAttention, l.adviceNeedsAttention),
     'prompt_assessment' => (l.statusPromptAssessment, l.advicePromptAssessment),
-    'not_rated' => (l.statusNotRated, l.adviceNotRated),
+    'not_rated' => (
+      l.statusNotRated,
+      a?.reason == 'site' ? l.adviceSkinTemperature : l.adviceNotRated,
+    ),
     'invalid_data' => (l.statusInvalidData, l.adviceInvalidData),
     'no_data' => (l.statusNoData, l.adviceNoData),
     _ => null,

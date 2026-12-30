@@ -29,11 +29,21 @@ android {
         versionName = flutter.versionName
     }
 
+    // One fixed key, or an installed app cannot be updated. See docs/release/DEPLOYMENT-REVIEW.md.
+    val keystore = System.getenv("ANDROID_KEYSTORE_FILE")
+    if (!keystore.isNullOrEmpty()) {
+        signingConfigs.create("release") {
+            storeFile = file(keystore)
+            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+            keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without the key the debug keys are used, so `flutter run --release` works.
+            signingConfig = signingConfigs.getByName(if (keystore.isNullOrEmpty()) "debug" else "release")
         }
     }
 }

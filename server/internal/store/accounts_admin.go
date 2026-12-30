@@ -553,6 +553,9 @@ func (s *Store) updateClient(ctx context.Context, tx *sql.Tx, id int64, email, u
 		email = nil
 	}
 	if email != nil {
+		if err := unlinkIfAddressChanges(ctx, tx, id, bound); err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx, `UPDATE app_users SET email = ?, role = ?, updated_at = ? WHERE id = ?`, bound, primary, time.Now().UTC().Format(time.RFC3339Nano), id); err != nil {
 			if isUnique(err) {
 				return ErrConflict
@@ -721,6 +724,9 @@ func syncConsoleLink(ctx context.Context, tx *sql.Tx, consoleID int64, email, di
 			return err
 		}
 	} else if email != "" {
+		if err := unlinkIfAddressChanges(ctx, tx, appID, email); err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx, `UPDATE app_users SET email = ?, role = ?, updated_at = ? WHERE id = ?`, email, primary, now, appID); err != nil {
 			if isUnique(err) {
 				return ErrConflict

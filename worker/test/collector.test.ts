@@ -176,7 +176,7 @@ describe("web bluetooth collector", () => {
 });
 
 describe("the status of a reading on a page", () => {
-  const checked = vectors as unknown as { name: string; type: string; unit: string; values: Record<string, unknown>; age: number; status: string | null }[];
+  const checked = vectors as unknown as { name: string; type: string; unit: string; sensor?: string; values: Record<string, unknown>; age: number; status: string | null }[];
 
   it("gives every shared vector words, a color and an icon in the console, in all 13 languages", () => {
     const page = readFileSync("src/admin-page.ts", "utf8");
@@ -185,7 +185,7 @@ describe("the status of a reading on a page", () => {
     expect(locales).toHaveLength(13);
     const icons = new Map<string, string>();
     for (const v of checked) {
-      const view = collector.readingView({ assessment: evaluate(v.type, v.unit, v.values, v.age), out_of_date: false });
+      const view = collector.readingView({ assessment: evaluate(v.type, v.unit, v.values, v.age, v.sensor), out_of_date: false });
       if (v.status === null) {
         expect(view, v.name).toBeNull();
         continue;

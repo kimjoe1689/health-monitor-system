@@ -388,6 +388,7 @@
   "advice.within_range": "Continúe con sus mediciones habituales.",
   "advice.needs_attention": "Descanse y mida de nuevo. Si sigue fuera del rango, avise a un médico o profesional de salud.",
   "advice.prompt_assessment": "Descanse un minuto y mida de nuevo. Si el resultado es el mismo, contacte sin demora con un médico o centro de salud. Si la persona tiene dolor en el pecho, dificultad para respirar, debilidad, dificultad para hablar o se siente muy mal, llame ahora al número de emergencias local.",
+  "advice.skin_temperature": "El anillo mide en el dedo. Es la temperatura de la piel, no la del cuerpo, por eso no se aplica ningún rango. Use un termómetro para comprobar si hay fiebre.",
   "advice.not_rated": "No se aplicó el rango general de adultos a esta lectura. Pregunte a un médico qué rango corresponde.",
   "advice.invalid_data": "El valor está incompleto o no es posible. Revise el dispositivo y mida de nuevo.",
   "advice.no_data": "No se recibió ningún valor. Mida de nuevo.",

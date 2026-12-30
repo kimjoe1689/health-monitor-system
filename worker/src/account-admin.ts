@@ -1,5 +1,6 @@
 import { hashPassword } from "./crypto";
 import { appUserById, normalizeGoogleEmail, searchAppUsers, type AppUser } from "./accounts";
+import { unlinkIfAddressChanges } from "./google";
 import { visibleEmail } from "./test-accounts";
 import { endAccountSessions } from "./security";
 import { nowNano } from "./time";
@@ -342,6 +343,7 @@ export async function updateManaged(
   const now = nowNano();
   if (email !== undefined) {
     try {
+      await unlinkIfAddressChanges(db, id, bound);
       await db.prepare("UPDATE app_users SET email = ?, role = ?, updated_at = ? WHERE id = ?").bind(bound, next, now, id).run();
     } catch (err) {
       if (String(err).toLowerCase().includes("unique")) return { error: "rejected" };
@@ -411,6 +413,7 @@ async function ensureConsoleLink(
   const now = nowNano();
   if (email) {
     try {
+      await unlinkIfAddressChanges(db, link.id, email);
       await db.prepare("UPDATE app_users SET email = ?, role = ?, updated_at = ? WHERE id = ?").bind(email, next, now, link.id).run();
     } catch (err) {
       if (String(err).toLowerCase().includes("unique")) return "rejected";

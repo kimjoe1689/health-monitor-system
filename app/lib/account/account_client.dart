@@ -5,11 +5,19 @@ import 'package:http/http.dart' as http;
 import 'package:bylwapp/account/google_email.dart';
 
 class AccountException implements Exception {
-  AccountException(this.message, {this.statusCode, this.email});
+  AccountException(
+    this.message, {
+    this.statusCode,
+    this.email,
+    this.accountExists = false,
+  });
 
   final String message;
   final int? statusCode;
   final String? email;
+
+  /// The address has an account, but it is not connected to this Google account yet.
+  final bool accountExists;
 }
 
 class AccountSession {
@@ -31,19 +39,14 @@ class AccountSession {
 }
 
 class GoogleAuthConfig {
-  const GoogleAuthConfig({
-    required this.enabled,
-    required this.webClientId,
-    required this.androidClientId,
-    required this.iosClientId,
-    required this.redirectUri,
-  });
+  const GoogleAuthConfig({required this.enabled, required this.startPath});
 
   final bool enabled;
-  final String webClientId;
-  final String androidClientId;
-  final String iosClientId;
-  final String redirectUri;
+
+  /// Empty on a server without the protected browser sign-in.
+  final String startPath;
+
+  bool get available => enabled && startPath.startsWith('/');
 }
 
 class AccountClient {
@@ -53,18 +56,19 @@ class AccountClient {
   final String baseUrl;
   final http.Client _client;
 
+  /// Creates an account for the Google account behind [ticket].
   Future<AccountSession> register({
-    required String email,
-    required String password,
+    required String ticket,
+    required String verifier,
     required String role,
     required String displayName,
   }) {
     return _post('/api/v1/auth/register', {
-      'email': email,
-      'password': password,
+      'ticket': ticket,
+      'verifier': verifier,
       'role': role,
       'display_name': displayName,
-    }, expectUser: true);
+    });
   }
 
   Future<GoogleAuthConfig> googleConfig() async {
@@ -89,10 +93,7 @@ class AccountClient {
     }
     return GoogleAuthConfig(
       enabled: json['enabled'] == true,
-      webClientId: json['google_web_client_id']?.toString() ?? '',
-      androidClientId: json['google_android_client_id']?.toString() ?? '',
-      iosClientId: json['google_ios_client_id']?.toString() ?? '',
-      redirectUri: json['google_redirect_uri']?.toString() ?? '',
+      startPath: json['google_start_path']?.toString() ?? '',
     );
   }
 
@@ -101,38 +102,37 @@ class AccountClient {
     required String password,
   }) {
     final gmail = normalizeGoogleEmail(email);
-    final body = <String, String>{
-      'password': password,
-      'audience': 'client',
-    };
+    final body = <String, String>{'password': password, 'audience': 'client'};
     if (gmail != null) {
       body['email'] = gmail;
     } else {
       body['username'] = loginAccountName(email);
     }
-    return _post('/api/v1/auth/login', body, expectUser: false);
+    return _post('/api/v1/auth/login', body);
   }
 
-  Future<AccountSession> loginWithGoogle({required String idToken}) {
-    return _post('/api/v1/auth/google', {'id_token': idToken}, expectUser: false);
-  }
-
-  Future<AccountSession> finishGoogle({required String ticket}) {
-    return _post('/api/v1/auth/google/finish', {'ticket': ticket}, expectUser: false);
+  Future<AccountSession> finishGoogle({
+    required String ticket,
+    required String verifier,
+  }) {
+    return _post('/api/v1/auth/google/finish', {
+      'ticket': ticket,
+      'verifier': verifier,
+    });
   }
 
   Future<AccountSession> bindGoogle({
     required String username,
     required String password,
-    String? idToken,
-    String? ticket,
+    required String ticket,
+    required String verifier,
   }) {
     return _post('/api/v1/auth/google/bind', {
       'username': username,
       'password': password,
-      'id_token': ?idToken,
-      'ticket': ?ticket,
-    }, expectUser: false);
+      'ticket': ticket,
+      'verifier': verifier,
+    });
   }
 
   /// Ends the session on the server. Signing out on the phone must not wait
@@ -149,11 +149,7 @@ class AccountClient {
     } catch (_) {}
   }
 
-  Future<AccountSession> _post(
-    String path,
-    Map<String, String> body, {
-    required bool expectUser,
-  }) async {
+  Future<AccountSession> _post(String path, Map<String, String> body) async {
     final http.Response response;
     try {
       response = await _client
@@ -176,6 +172,7 @@ class AccountClient {
         json['error']?.toString() ?? 'request failed',
         statusCode: response.statusCode,
         email: json['email']?.toString(),
+        accountExists: json['account_exists'] == true,
       );
     }
     final user = json['user'];
@@ -197,12 +194,11 @@ class AccountClient {
         : <String>[if (role != null && role.isNotEmpty) role];
     final token = json['token']?.toString() ?? '';
     final audience = json['audience']?.toString() ?? '';
-    if (!expectUser &&
-        (audience == 'console' ||
-            (role != 'patient' && role != 'doctor' && role != 'caregiver'))) {
+    if (audience == 'console' ||
+        (role != 'patient' && role != 'doctor' && role != 'caregiver')) {
       throw AccountException('console sign-in is separate', statusCode: 403);
     }
-    if (email == null || role == null || (!expectUser && token.isEmpty)) {
+    if (email == null || role == null || token.isEmpty) {
       throw AccountException('incomplete account response');
     }
     return AccountSession(

@@ -1,5 +1,6 @@
 import { SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { idToken } from "./google-fake";
 import { payloadHash, prepare } from "../src/schema";
 
 const origin = "https://bylw-api.zzjteacher.com";
@@ -70,11 +71,11 @@ describe("collected readings keep the account", () => {
     const bound = await call("POST", "/api/v1/auth/google/bind", {
       username: "doctor1",
       password: "qwe123",
-      id_token: "test.doctor.one@gmail.com",
+      id_token: await idToken("doctor.one@gmail.com"),
     });
     expect(bound.status, bound.text).toBe(200);
     expect(bound.text).toContain("doctor.one@gmail.com");
-    const googleLogin = await call("POST", "/api/v1/auth/google", { id_token: "test.doctor.one@gmail.com" });
+    const googleLogin = await call("POST", "/api/v1/auth/google", { id_token: await idToken("doctor.one@gmail.com") });
     expect(googleLogin.status, googleLogin.text).toBe(200);
     expect(googleLogin.text).toContain(`"audience":"client"`);
     const one = await call("GET", "/api/v1/dashboard/events?owner=doctor1", undefined, admin);

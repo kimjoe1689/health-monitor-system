@@ -1,6 +1,6 @@
 # H5 test report
 
-Date: 2026-12-29, commit 2461704. Windows 11, Node 26, local Worker with a new empty D1 database, synthetic accounts and readings.
+Date: 2026-12-30. Windows 11, Node 26, local Worker with a new empty D1 database, synthetic accounts and readings.
 
 **The phone results come from browser emulation on a computer** (Chrome with the Pixel 7 profile, WebKit with the iPhone 14 profile). They are not tests on real phones.
 
@@ -8,12 +8,15 @@ Date: 2026-12-29, commit 2461704. Windows 11, Node 26, local Worker with a new e
 
 | Suite | Result |
 | --- | --- |
-| Worker: contract, security, H5 API, health rules, rows read | 102 passed |
+| Worker: contract, security, H5 API, health rules, Google sign-in, rows read | 116 passed |
 | Worker: empty database | 3 passed |
 | Worker: web collector, status words | 10 passed |
-| Go server (`go vet`, `go test ./...`) | no issues, 13 packages, 89 tests passed |
-| healthApp (`flutter analyze`, `flutter test`) | no issues, 146 passed, 2 skipped (one needs a local server and passed with one, the other only draws pictures) |
+| Go server (`go vet`, `go test ./...`) | no issues, 91 tests passed |
+| healthApp (`flutter analyze`, `flutter test`) | no issues, 152 passed, 2 skipped (one needs a local server and passed with one, the other only draws pictures) |
 | Browser tests (Playwright) | 33 passed: 18 Chrome, 15 WebKit |
+| Database upgrade, second run, backup and restore, local D1 | passed |
+| Tests of `main` on the new database schema | 51 passed |
+| Google sign-in with Google's own servers | PENDING_REAL_OAUTH_TEST |
 | Type check, lint, build | passed |
 | `npm audit` | 0 known advisories |
 
@@ -57,7 +60,7 @@ A second review by reading the code found 12 more problems. See H5-SECURITY-REPO
 
 ## Health rules
 
-The 107 shared vectors give the same status in the Go server and the Worker. The console, H5 and healthApp have words and an icon for each of them. These tests show that the programs agree. **They do not show that the limits are medically right.** That needs a doctor.
+The 112 shared vectors give the same status in the Go server and the Worker. The console, H5 and healthApp have words and an icon for each of them. These tests show that the programs agree. **They do not show that the limits are medically right.** That needs a doctor.
 
 ## Response times on one computer
 

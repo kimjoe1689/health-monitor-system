@@ -27,7 +27,7 @@ The 17 tests in `worker/test/security.test.ts` all failed on the old code and pa
 
 ## Second review
 
-A separate reviewer (an AI agent that had not written the code) read the branch after the first tests passed. It found no way to read or change another patient's data through the H5 API. It reported 12 other problems. All 12 were confirmed in the code. Eleven are fixed; number 5 is open.
+A separate reviewer (an AI agent that had not written the code) read the branch after the first tests passed. It found no way to read or change another patient's data through the H5 API. It reported 12 other problems. All 12 were confirmed in the code. All 12 are fixed.
 
 | # | Problem | Status | Fix |
 | --- | --- | --- | --- |
@@ -35,7 +35,7 @@ A separate reviewer (an AI agent that had not written the code) read the branch 
 | 2 | After a transfer by an administrator, the old owner's phone took the device back | FIXED | A transfer ends all earlier tokens and pairing codes |
 | 3 | One IPv6 network could avoid the guess limits, and guesses could lock out the real user | FIXED | Limits count per /64 network, pairing has a shared limit, an address the user has signed in from is not locked out by others |
 | 4 | Readings waiting on a phone went to the next person who signed in. A caregiver who signed in on a patient's phone took it over | FIXED in the new healthApp | Each waiting reading keeps its person and waits for them |
-| 5 | A Gmail address can be registered with a password and no proof that it belongs to the person | **OPEN** | See remaining risk 1 |
+| 5 | A Gmail address can be registered with a password and no proof that it belongs to the person | FIXED on 2026-12-30 | New accounts need a verified Google sign-in |
 | 6 | Reminder times followed the viewer's clock, so one dose could be recorded twice | FIXED | The time zone is stored with the reminder |
 | 7 | Reminders went on after the prescribed days | FIXED | The course ends by itself |
 | 8 | Old readings stayed on the screen while the next person's page or the sign-in page loaded | FIXED | The page is cleared first |
@@ -45,6 +45,21 @@ A separate reviewer (an AI agent that had not written the code) read the branch 
 | 12 | Disabling a linked account on the Worker left its console side active | FIXED | Both sides change together, as in the Go server |
 
 The live site still has accounts that use the published demo password until this branch is deployed or the passwords are changed. **PENDING_MANUAL_VERIFICATION**
+
+## Third review: Google sign-in (2026-12-30)
+
+| # | Problem | Status | Fix |
+| --- | --- | --- | --- |
+| 1 | The server did not check the signature, issuer, audience, expiry or nonce of the ID token it got for a code | FIXED | All are checked with Google's keys |
+| 2 | An ID token from the app was sent to a Google address inside the URL to be checked | FIXED | Checked on this server |
+| 3 | Accounts were found by address only. Somebody could register an address first and share the account later | FIXED | Found by Google `sub`. An unproved account asks for its password once |
+| 4 | healthApp accepted a sign-in link that it had not asked for, so a person could be signed in to a stranger's account | FIXED | Only its own sign-in, once |
+| 5 | Another app on the phone could catch the link and use the ticket | FIXED in the new healthApp | The ticket needs a secret that stays on the phone. Links for healthApp 0.3 still work without it |
+| 6 | A made-up token `test.<address>` was stored as a Google account | FIXED | The test way in is removed from both servers |
+| 7 | Tickets were stored in readable form | FIXED | Hash only |
+| 8 | No PKCE and no nonce | FIXED | Both, S256 |
+
+Tests: 12 kinds of wrong tokens, replay, wrong phone secret, pre-registered address, changed address, disabled account, role `admin`. **Not tested with Google's own servers: PENDING_REAL_OAUTH_TEST.**
 
 ## H5 client against OWASP topics
 
@@ -70,7 +85,7 @@ The live site still has accounts that use the published demo password until this
 
 ## Remaining risks
 
-1. **A Gmail address is not verified when an account is registered with a password.** Someone could register another person's address as a caregiver, and a patient who then adds that address gives access to the wrong person. This was so before H5. A fix needs a decision: e-mail verification, or Google sign-in only for new accounts. Until then, a patient should add a caregiver by a username that the caregiver confirms in person.
+1. **Accounts made before this change may have an address that nobody proved.** They keep working with their password. A patient should add such a caregiver by a username that the caregiver confirms in person. An administrator should look at old accounts that are not connected to Google. As long as healthApp 0.3 is in use, its sign-in link has no phone secret.
 2. A console account with the caregiver role can see every patient. This is the existing design for research staff.
 3. After 100 wrong guesses for one account, sign-in from an address that the account has not used in the last 30 days is blocked for up to 15 minutes.
 4. The old demo password stays in the git history.

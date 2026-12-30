@@ -92,6 +92,7 @@ func testServer(t *testing.T) (http.Handler, *store.Store) {
 	if err := st.CreateUser(t.Context(), "admin", "admin-pass-1", "admin", bcrypt.MinCost); err != nil {
 		t.Fatal(err)
 	}
+	enableGoogle(t, st)
 	return New(st, time.Minute), st
 }
 

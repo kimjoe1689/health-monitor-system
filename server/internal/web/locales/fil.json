@@ -388,6 +388,7 @@
   "advice.within_range": "Ituloy ang karaniwang pagsukat.",
   "advice.needs_attention": "Magpahinga, saka sumukat muli. Kung nasa labas pa rin ng saklaw, sabihin sa doktor o health worker.",
   "advice.prompt_assessment": "Magpahinga ng isang minuto at sumukat muli. Kung pareho ang resulta, makipag-ugnayan agad sa doktor o pasilidad ng kalusugan. Kung may pananakit ng dibdib, hirap sa paghinga, panghihina, hirap magsalita o napakasama ng pakiramdam, tumawag na sa lokal na emergency number.",
+  "advice.skin_temperature": "Sa daliri sumusukat ang singsing. Temperatura ito ng balat, hindi ng katawan, kaya walang saklaw na ginagamit. Gumamit ng thermometer para malaman kung may lagnat.",
   "advice.not_rated": "Hindi ginamit ang pangkalahatang saklaw ng adulto sa sukat na ito. Itanong sa doktor kung aling saklaw ang angkop.",
   "advice.invalid_data": "Kulang o imposible ang halaga. Suriin ang device at sumukat muli.",
   "advice.no_data": "Walang natanggap na halaga. Sumukat muli.",

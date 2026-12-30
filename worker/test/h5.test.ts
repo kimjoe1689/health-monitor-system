@@ -1,5 +1,6 @@
 import { env, SELF } from "cloudflare:test";
 import { beforeAll, describe, expect, it } from "vitest";
+import { chooseAccount, idToken, setGoogle } from "./google-fake";
 import { admin, call, collector, nextIP, origin, person, upload, type Person, type Reply } from "./helpers";
 
 const A = "/api/v1/h5";
@@ -285,22 +286,25 @@ describe("H5 Google sign-in", () => {
   const go = (path: string, cookie = "") => call("GET", path, undefined, "", cookie ? { cookie } : {});
 
   it("uses its own callback, checks state and leaves healthApp's flow alone", async () => {
+    await setGoogle("google_login_enabled", "false");
     expect((await go("/h5/google/start")).headers.get("location")).toBe("/h5/login?error=google_off");
-    const set = (key: string, value: string) => env.DB.prepare("INSERT INTO system_settings(key, value, updated_at) VALUES (?, ?, '2026-12-29T00:00:00Z') ON CONFLICT(key) DO UPDATE SET value = excluded.value").bind(key, value).run();
-    await set("google_login_enabled", "true");
-    await set("google_web_client_id", "client-synthetic");
+    await idToken("h5.google@gmail.com"); // turns Google sign-in on
     const start = await go("/h5/google/start");
     const target = new URL(start.headers.get("location") ?? "", origin);
     expect(target.host).toBe("accounts.google.com");
     expect(target.searchParams.get("redirect_uri")).toBe(`${origin}/h5/google/callback`);
     const state = target.searchParams.get("state")!;
+    expect(target.searchParams.get("code_challenge_method")).toBe("S256");
+    const code = () => chooseAccount("h5.google@gmail.com", target);
     const jar = cookieOf(start);
     expect(start.headers.get("set-cookie")).toContain("HttpOnly");
-    expect((await go("/h5/google/callback?code=test-code&state=forged", jar)).headers.get("location")).toBe("/h5/login?error=google");
-    expect((await go(`/h5/google/callback?code=test-code&state=${state}`)).headers.get("location"), "no cookie").toBe("/h5/login?error=google");
-    expect((await go(`/h5/google/callback?code=test-code&state=${state}`, jar)).headers.get("location")).toBe("/h5/login?error=google_unbound");
+    expect((await go("/h5/google/callback?code=x&state=forged", jar)).headers.get("location")).toBe("/h5/login?error=google");
+    expect((await go(`/h5/google/callback?code=${await code()}&state=${state}`)).headers.get("location"), "no cookie").toBe("/h5/login?error=google");
+    expect((await go(`/h5/google/callback?code=${await code()}&state=${state}`, jar)).headers.get("location")).toBe("/h5/login?error=google_unbound");
+    const wrongNonce = await chooseAccount("h5.google@gmail.com", target, { claims: { nonce: "other" } });
+    expect((await go(`/h5/google/callback?code=${wrongNonce}&state=${state}`, jar)).headers.get("location")).toBe("/h5/login?error=google");
     await person("h5.google", "patient");
-    const done = await go(`/h5/google/callback?code=test-code&state=${state}`, jar);
+    const done = await go(`/h5/google/callback?code=${await code()}&state=${state}`, jar);
     expect(done.headers.get("location")).toBe("/h5/home");
     const session = /h5_session=[^;]+/.exec(done.headers.get("set-cookie") ?? "")?.[0] ?? "";
     expect((await web("GET", "/me", session)).json.user.email).toBe("h5.google@gmail.com");

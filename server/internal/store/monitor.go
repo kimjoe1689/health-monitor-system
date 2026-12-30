@@ -205,7 +205,7 @@ func (s *Store) PatientMetrics(ctx context.Context, patientID int64, kind, from,
 		limit = 50
 	}
 	rows, err := s.read.QueryContext(ctx, `
-		SELECT e.device_id, e.event_id, e.measurement_type, e.values_json, e.server_received_at, e.unit, e.wall_time_utc,
+		SELECT e.device_id, e.event_id, e.measurement_type, e.values_json, e.server_received_at, e.unit, e.sensor_kind, e.wall_time_utc,
 		       COALESCE((SELECT age_years FROM patient_profiles WHERE app_user_id = ?), 0)
 		FROM events e
 		WHERE e.owner_user_id = ?
@@ -221,10 +221,10 @@ func (s *Store) PatientMetrics(ctx context.Context, patientID int64, kind, from,
 	out := []MetricPoint{}
 	for rows.Next() {
 		var point MetricPoint
-		var values, at, unit string
+		var values, at, unit, sensor string
 		var wall sql.NullString
 		var age int
-		if err := rows.Scan(&point.DeviceID, &point.EventID, &point.Type, &values, &at, &unit, &wall, &age); err != nil {
+		if err := rows.Scan(&point.DeviceID, &point.EventID, &point.Type, &values, &at, &unit, &sensor, &wall, &age); err != nil {
 			return nil, err
 		}
 		parsed, err := time.Parse(time.RFC3339Nano, at)
@@ -233,7 +233,7 @@ func (s *Store) PatientMetrics(ctx context.Context, patientID int64, kind, from,
 		}
 		point.At = parsed
 		_ = json.Unmarshal([]byte(values), &point.Values)
-		point.Assessment = rules.Evaluate(point.Type, unit, point.Values, age)
+		point.Assessment = rules.Evaluate(point.Type, unit, sensor, point.Values, age)
 		point.OutOfRange = point.Assessment.OutOfRange()
 		point.OutOfDate = outOfDate(&wall.String, parsed)
 		out = append(out, point)

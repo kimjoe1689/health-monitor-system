@@ -5,18 +5,18 @@
 // a normal app session, so expiry, sign-out and disabling work as everywhere else.
 import type { Hono } from "hono";
 import {
-  appUserByEmail,
   appUserByToken,
   loginAccountName,
   loginAppUser,
   loginAppUserByUsername,
-  loginAppUserByVerifiedEmail,
   normalizeGoogleEmail,
+  openAppSession,
   publicUser,
   type AppUser,
 } from "./accounts";
 import { listPrescriptions, selectedDoctor } from "./clinical";
 import { randomToken } from "./crypto";
+import { accountOf, authorizeURL, exchangeCode, stateMatches } from "./google";
 import { csvLine } from "./json";
 import {
   caregiverLinked,
@@ -56,7 +56,6 @@ export const PAGE_HEADERS: Record<string, string> = {
 type Deps = {
   readJSON: (request: Request) => Promise<{ ok: true; value: Record<string, unknown> } | { ok: false }>;
   guardLogin: (c: { env: Env; req: { raw: Request } }, kind: "client" | "console", account: string, password: string) => Promise<Attempt | Response>;
-  exchangeGoogleCode: (settings: { google_web_client_id: string; google_redirect_uri: string; secret: string }, code: string) => Promise<string>;
 };
 
 type Ctx = { env: Env; req: { raw: Request; query: (name: string) => string | undefined; param: (name: string) => string | undefined } };
@@ -70,7 +69,7 @@ function reply(status: number, value: unknown, extra?: Record<string, string>): 
   });
 }
 
-function cookie(request: Request, name: string): string {
+export function cookie(request: Request, name: string): string {
   for (const part of (request.headers.get("cookie") ?? "").split(";")) {
     const at = part.indexOf("=");
     if (at > 0 && part.slice(0, at).trim() === name) return part.slice(at + 1).trim();
@@ -78,7 +77,7 @@ function cookie(request: Request, name: string): string {
   return "";
 }
 
-function setCookie(request: Request, name: string, value: string, path: string, sameSite: "Strict" | "Lax", maxAge: number): string {
+export function setCookie(request: Request, name: string, value: string, path: string, sameSite: "Strict" | "Lax", maxAge: number): string {
   // Plain http is only ever a local run; browsers drop Secure cookies there.
   const secure = new URL(request.url).protocol === "https:" ? "; Secure" : "";
   return `${name}=${value}; Path=${path}; HttpOnly; SameSite=${sameSite}; Max-Age=${maxAge}${secure}`;
@@ -122,6 +121,7 @@ type EventRow = {
   event_id: string;
   measurement_type: string;
   unit: string;
+  sensor_kind: string;
   sensor_model: string;
   wall_time_utc: string | null;
   server_received_at: string;
@@ -131,7 +131,7 @@ type EventRow = {
 };
 
 /** The age is one row for each query, not one for each reading. The first argument is the patient. */
-const COLS = `e.device_id, e.event_id, e.measurement_type, e.unit, e.sensor_model, e.wall_time_utc, e.server_received_at, e.values_json, ${TIME} AS at, (SELECT age_years FROM patient_profiles WHERE app_user_id = ?) AS age_years`;
+const COLS = `e.device_id, e.event_id, e.measurement_type, e.unit, e.sensor_kind, e.sensor_model, e.wall_time_utc, e.server_received_at, e.values_json, ${TIME} AS at, (SELECT age_years FROM patient_profiles WHERE app_user_id = ?) AS age_years`;
 
 function record(row: EventRow): Record<string, unknown> {
   let values: Record<string, unknown> = {};
@@ -142,7 +142,7 @@ function record(row: EventRow): Record<string, unknown> {
   }
   const measured = row.wall_time_utc ? Date.parse(row.wall_time_utc) : NaN;
   const received = Date.parse(row.server_received_at);
-  const assessment = evaluate(row.measurement_type, row.unit, values, row.age_years ?? 0);
+  const assessment = evaluate(row.measurement_type, row.unit, values, row.age_years ?? 0, row.sensor_kind);
   return {
     id: `${row.device_id}/${row.event_id}`,
     type: row.measurement_type,
@@ -527,37 +527,25 @@ export function mountH5(app: Hono<{ Bindings: Env }>, deps: Deps): void {
   app.get("/h5/google/start", async (c) => {
     const google = await readGoogle(c.env.DB);
     if (!google.google_login_enabled || google.google_web_client_id === "") return toLogin("google_off");
-    const state = randomToken();
-    const target = new URL("https://accounts.google.com/o/oauth2/v2/auth");
-    target.search = new URLSearchParams({
-      client_id: google.google_web_client_id,
-      redirect_uri: redirectURI(c.req.raw),
-      response_type: "code",
-      scope: "openid email",
-      prompt: "select_account",
-      state,
-    }).toString();
-    return new Response(null, {
-      status: 302,
-      headers: { Location: target.toString(), "Cache-Control": "no-store", "Set-Cookie": setCookie(c.req.raw, STATE_COOKIE, state, "/h5/google", "Lax", 600) },
-    });
+    const secret = randomToken();
+    return redirect(await authorizeURL(google.google_web_client_id, redirectURI(c.req.raw), secret), [setCookie(c.req.raw, STATE_COOKIE, secret, "/h5/google", "Lax", 600)]);
   });
 
   app.get("/h5/google/callback", async (c) => {
-    const expected = cookie(c.req.raw, STATE_COOKIE);
+    const secret = cookie(c.req.raw, STATE_COOKIE);
     const spent = setCookie(c.req.raw, STATE_COOKIE, "", "/h5/google", "Lax", 0);
     // Without the state this browser was given, someone could sign it in to their own account.
-    if (expected === "" || c.req.query("state") !== expected) return toLogin("google", [spent]);
+    if (!(await stateMatches(secret, c.req.query("state") ?? ""))) return toLogin("google", [spent]);
     const code = c.req.query("code") ?? "";
     if (code === "") return toLogin("google", [spent]);
     const google = await readGoogle(c.env.DB);
     if (!google.google_login_enabled) return toLogin("google_off", [spent]);
-    const email = c.env.TEST_MIGRATIONS && code === "test-code" ? "h5.google@gmail.com" : await deps.exchangeGoogleCode({ ...google, google_redirect_uri: redirectURI(c.req.raw) }, code);
-    if (!email) return toLogin("google", [spent]);
-    const user = await appUserByEmail(c.env.DB, email);
-    if (!user) return toLogin("google_unbound", [spent]);
+    const identity = await exchangeCode(google, redirectURI(c.req.raw), code, secret);
+    if (!identity) return toLogin("google", [spent]);
+    const user = await accountOf(c.env.DB, identity);
+    if (typeof user === "string") return toLogin("google_unbound", [spent]);
     if (!allowedHere(user)) return toLogin("role", [spent]);
-    const session = await loginAppUserByVerifiedEmail(c.env.DB, email, SESSION_TTL_MS);
+    const session = await openAppSession(c.env.DB, user.id, SESSION_TTL_MS);
     if (!session) return toLogin("google", [spent]);
     return redirect("/h5/home", [spent, sessionCookie(c.req.raw, session.token)]);
   });

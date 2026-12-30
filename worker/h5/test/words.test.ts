@@ -12,7 +12,7 @@ it("has words and an icon for every shared vector, in both languages", () => {
   for (const code of ["en", "zh-CN"]) {
     setLocale(code);
     for (const v of vectors) {
-      const a = evaluate(v.type, v.unit, v.values, v.age);
+      const a = evaluate(v.type, v.unit, v.values, v.age, "sensor" in v ? v.sensor : "");
       if (!a) continue;
       expect(serverText(a.label_key), v.name).not.toBe(a.label_key);
       expect(serverText(a.recommendation_key), v.name).not.toBe(a.recommendation_key);
