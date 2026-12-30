@@ -12,6 +12,8 @@ import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'package:bylwapp/account/account_client.dart';
+import 'package:bylwapp/account/account_store.dart';
 import 'package:bylwapp/app.dart';
 import 'package:bylwapp/ble/ble_client.dart';
 import 'package:bylwapp/ble/device_manager.dart';
@@ -21,6 +23,7 @@ import 'package:bylwapp/journal/journal_store.dart';
 import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/models/health_record.dart';
 import 'package:bylwapp/reminders/reminder_engine.dart';
+import 'package:bylwapp/screens/account_screen.dart';
 import 'package:bylwapp/screens/clinical_screens.dart';
 import 'package:bylwapp/screens/study_screens.dart';
 import 'package:bylwapp/settings/settings_store.dart';
@@ -198,6 +201,33 @@ void main() {
     await tester.tap(find.text('SUS questionnaire'));
     await tester.pumpAndSettle();
     await shot(tester, '08-sus-questionnaire');
+    await show(
+      tester,
+      page(
+        AccountScreen(
+          key: UniqueKey(),
+          store: MemoryAccountStore(),
+          links: const Stream.empty(),
+          client: AccountClient(
+            baseUrl: 'https://example.test',
+            httpClient: MockClient(
+              (request) async => http.Response(
+                jsonEncode({
+                  'enabled': true,
+                  'google_web_client_id': 'demo',
+                  'google_start_path': '/google/start',
+                }),
+                200,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await shot(tester, '09-new-account');
+    await tester.tap(find.text('Sign in').first);
+    await tester.pumpAndSettle();
+    await shot(tester, '10-sign-in');
     await tester.pumpWidget(const SizedBox());
     debugDisableShadows = true;
     WidgetsApp.debugAllowBannerOverride = true;
