@@ -15,7 +15,7 @@ async function signIn(page: Page, who: { username: string }): Promise<void> {
 
 /** Anyone's own account, so tests that change data do not meet each other. */
 async function newPatient(name: string): Promise<{ username: string; token: string }> {
-  const username = `${name}.${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}@gmail.com`;
+  const username = `${name.replace(/\W/g, "")}.${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}@gmail.com`;
   await addPatient(username, `Demo ${name}`);
   return { username, token: await appLogin(username) };
 }
@@ -224,7 +224,9 @@ test("nobody's readings stay on the screen while the next page loads", async ({ 
 });
 
 test("a caregiver sees only the patients who added them, and loses access at once", async ({ page, browser }) => {
-  const patient = await newPatient("cared");
+  // Both browsers run this at the same time with the same caregiver.
+  const name = `cared ${Date.now().toString(36)}${test.info().workerIndex}`;
+  const patient = await newPatient(name);
   await signIn(page, patient);
   await page.goto("/h5/profile");
   await page.getByLabel("Caregiver's username or Gmail address").fill(PEOPLE.caregiver.username);
@@ -235,7 +237,7 @@ test("a caregiver sees only the patients who added them, and loses access at onc
   const context = await browser.newContext(options);
   const other = await context.newPage();
   await signIn(other, PEOPLE.caregiver);
-  await other.getByLabel("Viewing").selectOption({ label: "Demo cared" });
+  await other.getByLabel("Viewing").selectOption({ label: `Demo ${name}` });
   await expect(other.getByText("You are viewing this person as a caregiver.")).toBeVisible();
   await other.goto("/h5/devices");
   await expect(other.getByText("Only the patient can add or remove a phone.")).toBeVisible();
@@ -246,7 +248,7 @@ test("a caregiver sees only the patients who added them, and loses access at onc
   await expect(page.getByText("No caregiver added.")).toBeVisible();
   await other.goto("/h5/monitoring");
   await settled(other);
-  await expect(other.locator("#person option", { hasText: "Demo cared" })).toHaveCount(0);
+  await expect(other.locator("#person option", { hasText: `Demo ${name}` })).toHaveCount(0);
   await context.close();
 });
 
