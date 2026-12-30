@@ -1,5 +1,6 @@
 import { SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { idToken } from "./google-fake";
 
 const origin = "https://bylw-api.zzjteacher.com";
 
@@ -28,7 +29,7 @@ describe("account administration", () => {
     const consoleID = users.find((user) => user.kind === "console")?.id;
     expect(consoleID).toBeTruthy();
     const created = await call("POST", "/api/v1/auth/register", {
-      email: "multi.worker@gmail.com", password: "patient-pass", role: "patient", display_name: "Pat",
+      id_token: await idToken("multi.worker@gmail.com"), password: "patient-pass", role: "patient", display_name: "Pat",
     }, "", "203.0.113.191");
     expect(created.status, created.text).toBe(201);
     const all = await call("GET", "/api/v1/admin/users?email=multi.worker", undefined, admin);

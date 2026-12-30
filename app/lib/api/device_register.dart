@@ -4,13 +4,17 @@ import 'package:http/http.dart' as http;
 
 import 'package:bylwapp/api/device_pairing.dart';
 
-/// Creates a collector on an open register endpoint and returns its token.
-/// Pairing codes stay available for an admin who wants them, but install does
-/// not require one.
+/// Creates a collector, or renews the token of an existing one.
+///
+/// The device id alone is not a credential. A new id needs [userToken], the
+/// signed-in account. An existing id needs its current [deviceToken] or the
+/// account that owns it. A pairing code is the way in without an account.
 Future<DevicePairing> registerDevice({
   required String baseUrl,
   required String deviceId,
   String name = 'bylwapp',
+  String userToken = '',
+  String deviceToken = '',
   http.Client? client,
 }) async {
   final httpClient = client ?? http.Client();
@@ -21,8 +25,15 @@ Future<DevicePairing> registerDevice({
     final response = await httpClient
         .post(
           Uri.parse('$root/api/v1/devices/register'),
-          headers: const {'Content-Type': 'application/json'},
-          body: jsonEncode({'device_id': deviceId, 'name': name}),
+          headers: {
+            'Content-Type': 'application/json',
+            if (userToken.isNotEmpty) 'Authorization': 'Bearer $userToken',
+          },
+          body: jsonEncode({
+            'device_id': deviceId,
+            'name': name,
+            if (deviceToken.isNotEmpty) 'device_token': deviceToken,
+          }),
         )
         .timeout(const Duration(seconds: 8));
     final decoded = response.body.isEmpty ? null : jsonDecode(response.body);
@@ -43,6 +54,31 @@ Future<DevicePairing> registerDevice({
     if (client == null) {
       httpClient.close();
     }
+  }
+}
+
+/// Registers this phone. When the account has lost [deviceId], whoever removed
+/// the phone meant it, so only a new sign-in may add it again, and then as a
+/// new collector with an id from [freshId].
+Future<DevicePairing> registerPhone({
+  required String baseUrl,
+  required String deviceId,
+  required String userToken,
+  required bool newSignIn,
+  required String Function() freshId,
+  http.Client? client,
+}) async {
+  Future<DevicePairing> register(String id) => registerDevice(
+    baseUrl: baseUrl,
+    deviceId: id,
+    userToken: userToken,
+    client: client,
+  );
+  try {
+    return await register(deviceId);
+  } on PairingException catch (error) {
+    if (error.statusCode != 403 || userToken.isEmpty || !newSignIn) rethrow;
+    return register(freshId());
   }
 }
 
@@ -84,6 +120,7 @@ Future<void> bindOwnedDevice({
   required String baseUrl,
   required String userToken,
   required String deviceId,
+  String deviceToken = '',
   http.Client? client,
 }) async {
   final httpClient = client ?? http.Client();
@@ -96,7 +133,14 @@ Future<void> bindOwnedDevice({
           Uri.parse(
             '$root/api/v1/patient/devices/${Uri.encodeComponent(deviceId)}/bind',
           ),
-          headers: {'Authorization': 'Bearer $userToken'},
+          headers: {
+            'Authorization': 'Bearer $userToken',
+            'Content-Type': 'application/json',
+          },
+          // Proof that this phone holds the collector it is about to bind.
+          body: jsonEncode({
+            if (deviceToken.isNotEmpty) 'device_token': deviceToken,
+          }),
         )
         .timeout(const Duration(seconds: 8));
     if (response.statusCode != 200) {

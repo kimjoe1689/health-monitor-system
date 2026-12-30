@@ -8,6 +8,8 @@ health-monitor-system is a Bluetooth health-data application. The repository has
   Go admin console. It receives measurements uploaded by clients and shows them in the browser. Kept for a local or LAN deployment.
 - `worker/`：同一套 HTTP 接口的 Cloudflare Workers + D1 实现，按免费套餐部署。
   The same HTTP API on Cloudflare Workers + D1, sized for the free tier.
+  它也提供患者和看护者用的手机网页 `/h5/`，源码在 `worker/h5/`，说明见 [docs/h5](docs/h5/H5-IMPLEMENTATION.md)。Go 服务端没有这个网页。
+  It also serves the mobile page for patients and caregivers at `/h5/`. The source is in `worker/h5/`; see [docs/h5](docs/h5/H5-IMPLEMENTATION.md). The Go server does not have this page.
 - `app/`：Flutter 客户端，安装后的名称是 healthApp，包名仍是 `com.bylwapp.bylwapp`。它连接血压计、心率带和智能戒指，把数据记在本机 SQLite，再上传到后台。
   Flutter client. The installed name is healthApp. The package id stays `com.bylwapp.bylwapp`. It connects to a blood-pressure monitor, a heart-rate strap, and a smart ring, stores data in local SQLite, then uploads it.
 
@@ -82,8 +84,8 @@ A desktop Chrome or Edge browser can collect too. The admin page's Bluetooth col
 
 ## 环境 / Environment
 
-- Go 1.27.4 或更新版本。`modernc.org/sqlite` 当前版本要求 Go 1.26 以上，这样可以不开 CGO、方便交叉编译。
-  Go 1.27.4 or newer. The current `modernc.org/sqlite` needs Go 1.26+, so the build stays CGO-free and easy to cross-compile.
+- Go 1.27.5 或更新版本。`modernc.org/sqlite` 当前版本要求 Go 1.26 以上，这样可以不开 CGO、方便交叉编译。
+  Go 1.27.5 or newer. The current `modernc.org/sqlite` needs Go 1.26+, so the build stays CGO-free and easy to cross-compile.
 - Flutter stable（本仓库在 Flutter 3.50.1 / Dart 3.14.0 上跑过 `flutter analyze` 和 `flutter test`）。
   Flutter stable. This repo has passed `flutter analyze` and `flutter test` on Flutter 3.50.1 / Dart 3.14.0.
 - 客户端测试在 Linux 上需要系统里的 `libsqlite3.so.0`。
@@ -142,9 +144,9 @@ Console sign-in and app accounts are separate. When the database has no user yet
 
 The package in the repository is `worker/public/download/healthApp.apk`. When `app/` changes on `main`, `.github/workflows/android-apk.yml` rebuilds that 64-bit package and commits it. Cloudflare then deploys it. 32-bit phones cannot install it.
 
-管理页可以新增和编辑账号，一个账号可以同时拥有管理员、医生、病人、看护者中的任意组合。记录页可以按账号筛选，并显示这个人各项测量的最近一次。预置账号是 `doctor1`、`doctor2`、`patient1`、`patient2`、`caregiver1`、`caregiver2`，密码都是 `qwe123`。`Patient 1` 这类带空格的显示名会按 `patient1` 登录。1 号和 2 号各自组成一组医患看护关系。
+管理页可以新增和编辑账号，一个账号可以同时拥有管理员、医生、病人、看护者中的任意组合。记录页可以按账号筛选，并显示这个人各项测量的最近一次。只有设置了 `SEED_DEMO_ACCOUNTS=true` 和 `DEMO_ACCOUNT_PASSWORD`（Go 为 `BYLW_SEED_DEMO_ACCOUNTS`、`BYLW_DEMO_ACCOUNT_PASSWORD`）时，才会创建演示账号 `doctor1`、`doctor2`、`patient1`、`patient2`、`caregiver1`、`caregiver2`，密码是你设置的那个。公网站点不要设置。以前公开过的演示密码已停用，仍在使用它的账号需要管理员重置密码。`Patient 1` 这类带空格的显示名会按 `patient1` 登录。1 号和 2 号各自组成一组医患看护关系。
 
-The admin page can add and edit accounts. One account can hold any combination of administrator, doctor, patient, and caregiver. Records can be filtered by account and show the latest value of each measurement for that person. Seeded accounts are `doctor1`, `doctor2`, `patient1`, `patient2`, `caregiver1`, and `caregiver2`. The password for each is `qwe123`. A display name such as `Patient 1` signs in as `patient1`. Set 1 and set 2 are each one doctor, one patient, and one caregiver.
+The admin page can add and edit accounts. One account can hold any combination of administrator, doctor, patient, and caregiver. Records can be filtered by account and show the latest value of each measurement for that person. Demo accounts `doctor1`, `doctor2`, `patient1`, `patient2`, `caregiver1`, and `caregiver2` are created only when `SEED_DEMO_ACCOUNTS=true` and `DEMO_ACCOUNT_PASSWORD` are set (`BYLW_SEED_DEMO_ACCOUNTS` and `BYLW_DEMO_ACCOUNT_PASSWORD` for Go), with the password you choose. Do not set them on a public site. The demo password published earlier is refused; an account that still uses it needs an administrator to reset it. A display name such as `Patient 1` signs in as `patient1`. Set 1 and set 2 are each one doctor, one patient, and one caregiver.
 
 ## Cloudflare Workers
 
@@ -187,8 +189,8 @@ flutter run
   The scan page connects devices. The blood-pressure monitor can be time-set. The ring can pull history. R09/R05 writes the temperature-recording switch before sync.
 - 设置页可切换界面语言，立即生效并记住选择；“跟随系统”按系统语言列表挑第一个支持的语言，找不到时用英语。
   Settings changes the UI language immediately and remembers it. Follow system picks the first supported language, otherwise English.
-- 登录页在未绑定 Gmail 时用用户名和密码。注册仍要求 Gmail，密码至少 8 位。管理后台开启 Google 登录并填好网页客户端 ID 与回调地址后，客户端的 Google 登录会打开 Google 页面：尚未登录就进入登录页，已经登录则进入账号选择（`prompt=select_account`）。选中的 Gmail 若还没绑定，再输入已有账号的用户名和密码即可绑定。回调地址是设置里的 Redirect URI，默认 `https://health.zzjteacher.com/google/callback`，并且必须和 Google Cloud 里该网页客户端允许的地址一致。
-  The sign-in page uses a username and password when no Gmail is bound. Registration still requires a Gmail address and a password of at least 8 characters. After the console turns Google sign-in on and saves the web client id and redirect URI, the client's Google button opens Google's page: the login page when there is no session, or the account chooser when one already exists (`prompt=select_account`). If that Gmail is not bound yet, the existing username and password attach it. The redirect is the Redirect URI in settings, by default `https://health.zzjteacher.com/google/callback`, and it must match the URI allowed for that web client in Google Cloud.
+- 登录页在未绑定 Gmail 时用用户名和密码。新账号只能用 Google 注册，因此邮箱一定经过验证；已有账号仍可用密码登录。管理后台开启 Google 登录并填好网页客户端 ID 与回调地址后，客户端的 Google 登录会打开 Google 页面：尚未登录就进入登录页，已经登录则进入账号选择（`prompt=select_account`）。选中的 Gmail 若还没绑定，再输入已有账号的用户名和密码即可绑定。回调地址是设置里的 Redirect URI，默认 `https://health.zzjteacher.com/google/callback`，并且必须和 Google Cloud 里该网页客户端允许的地址一致。
+  The sign-in page uses a username and password when no Gmail is bound. A new account needs Google sign-in, so its address is verified. Existing accounts keep their password sign-in. See [Google sign-in](docs/release/GOOGLE-OAUTH-SETUP.md). After the console turns Google sign-in on and saves the web client id and redirect URI, the client's Google button opens Google's page: the login page when there is no session, or the account chooser when one already exists (`prompt=select_account`). If that Gmail is not bound yet, the existing username and password attach it. The redirect is the Redirect URI in settings, by default `https://health.zzjteacher.com/google/callback`, and it must match the URI allowed for that web client in Google Cloud.
 
 ## 多语言 / Languages
 
@@ -218,11 +220,13 @@ Go and Workers share paths, status codes, and JSON fields. The early `/api/devic
 | `GET` | `/` | 管理页（13 种语言），含电脑蓝牙采集。 Admin page (13 languages), including desktop Bluetooth collection. |
 | `POST` | `/api/v1/admin/login` | 管理后台登录（用户名）。返回 `audience` 为 `console`。 Console sign-in (username). `audience` is `console`. |
 | `POST` | `/api/v1/auth/login` | 客户端登录。未绑定 Gmail 时提交 `username` 和 `password`；已绑定则提交 `email` 和 `password`。返回 `audience` 为 `client`。管理员用户名会被拒绝。 Client sign-in. Send `username` and `password` when no Gmail is bound, or `email` and `password` when one is. `audience` is `client`. An administrator username is rejected. |
+| `GET` | `/google/start` | healthApp 在浏览器中打开，带上手机密钥的哈希，再转到 Google。 healthApp opens it in the browser with the hash of a secret. It goes on to Google. |
+| `POST` | `/api/v1/auth/register` | 新账号，必须带 Google 票据或 ID token；角色只能是病人、医生、看护者。 New account. Needs a Google ticket or ID token. Role patient, doctor or caregiver. |
 | `GET` | `/google/callback` | Google 授权码回调。成功后跳回 `bylwapp://auth`。 Google authorization-code callback. On success it returns to `bylwapp://auth`. |
-| `POST` | `/api/v1/auth/google/finish` | 用回调票据完成 Google 登录。尚未绑定的 Gmail 返回 404 `account not bound`。 Finish Google sign-in with the callback ticket. An unbound Gmail returns 404 `account not bound`. |
+| `POST` | `/api/v1/auth/google/finish` | 用回调票据和手机密钥（`verifier`）完成 Google 登录。尚未绑定的 Gmail 返回 404 `account not bound`。 Finish Google sign-in with the callback ticket and the phone's secret (`verifier`). An unbound Gmail returns 404 `account not bound`. |
 | `POST` | `/api/v1/auth/google/bind` | 把已验证的 Gmail 绑定到已有用户名账号。 Bind a verified Gmail address to an existing username account. |
 | `POST` | `/api/v1/devices/pair` | 用 6 位配对码换设备令牌。 Exchange a 6-digit pairing code for a device token. |
-| `POST` | `/api/v1/devices/register` | 采集端自助登记。 Collector self-registration. |
+| `POST` | `/api/v1/devices/register` | 采集端登记。新设备要带登录令牌，已有设备要带当前 `device_token` 或由所有者登录。 Collector registration. A new id needs a signed-in caller; an existing id needs its current `device_token` or its signed-in owner. |
 | `GET` | `/api/v1/devices/me` | 当前设备令牌对应的设备。 Device that owns the current device token. |
 | `POST` | `/api/v1/devices/{id}/events` | 上传一条事件（设备令牌）。相同 `event_id` + `payload_hash` 是 duplicate；同 id 不同哈希是 conflict，保留第一份。 Upload one event (device token). The same `event_id` + `payload_hash` is a duplicate. The same id with a different hash is a conflict, and the first copy is kept. |
 | `GET` | `/api/v1/devices/{id}/events/{event_id}` | 读回，用于超时后的对账。 Read-back, used to reconcile after a timeout. |

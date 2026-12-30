@@ -4,20 +4,29 @@
   "type": "module",
   "scripts": {
     "test": "vitest run && vitest run --config vitest.empty.config.ts && vitest run --config vitest.collector.config.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p h5 && tsc -p e2e",
+    "lint": "oxlint --deny-warnings h5/src h5/test src/h5.ts src/rules.ts src/ownership.ts src/security.ts e2e",
     "types": "wrangler types",
     "build:admin": "node scripts/build-admin-page.mjs",
-    "bundle": "npm run build:admin && wrangler deploy --dry-run --outdir deploy-bundle && node scripts/write-schema.mjs",
+    "build:h5": "node scripts/build-h5.mjs",
+    "check:h5": "node scripts/build-h5.mjs --check",
+    "bundle": "npm run build:admin && npm run build:h5 && wrangler deploy --dry-run --outdir deploy-bundle && node scripts/write-schema.mjs",
+    "test:e2e": "playwright test",
+    "demo": "node e2e/demo.mjs",
     "check": "npm run typecheck && npm test"
   },
   "dependencies": {
-    "hono": "4.13.23"
+    "hono": "4.13.28"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "1.9.2",
+    "@axe-core/playwright": "4.14.1",
+    "@cloudflare/vitest-plugin": "1.13.2",
     "@cloudflare/workers-types": "5.20261127.1",
+    "@playwright/test": "1.66.1",
+    "esbuild": "0.28.2",
+    "oxlint": "1.100.0",
     "typescript": "5.9.3",
     "vitest": "4.1.12",
-    "wrangler": "4.168.0"
+    "wrangler": "4.177.0"
   }
 }

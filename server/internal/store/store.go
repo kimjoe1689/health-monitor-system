@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kimjoe1689/health-monitor-system/server/internal/rules"
 	"github.com/kimjoe1689/health-monitor-system/server/schema"
 	"golang.org/x/crypto/bcrypt"
 	"modernc.org/sqlite"
@@ -61,6 +62,10 @@ type StoredEvent struct {
 	ServerReceivedAt time.Time    `json:"server_received_at"`
 	OwnerUsername    string       `json:"owner_username,omitempty"`
 	OwnerName        string       `json:"owner_name,omitempty"`
+	// Set by ListEvents for the console. Exports keep the stored record without a judgement.
+	OutOfDate  *bool             `json:"out_of_date,omitempty"`
+	ClockAhead *bool             `json:"clock_ahead,omitempty"`
+	Assessment *rules.Assessment `json:"assessment,omitempty"`
 }
 
 type IngestOutcome struct {
@@ -169,11 +174,11 @@ func (s *Store) Ready(ctx context.Context) error {
 	var n int
 	err := s.read.QueryRowContext(ctx, `
 		SELECT COUNT(1) FROM sqlite_master
-		WHERE type = 'table' AND name IN ('events', 'ingest_log', 'device_tokens', 'pairing_codes', 'app_users', 'doctor_profiles', 'patient_doctor_links', 'prescriptions', 'system_settings', 'patient_caregiver_links', 'prescription_intakes', 'device_owners', 'account_roles')`).Scan(&n)
+		WHERE type = 'table' AND name IN ('events', 'ingest_log', 'device_tokens', 'pairing_codes', 'app_users', 'doctor_profiles', 'patient_doctor_links', 'prescriptions', 'system_settings', 'patient_caregiver_links', 'prescription_intakes', 'device_owners', 'account_roles', 'login_attempts', 'access_audit')`).Scan(&n)
 	if err != nil {
 		return err
 	}
-	if n != 13 {
+	if n != 15 {
 		return errors.New("schema not migrated")
 	}
 	return nil
@@ -346,26 +351,7 @@ func upsertDevice(ctx context.Context, tx *sql.Tx, id, name string) error {
 	return err
 }
 
-// RegisterDevice upserts the device and issues its token in one transaction,
-// so a failed token insert never leaves a device without credentials.
-func (s *Store) RegisterDevice(ctx context.Context, id, name string) (string, error) {
-	token, tokenHash, err := newToken()
-	if err != nil {
-		return "", err
-	}
-	err = s.writeTx(ctx, func(tx *sql.Tx) error {
-		if err := upsertDevice(ctx, tx, id, name); err != nil {
-			return err
-		}
-		return insertDeviceToken(ctx, tx, tokenHash, id, now())
-	})
-	if err != nil {
-		return "", err
-	}
-	return token, nil
-}
-
-func (s *Store) IssueDeviceToken(ctx context.Context, deviceID string) (string, error) {
+func (s *Store) IssueDeviceToken(ctx context.Context, actor Actor, deviceID string) (string, error) {
 	token, tokenHash, err := newToken()
 	if err != nil {
 		return "", err
@@ -378,7 +364,10 @@ func (s *Store) IssueDeviceToken(ctx context.Context, deviceID string) (string, 
 		if n == 0 {
 			return ErrNotFound
 		}
-		return insertDeviceToken(ctx, tx, tokenHash, deviceID, now())
+		if err := insertDeviceToken(ctx, tx, tokenHash, deviceID, now()); err != nil {
+			return err
+		}
+		return audit(ctx, tx, actor, "device.token.issue", "device", deviceID, nil, "")
 	})
 	if err != nil {
 		return "", err
@@ -510,9 +499,10 @@ func (s *Store) ListEvents(ctx context.Context, limit int, owner string) ([]Stor
 	owner = strings.ToLower(strings.TrimSpace(owner))
 	rows, err := s.read.QueryContext(ctx, `
 		SELECT e.canonical_json, e.payload_hash, e.server_received_at,
-		       COALESCE(u.username, ''), COALESCE(u.display_name, '')
+		       COALESCE(u.username, ''), COALESCE(u.display_name, ''), COALESCE(p.age_years, 0)
 		FROM events e
 		LEFT JOIN app_users u ON u.id = e.owner_user_id
+		LEFT JOIN patient_profiles p ON p.app_user_id = e.owner_user_id
 		WHERE (? = '' OR lower(COALESCE(u.username, '')) = ?)
 		ORDER BY e.server_received_at DESC, e.event_id DESC LIMIT ?`, owner, owner, limit)
 	if err != nil {
@@ -522,7 +512,8 @@ func (s *Store) ListEvents(ctx context.Context, limit int, owner string) ([]Stor
 	out := []StoredEvent{}
 	for rows.Next() {
 		var body, hash, received, username, name string
-		if err := rows.Scan(&body, &hash, &received, &username, &name); err != nil {
+		var age int
+		if err := rows.Scan(&body, &hash, &received, &username, &name, &age); err != nil {
 			return nil, err
 		}
 		var event schema.Event
@@ -530,9 +521,11 @@ func (s *Store) ListEvents(ctx context.Context, limit int, owner string) ([]Stor
 			return nil, err
 		}
 		at, _ := time.Parse(time.RFC3339Nano, received)
+		old, ahead := outOfDate(event.WallTimeUTC, at), clockAhead(event.WallTimeUTC, at)
 		out = append(out, StoredEvent{
 			Event: event, PayloadHash: hash, CanonicalJSON: body, ServerReceivedAt: at,
-			OwnerUsername: username, OwnerName: name,
+			OwnerUsername: username, OwnerName: name, OutOfDate: &old, ClockAhead: &ahead,
+			Assessment: rules.Evaluate(event.MeasurementType, event.Unit, event.SensorKind, event.Values, age),
 		})
 	}
 	return out, rows.Err()

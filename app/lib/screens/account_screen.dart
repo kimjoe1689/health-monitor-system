@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:bylwapp/account/account_client.dart';
 import 'package:bylwapp/account/account_store.dart';
 import 'package:bylwapp/account/google_account.dart';
-import 'package:bylwapp/account/google_email.dart';
 import 'package:bylwapp/l10n/l10n.dart';
 
 class AccountScreen extends StatefulWidget {
@@ -15,11 +14,17 @@ class AccountScreen extends StatefulWidget {
     required this.client,
     required this.store,
     this.onChanged,
+    this.openBrowser = openInBrowser,
+    this.links,
   });
 
   final AccountClient client;
   final AccountStore store;
   final VoidCallback? onChanged;
+  final Future<bool> Function(Uri) openBrowser;
+
+  /// Links that open the app. Only tests replace them.
+  final Stream<Uri>? links;
 
   @override
   State<AccountScreen> createState() => _AccountScreenState();
@@ -35,7 +40,6 @@ class _AccountScreenState extends State<AccountScreen> {
   String? _error;
   String? _google;
   GoogleAuthConfig? _googleConfig;
-  String? _googleState;
   StreamSubscription<Uri>? _googleLinks;
 
   @override
@@ -52,12 +56,16 @@ class _AccountScreenState extends State<AccountScreen> {
       final l = context.l10n;
       setState(() {
         _googleConfig = config;
-        _google = config.enabled ? l.googleSignInOn : l.googleSignInOff;
+        _google = config.available ? l.googleSignInOn : l.googleSignInOff;
       });
     } catch (_) {}
   }
 
   Future<void> _listenForGoogle() async {
+    if (widget.links case final links?) {
+      _googleLinks = links.listen(_onGoogleLink);
+      return;
+    }
     try {
       final links = AppLinks();
       _googleLinks = links.uriLinkStream.listen(_onGoogleLink, onError: (_) {});
@@ -67,31 +75,65 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   Future<void> _onGoogleLink(Uri uri) async {
-    if (!mounted || uri.scheme != 'bylwapp' || uri.host != 'auth') return;
-    final state = uri.queryParameters['state'];
-    if (_googleState != null && state != _googleState) return;
+    if (uri.scheme != 'bylwapp' || uri.host != 'auth') return;
     final ticket = uri.queryParameters['ticket'] ?? '';
-    if (ticket.isEmpty) return;
-    _googleState = null;
+    // Nobody can sign this phone in to their own account by sending it a link.
+    final attempt = await GoogleAttempt.take(uri.queryParameters['state']);
+    if (!mounted || attempt == null || ticket.isEmpty) return;
     final l = context.l10n;
     setState(() {
       _busy = true;
       _error = null;
     });
     try {
-      await _accept(await widget.client.finishGoogle(ticket: ticket));
+      final session = await _finishGoogle(l, ticket, attempt);
+      if (session != null) await _accept(session);
     } on AccountException catch (error) {
       if (!mounted) return;
-      if (error.statusCode != 404) {
-        setState(() => _error = _message(l, error));
-        return;
-      }
-      final bound = await _bindExisting(l, email: error.email ?? '', ticket: ticket);
-      if (bound != null) await _accept(bound);
+      setState(() {
+        _error = error.statusCode == 409
+            ? l.accountEmailTaken
+            : l.accountGoogleFailed;
+      });
     } catch (_) {
       if (mounted) setState(() => _error = l.accountGoogleFailed);
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<AccountSession?> _finishGoogle(
+    AppLocalizations l,
+    String ticket,
+    GoogleAttempt attempt,
+  ) async {
+    try {
+      return await widget.client.finishGoogle(
+        ticket: ticket,
+        verifier: attempt.verifier,
+      );
+    } on AccountException catch (error) {
+      if (error.statusCode != 404 || !mounted) rethrow;
+      final role = attempt.registerRole;
+      if (role != null && !error.accountExists) {
+        return widget.client.register(
+          ticket: ticket,
+          verifier: attempt.verifier,
+          role: role,
+          displayName: attempt.name,
+        );
+      }
+      final bound = await _bindExisting(
+        l,
+        email: error.email ?? '',
+        known: error.accountExists,
+        ticket: ticket,
+        verifier: attempt.verifier,
+      );
+      if (bound == null && !error.accountExists && mounted) {
+        setState(() => _error = l.accountGoogleNew);
+      }
+      return bound;
     }
   }
 
@@ -105,18 +147,9 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   Future<void> _submit() async {
+    if (_registering) return _googleSignIn();
     final l = context.l10n;
-    final email = normalizeGoogleEmail(_email.text);
-    if (_registering) {
-      if (email == null) {
-        setState(() => _error = l.accountEmailInvalid);
-        return;
-      }
-      if (_password.text.length < 8) {
-        setState(() => _error = l.accountPasswordShort);
-        return;
-      }
-    } else if (_email.text.trim().isEmpty || _password.text.isEmpty) {
+    if (_email.text.trim().isEmpty || _password.text.isEmpty) {
       setState(() => _error = l.accountAuthFailed);
       return;
     }
@@ -125,18 +158,12 @@ class _AccountScreenState extends State<AccountScreen> {
       _error = null;
     });
     try {
-      final session = _registering
-          ? await widget.client.register(
-              email: email!,
-              password: _password.text,
-              role: _role,
-              displayName: _name.text,
-            )
-          : await widget.client.login(
-              email: _email.text.trim(),
-              password: _password.text,
-            );
-      await _accept(session);
+      await _accept(
+        await widget.client.login(
+          email: _email.text.trim(),
+          password: _password.text,
+        ),
+      );
     } on AccountException catch (error) {
       if (!mounted) return;
       setState(() => _error = _message(l, error));
@@ -157,24 +184,32 @@ class _AccountScreenState extends State<AccountScreen> {
   Future<void> _googleSignIn() async {
     final l = context.l10n;
     final config = _googleConfig;
-    if (config == null || !config.enabled || config.webClientId.isEmpty) {
+    if (config == null || !config.available) {
       setState(() => _error = l.googleSignInOff);
       return;
     }
-    final state = newGoogleState();
-    _googleState = state;
-    final opened = await openGoogleSignIn(config, state);
+    setState(() => _error = null);
+    final attempt = GoogleAttempt(
+      registerRole: _registering ? _role : null,
+      name: _name.text.trim(),
+    );
+    await attempt.save();
+    final opened = await widget.openBrowser(
+      attempt.startUri(widget.client.baseUrl, config),
+    );
     if (!mounted) return;
     if (!opened) setState(() => _error = l.accountGoogleFailed);
   }
 
   Future<AccountSession?> _bindExisting(
     AppLocalizations l, {
-    String? idToken,
-    String? ticket,
     required String email,
+    required bool known,
+    required String ticket,
+    required String verifier,
   }) async {
-    final username = TextEditingController();
+    // Not disposed here: the dialog still draws them while it closes.
+    final username = TextEditingController(text: known ? email : '');
     final password = TextEditingController();
     final bound = await showDialog<AccountSession>(
       context: context,
@@ -194,7 +229,9 @@ class _AccountScreenState extends State<AccountScreen> {
                   Text(email),
                   TextField(
                     controller: username,
-                    decoration: InputDecoration(labelText: l.accountLoginIdentity),
+                    decoration: InputDecoration(
+                      labelText: l.accountLoginIdentity,
+                    ),
                   ),
                   TextField(
                     controller: password,
@@ -218,10 +255,12 @@ class _AccountScreenState extends State<AccountScreen> {
                             final session = await widget.client.bindGoogle(
                               username: username.text.trim(),
                               password: password.text,
-                              idToken: idToken,
                               ticket: ticket,
+                              verifier: verifier,
                             );
-                            if (context.mounted) Navigator.pop(context, session);
+                            if (context.mounted) {
+                              Navigator.pop(context, session);
+                            }
                           } on AccountException catch (error) {
                             setLocal(() {
                               busy = false;
@@ -237,8 +276,6 @@ class _AccountScreenState extends State<AccountScreen> {
         );
       },
     );
-    username.dispose();
-    password.dispose();
     return bound;
   }
 
@@ -277,36 +314,35 @@ class _AccountScreenState extends State<AccountScreen> {
                 setState(() => _registering = value.first),
           ),
           const SizedBox(height: 16),
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: TextField(
-              key: const ValueKey('account-email'),
-              controller: _email,
-              keyboardType: _registering
-                  ? TextInputType.emailAddress
-                  : TextInputType.text,
-              autocorrect: false,
-              decoration: InputDecoration(
-                labelText: _registering ? l.accountEmail : l.accountLoginIdentity,
-                helperText: _registering ? null : l.accountLoginHint,
-              ),
-            ),
-          ),
           if (_registering) ...[
+            Text(l.accountRegisterHint),
             const SizedBox(height: 12),
             TextField(
               key: const ValueKey('account-name'),
               controller: _name,
               decoration: InputDecoration(labelText: l.accountName),
             ),
+          ] else ...[
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: TextField(
+                key: const ValueKey('account-email'),
+                controller: _email,
+                autocorrect: false,
+                decoration: InputDecoration(
+                  labelText: l.accountLoginIdentity,
+                  helperText: l.accountLoginHint,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('account-password'),
+              controller: _password,
+              obscureText: true,
+              decoration: InputDecoration(labelText: l.accountPassword),
+            ),
           ],
-          const SizedBox(height: 12),
-          TextField(
-            key: const ValueKey('account-password'),
-            controller: _password,
-            obscureText: true,
-            decoration: InputDecoration(labelText: l.accountPassword),
-          ),
           if (_registering) ...[
             const SizedBox(height: 16),
             Text(l.accountRole),
@@ -339,10 +375,10 @@ class _AccountScreenState extends State<AccountScreen> {
           FilledButton(
             onPressed: _busy ? null : _submit,
             child: Text(
-              _registering ? l.accountSubmitRegister : l.accountSubmitLogin,
+              _registering ? l.accountGoogleRegister : l.accountSubmitLogin,
             ),
           ),
-          if (!_registering && _googleConfig != null && _googleConfig!.enabled) ...[
+          if (!_registering && (_googleConfig?.available ?? false)) ...[
             const SizedBox(height: 8),
             OutlinedButton(
               onPressed: _busy ? null : _googleSignIn,
@@ -352,7 +388,10 @@ class _AccountScreenState extends State<AccountScreen> {
           if (_google != null)
             Text(_google!, key: const ValueKey('google-config')),
           TextButton(
-            onPressed: () => setState(() => _registering = !_registering),
+            onPressed: () => setState(() {
+              _registering = !_registering;
+              _error = null;
+            }),
             child: Text(
               _registering ? l.accountSwitchToLogin : l.accountSwitchToRegister,
             ),

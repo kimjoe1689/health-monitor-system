@@ -5,8 +5,11 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"strconv"
 	"strings"
 	"time"
+
+	"github.com/kimjoe1689/health-monitor-system/server/internal/rules"
 )
 
 type GoogleSettings struct {
@@ -26,7 +29,11 @@ type MetricPoint struct {
 	At         time.Time      `json:"server_received_at"`
 	Values     map[string]any `json:"values"`
 	OutOfRange bool           `json:"out_of_range"`
-	EventID    string         `json:"event_id"`
+	OutOfDate  bool           `json:"out_of_date"`
+	ClockAhead bool           `json:"clock_ahead"`
+	// Assessment is null for a type without a reference range.
+	Assessment *rules.Assessment `json:"assessment"`
+	EventID    string            `json:"event_id"`
 }
 
 type Intake struct {
@@ -107,30 +114,6 @@ func (s *Store) SaveGoogleSettings(ctx context.Context, next GoogleSettings, kee
 	return s.GoogleSettings(ctx)
 }
 
-func (s *Store) BindDevice(ctx context.Context, patientID int64, deviceID string) error {
-	now := time.Now().UTC().Format(time.RFC3339Nano)
-	return s.writeTx(ctx, func(tx *sql.Tx) error {
-		var n int
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(1) FROM devices WHERE device_id = ?`, deviceID).Scan(&n); err != nil {
-			return err
-		}
-		if n == 0 {
-			return ErrNotFound
-		}
-		if _, err := tx.ExecContext(ctx, `UPDATE devices SET owner_user_id = ? WHERE device_id = ?`, patientID, deviceID); err != nil {
-			return err
-		}
-		if _, err := tx.ExecContext(ctx, `UPDATE events SET owner_user_id = ? WHERE device_id = ?`, patientID, deviceID); err != nil {
-			return err
-		}
-		_, err := tx.ExecContext(ctx, `
-			INSERT INTO device_owners(device_id, patient_user_id, created_at) VALUES (?, ?, ?)
-			ON CONFLICT(device_id) DO UPDATE SET patient_user_id = excluded.patient_user_id`,
-			deviceID, patientID, now)
-		return err
-	})
-}
-
 func (s *Store) LinkCaregiver(ctx context.Context, patientID int64, email string) (AppUser, error) {
 	care, err := s.AppUserByEmail(ctx, email)
 	if errors.Is(err, ErrNotFound) || care.Role != "caregiver" {
@@ -141,29 +124,29 @@ func (s *Store) LinkCaregiver(ctx context.Context, patientID int64, email string
 	}
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 	err = s.writeTx(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, `
+		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO patient_caregiver_links(patient_user_id, caregiver_user_id, status, created_at, updated_at)
 			VALUES (?, ?, 'active', ?, ?)
 			ON CONFLICT(patient_user_id, caregiver_user_id) DO UPDATE SET status = 'active', updated_at = excluded.updated_at`,
-			patientID, care.ID, now, now)
-		return err
+			patientID, care.ID, now, now); err != nil {
+			return err
+		}
+		return audit(ctx, tx, Actor{Kind: ActorClient, ID: patientID}, "caregiver.link", "user", strconv.FormatInt(care.ID, 10), &patientID, "")
 	})
 	return care, err
 }
 
 func (s *Store) UnlinkCaregiver(ctx context.Context, patientID, caregiverID int64) error {
-	res, err := s.db.ExecContext(ctx, `DELETE FROM patient_caregiver_links WHERE patient_user_id = ? AND caregiver_user_id = ?`, patientID, caregiverID)
-	if err != nil {
-		return err
-	}
-	n, err := res.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if n == 0 {
-		return ErrNotFound
-	}
-	return nil
+	return s.writeTx(ctx, func(tx *sql.Tx) error {
+		n, err := affected(tx.ExecContext(ctx, `DELETE FROM patient_caregiver_links WHERE patient_user_id = ? AND caregiver_user_id = ?`, patientID, caregiverID))
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return ErrNotFound
+		}
+		return audit(ctx, tx, Actor{Kind: ActorClient, ID: patientID}, "caregiver.unlink", "user", strconv.FormatInt(caregiverID, 10), &patientID, "")
+	})
 }
 
 func (s *Store) PatientCaregivers(ctx context.Context, patientID int64) ([]AppUser, error) {
@@ -223,15 +206,15 @@ func (s *Store) PatientMetrics(ctx context.Context, patientID int64, kind, from,
 		limit = 50
 	}
 	rows, err := s.read.QueryContext(ctx, `
-		SELECT e.device_id, e.event_id, e.measurement_type, e.values_json, e.server_received_at
+		SELECT e.device_id, e.event_id, e.measurement_type, e.values_json, e.server_received_at, e.unit, e.sensor_kind, e.wall_time_utc,
+		       COALESCE((SELECT age_years FROM patient_profiles WHERE app_user_id = ?), 0)
 		FROM events e
-		JOIN device_owners o ON o.device_id = e.device_id
-		WHERE o.patient_user_id = ?
+		WHERE e.owner_user_id = ?
 		  AND (? = '' OR e.measurement_type = ?)
 		  AND (? = '' OR e.server_received_at >= ?)
 		  AND (? = '' OR e.server_received_at <= ?)
 		ORDER BY e.server_received_at DESC
-		LIMIT ?`, patientID, kind, kind, from, from, to, to, limit)
+		LIMIT ?`, patientID, patientID, kind, kind, from, from, to, to, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -239,8 +222,10 @@ func (s *Store) PatientMetrics(ctx context.Context, patientID int64, kind, from,
 	out := []MetricPoint{}
 	for rows.Next() {
 		var point MetricPoint
-		var values, at string
-		if err := rows.Scan(&point.DeviceID, &point.EventID, &point.Type, &values, &at); err != nil {
+		var values, at, unit, sensor string
+		var wall sql.NullString
+		var age int
+		if err := rows.Scan(&point.DeviceID, &point.EventID, &point.Type, &values, &at, &unit, &sensor, &wall, &age); err != nil {
 			return nil, err
 		}
 		parsed, err := time.Parse(time.RFC3339Nano, at)
@@ -249,7 +234,10 @@ func (s *Store) PatientMetrics(ctx context.Context, patientID int64, kind, from,
 		}
 		point.At = parsed
 		_ = json.Unmarshal([]byte(values), &point.Values)
-		point.OutOfRange = outOfRange(point.Type, point.Values)
+		point.Assessment = rules.Evaluate(point.Type, unit, sensor, point.Values, age)
+		point.OutOfRange = point.Assessment.OutOfRange()
+		point.OutOfDate = outOfDate(&wall.String, parsed)
+		point.ClockAhead = clockAhead(&wall.String, parsed)
 		out = append(out, point)
 	}
 	return out, rows.Err()
@@ -331,12 +319,18 @@ func (s *Store) PrescriptionIntakes(ctx context.Context, prescriptionID, doctorI
 	return collectIntakes(rows)
 }
 
-func (s *Store) TodayIntakes(ctx context.Context, patientID int64, day string) ([]Intake, error) {
+// RecentIntakes returns doses since that moment. Without it, it returns the
+// doses of the UTC day, which released healthApp versions expect.
+func (s *Store) RecentIntakes(ctx context.Context, patientID int64, since string) ([]Intake, error) {
+	match, arg := "scheduled_time >= ?", since
+	if since == "" {
+		match, arg = "scheduled_time LIKE ?", time.Now().UTC().Format("2006-01-02")+"%"
+	}
 	rows, err := s.read.QueryContext(ctx, `
 		SELECT id, prescription_id, patient_user_id, scheduled_time, taken_at, confirmed_by_user_id, confirmed_by_role, status, note
 		FROM prescription_intakes
-		WHERE patient_user_id = ? AND scheduled_time LIKE ?
-		ORDER BY scheduled_time`, patientID, day+"%")
+		WHERE patient_user_id = ? AND `+match+`
+		ORDER BY scheduled_time`, patientID, arg)
 	if err != nil {
 		return nil, err
 	}
@@ -402,38 +396,26 @@ func maskSecret(secret string) string {
 	return "••••" + secret[len(secret)-4:]
 }
 
-func outOfRange(kind string, values map[string]any) bool {
-	num := func(key string) (float64, bool) {
-		value, ok := values[key]
-		if !ok {
-			return 0, false
-		}
-		switch n := value.(type) {
-		case float64:
-			return n, true
-		case int:
-			return float64(n), true
-		default:
-			return 0, false
+// clockTolerance is technical, not medical: clocks differ a little and a request takes time.
+const clockTolerance = 5 * time.Minute
+
+// clockAhead says the device claims to have measured after the server already had the reading.
+func clockAhead(wall *string, received time.Time) bool {
+	if wall == nil {
+		return false
+	}
+	measured, err := time.Parse(time.RFC3339Nano, *wall)
+	return err == nil && measured.Sub(received) > clockTolerance
+}
+
+// outOfDate uses the time of measurement, or the receipt time when the collector had no reliable clock.
+// A reading cannot be taken after it was received, so a clock that is ahead does not keep it fresh.
+func outOfDate(wall *string, received time.Time) bool {
+	at := received
+	if wall != nil {
+		if measured, err := time.Parse(time.RFC3339Nano, *wall); err == nil && measured.Before(received) {
+			at = measured
 		}
 	}
-	switch kind {
-	case "heart_rate":
-		if bpm, ok := num("bpm"); ok {
-			return bpm < 50 || bpm > 100
-		}
-	case "blood_pressure":
-		sys, okS := num("systolic")
-		dia, okD := num("diastolic")
-		return (okS && (sys < 90 || sys > 140)) || (okD && (dia < 60 || dia > 90))
-	case "spo2":
-		if spo2, ok := num("spo2"); ok {
-			return spo2 < 95
-		}
-	case "temperature":
-		if c, ok := num("celsius"); ok {
-			return c < 36 || c > 37.5
-		}
-	}
-	return false
+	return rules.OutOfDate(at, time.Now())
 }

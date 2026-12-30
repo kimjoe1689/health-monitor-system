@@ -14,7 +14,7 @@ type demoAccount struct {
 	role     string
 }
 
-// Demo accounts sign in with a username and qwe123. Email is left unbound.
+// Demo accounts sign in with a username. Email is left unbound.
 var demoAccounts = []demoAccount{
 	{"doctor1", "医生1", "doctor"},
 	{"doctor2", "医生2", "doctor"},
@@ -30,8 +30,9 @@ var demoPairs = [][3]string{
 }
 
 // SeedDemoAccounts inserts the six role accounts and links each patient to one doctor and one caregiver.
-func (s *Store) SeedDemoAccounts(ctx context.Context) error {
-	hash, err := account.HashShortPassword("qwe123")
+// The operator chooses the password; accounts that already exist keep theirs.
+func (s *Store) SeedDemoAccounts(ctx context.Context, password string) error {
+	hash, err := account.HashShortPassword(password)
 	if err != nil {
 		return err
 	}

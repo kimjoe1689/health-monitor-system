@@ -595,6 +595,8 @@ class _SusScreenState extends State<SusScreen> {
   final List<int> _answers = List<int>.filled(10, 0);
   final PageController _pages = PageController();
   int _page = 0;
+  // One questionnaire gives one record, also when Save is tapped twice.
+  bool _saved = false;
 
   @override
   void dispose() {
@@ -603,7 +605,34 @@ class _SusScreenState extends State<SusScreen> {
   }
 
   Future<void> _save() async {
-    final response = SusResponse(_answers);
+    if (_saved) {
+      return;
+    }
+    setState(() => _saved = true);
+    try {
+      await _store();
+    } catch (_) {
+      // Nothing was stored, so the person can try again.
+      if (mounted) {
+        setState(() => _saved = false);
+      }
+      rethrow;
+    }
+    if (!mounted) {
+      return;
+    }
+    final score = SusResponse(_answers).score;
+    final l = context.l10n;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          score == null ? l.susIncomplete : l.susSaved(score.toString()),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _store() async {
     await widget.study.journal.append(
       CanonicalEvent(
         eventId: pathToken('sus-${DateTime.now().microsecondsSinceEpoch}'),
@@ -624,18 +653,6 @@ class _SusScreenState extends State<SusScreen> {
         },
       ),
     );
-    if (!mounted) {
-      return;
-    }
-    final score = response.score;
-    final l = context.l10n;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          score == null ? l.susIncomplete : l.susSaved(score.toString()),
-        ),
-      ),
-    );
   }
 
   @override
@@ -650,48 +667,147 @@ class _SusScreenState extends State<SusScreen> {
           Expanded(
             child: PageView.builder(
               controller: _pages,
+              // Only the buttons turn the page, so no statement is skipped.
+              physics: const NeverScrollableScrollPhysics(),
               itemCount: 10,
               onPageChanged: (value) => setState(() => _page = value),
               itemBuilder: (context, index) {
-                return Padding(
+                return ListView(
                   padding: const EdgeInsets.all(24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        prompts[index],
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      const Spacer(),
-                      Slider(
-                        value: _answers[index].toDouble(),
-                        min: 0,
-                        max: 5,
-                        divisions: 5,
-                        label: _answers[index] == 0
-                            ? l.susUnanswered
-                            : '${_answers[index]}',
-                        onChanged: (value) =>
-                            setState(() => _answers[index] = value.round()),
-                      ),
-                      const Spacer(),
-                      FilledButton(
-                        onPressed: index == 9
-                            ? _save
-                            : () => _pages.nextPage(
-                                duration: const Duration(milliseconds: 240),
-                                curve: Curves.easeOut,
-                              ),
-                        child: Text(index == 9 ? l.susSubmit : l.susNext),
-                      ),
-                    ],
-                  ),
+                  children: [
+                    Text(
+                      prompts[index],
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 32),
+                    _SusScale(
+                      value: _answers[index],
+                      onChanged: (value) {
+                        if (!_saved) {
+                          setState(() => _answers[index] = value);
+                        }
+                      },
+                    ),
+                  ],
                 );
               },
             ),
           ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: MaterialLocalizations.of(context)
+                        .previousPageTooltip,
+                    onPressed: _page == 0
+                        ? null
+                        : () => _pages.previousPage(
+                            duration: const Duration(milliseconds: 240),
+                            curve: Curves.easeOut,
+                          ),
+                    icon: const Icon(Icons.arrow_back),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _saved || _answers[_page] == 0
+                          ? null
+                          : _page == 9
+                          ? _save
+                          : () => _pages.nextPage(
+                              duration: const Duration(milliseconds: 240),
+                              curve: Curves.easeOut,
+                            ),
+                      child: Text(_page == 9 ? l.susSubmit : l.susNext),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
+    );
+  }
+}
+
+/// Five choices from 1 to 5. Nothing is chosen at first (0).
+class _SusScale extends StatelessWidget {
+  const _SusScale({required this.value, required this.onChanged});
+
+  final int value;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final small = Theme.of(context).textTheme.bodyMedium;
+    return Column(
+      children: [
+        Row(
+          children: [
+            for (var choice = 1; choice <= 5; choice++)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Semantics(
+                    button: true,
+                    inMutuallyExclusiveGroup: true,
+                    checked: value == choice,
+                    label: switch (choice) {
+                      1 => l.susDisagree,
+                      5 => l.susAgree,
+                      _ => null,
+                    },
+                    child: Material(
+                      color: value == choice ? scheme.primary : scheme.surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(color: scheme.primary, width: 1.5),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        key: ValueKey('sus-$choice'),
+                        onTap: () => onChanged(choice),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 56),
+                          child: Center(
+                            child: Text(
+                              '$choice',
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(
+                                    color: value == choice
+                                        ? scheme.onPrimary
+                                        : scheme.onSurface,
+                                  ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        ExcludeSemantics(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: Text(l.susDisagree, style: small)),
+              const SizedBox(width: 24),
+              Expanded(
+                child: Text(l.susAgree, style: small, textAlign: TextAlign.end),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

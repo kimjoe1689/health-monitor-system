@@ -113,6 +113,7 @@ class SyncWorker {
   final String deviceId;
 
   /// Issues a token for the device id already stored on a rejected event.
+  /// Null when the account has no right to that device any more.
   final Future<String?> Function(String deviceId)? renewToken;
 
   /// Called when a 403 names the device that owns the current token.
@@ -157,6 +158,16 @@ class SyncWorker {
         _Outcome outcome;
         try {
           outcome = await _deliver(record, activeToken);
+          if (outcome == _Outcome.authBlocked &&
+              !renewed &&
+              renewToken != null) {
+            renewed = true;
+            final next = await renewToken!(record.event.deviceId);
+            if (next != null && next.isNotEmpty) {
+              activeToken = next;
+              outcome = await _deliver(record, activeToken);
+            }
+          }
         } on IngestException catch (error) {
           if (error.statusCode == 400 &&
               error.message.contains('measurement_type')) {
@@ -190,6 +201,8 @@ class SyncWorker {
         }
         tally[outcome] = (tally[outcome] ?? 0) + 1;
         if (await _settle(record, outcome, attempts)) synced++;
+        // The same token would be refused for every other row too.
+        if (outcome == _Outcome.authBlocked) break;
       } on IngestException catch (error) {
         errors++;
         await _fail(record, attempts, error);

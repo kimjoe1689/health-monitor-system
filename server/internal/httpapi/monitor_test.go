@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/kimjoe1689/health-monitor-system/server/schema"
 )
@@ -114,7 +115,7 @@ func TestDoctorMetricsCaregiverAndIdempotentIntake(t *testing.T) {
 	if stored.Code != http.StatusCreated && stored.Code != http.StatusOK {
 		t.Fatalf("ingest %d %s", stored.Code, stored.Body.String())
 	}
-	if do(t, srv, http.MethodPost, "/api/v1/patient/devices/ring-mon/bind", nil, patToken).Code != http.StatusOK {
+	if do(t, srv, http.MethodPost, "/api/v1/patient/devices/ring-mon/bind", map[string]string{"device_token": deviceToken}, patToken).Code != http.StatusOK {
 		t.Fatal("bind")
 	}
 	metrics := do(t, srv, http.MethodGet, fmt.Sprintf("/api/v1/doctor/patients/%d/metrics?type=blood_pressure", patID), nil, docToken)
@@ -184,6 +185,49 @@ func TestDoctorMetricsCaregiverAndIdempotentIntake(t *testing.T) {
 		if code != http.StatusOK || ids[i] == 0 || ids[i] != ids[0] {
 			t.Fatalf("intake %d code %d id %d body %s", i, code, ids[i], bodies[i])
 		}
+	}
+	// A day in UTC starts at 08:00 in Manila. The time asked for decides, not the date.
+	care := fmt.Sprintf("/api/v1/caregiver/prescriptions?patient_user_id=%d", patID)
+	for _, c := range []struct {
+		path, token string
+		status, n   int
+	}{
+		{"/api/v1/patient/prescriptions", patToken, 200, 0}, // released apps still get the UTC day
+		{"/api/v1/patient/prescriptions?since=2026-12-05T08:00:00Z", patToken, 200, 1},
+		{"/api/v1/patient/prescriptions?since=2026-12-05T16:00:00%2B08:00", patToken, 200, 1},
+		{"/api/v1/patient/prescriptions?since=2026-12-05T08:01:00Z", patToken, 200, 0},
+		{"/api/v1/patient/prescriptions?since=yesterday", patToken, 400, 0},
+		{care + "&since=2026-12-05T08:00:00Z", careToken, 200, 1},
+		{care + "&since=yesterday", careToken, 400, 0},
+	} {
+		res := do(t, srv, http.MethodGet, c.path, nil, c.token)
+		if got := strings.Count(res.Body.String(), `"scheduled_time"`); res.Code != c.status || got != c.n {
+			t.Fatalf("%s: %d with %d doses, want %d with %d", c.path, res.Code, got, c.status, c.n)
+		}
+	}
+	if bad := postIntake(srv, fmt.Sprintf("/api/v1/prescriptions/%d/intake", rxID), map[string]string{"scheduled_time": "this morning"}, patToken); bad.Code != http.StatusBadRequest {
+		t.Fatalf("bad time %d", bad.Code)
+	}
+	take := func(at string) (int, int64) {
+		res := postIntake(srv, fmt.Sprintf("/api/v1/prescriptions/%d/intake", rxID), map[string]string{"scheduled_time": at}, patToken)
+		var payload struct {
+			Intake struct {
+				ID int64 `json:"id"`
+			} `json:"intake"`
+		}
+		_ = json.Unmarshal(res.Body.Bytes(), &payload)
+		return res.Code, payload.Intake.ID
+	}
+	for _, same := range []string{"2026-12-05T16:00:00+08:00", "2026-12-05T08:00:41Z"} {
+		if code, id := take(same); code != http.StatusOK || id != ids[0] {
+			t.Fatalf("%s: %d, dose %d instead of %d", same, code, id, ids[0])
+		}
+	}
+	if code, id := take("2026-12-05T20:00:00Z"); code != http.StatusOK || id == ids[0] {
+		t.Fatalf("a second dose on the same day: %d, dose %d", code, id)
+	}
+	if code, _ := take(time.Now().Add(25 * time.Hour).UTC().Format(time.RFC3339)); code != http.StatusBadRequest {
+		t.Fatalf("a dose a day ahead: %d", code)
 	}
 	log := do(t, srv, http.MethodGet, fmt.Sprintf("/api/v1/doctor/prescriptions/%d/intakes", rxID), nil, docToken)
 	if log.Code != http.StatusOK || !strings.Contains(log.Body.String(), `"taken"`) {

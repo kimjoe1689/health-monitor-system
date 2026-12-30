@@ -51,20 +51,6 @@ func TestPasswordHashRoundTrip(t *testing.T) {
 	}
 }
 
-func TestOfflineIDToken(t *testing.T) {
-	provider, err := Provider("ada@gmail.com", "")
-	if err != nil || provider != ProviderEmail {
-		t.Fatalf("%s %v", provider, err)
-	}
-	provider, err = Provider("ada@gmail.com", "test.ada@gmail.com")
-	if err != nil || provider != ProviderOAuth {
-		t.Fatalf("%s %v", provider, err)
-	}
-	if _, err := Provider("ada@gmail.com", "eyJhbGciOiJSUzI1NiJ9.real"); err == nil {
-		t.Fatal("live token was accepted offline")
-	}
-}
-
 func stringsContains(s, sub string) bool {
 	return len(sub) > 0 && len(s) >= len(sub) && (s == sub || len(s) > 0 && contains(s, sub))
 }
@@ -76,4 +62,20 @@ func contains(s, sub string) bool {
 		}
 	}
 	return false
+}
+
+func TestDemoPasswordNeedsBothSettings(t *testing.T) {
+	for _, item := range []struct{ seed, password, want string }{
+		{"", "", ""},
+		{"true", "", ""},
+		{"true", "short", ""},
+		{"", "demo-pass", ""},
+		{"1", "demo-pass", ""},
+		{"true", "demo-pass", "demo-pass"},
+	} {
+		env := map[string]string{"BYLW_SEED_DEMO_ACCOUNTS": item.seed, "BYLW_DEMO_ACCOUNT_PASSWORD": item.password}
+		if got := DemoPassword(func(key string) string { return env[key] }); got != item.want {
+			t.Fatalf("seed %q password %q: got %q", item.seed, item.password, got)
+		}
+	}
 }

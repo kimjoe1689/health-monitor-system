@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:bylwapp/clinical/clinical.dart';
 import 'package:bylwapp/l10n/l10n.dart';
 import 'package:bylwapp/reminders/reminder_engine.dart';
+import 'package:bylwapp/ui/reading_status.dart';
 
 class DoctorDirectoryScreen extends StatefulWidget {
   const DoctorDirectoryScreen({
@@ -93,6 +94,59 @@ class _DoctorDirectoryScreenState extends State<DoctorDirectoryScreen> {
   }
 }
 
+/// Saves one dose. Reads the list again first, because the patient and a
+/// caregiver can both have it open, and asks before a second dose is saved.
+Future<(RxBundle, bool)> _recordDose(
+  BuildContext context,
+  ClinicalClient client,
+  int prescriptionId,
+  Future<RxBundle> Function() load,
+) async {
+  final bundle = await load();
+  final last = bundle.lastTaken(prescriptionId);
+  if (last != null) {
+    if (!context.mounted) return (bundle, false);
+    final again = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        final words = MaterialLocalizations.of(context);
+        return AlertDialog(
+          content: Text(
+            context.l10n.intakeAgain(readingTimeText(context, last.scheduled)),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(words.cancelButtonLabel),
+            ),
+            TextButton(
+              key: const ValueKey('intake-again'),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(words.okButtonLabel),
+            ),
+          ],
+        );
+      },
+    );
+    if (again != true) return (bundle, false);
+  }
+  final mark = await client.markIntake(
+    prescriptionId,
+    scheduled: utcMinute(DateTime.now()),
+  );
+  return (
+    RxBundle(
+      items: bundle.items,
+      intakes: [...bundle.intakes.where((i) => i.id != mark.id), mark],
+    ),
+    true,
+  );
+}
+
+String _doseText(BuildContext context, IntakeMark? last) => last == null
+    ? context.l10n.intakePending
+    : '${context.l10n.intakeDone} · ${readingTimeText(context, last.scheduled)}';
+
 class PrescriptionListScreen extends StatefulWidget {
   const PrescriptionListScreen({
     super.key,
@@ -138,16 +192,23 @@ class _PrescriptionListScreenState extends State<PrescriptionListScreen> {
     }
   }
 
-  bool _taken(int id) => _intakes.any(
-    (item) => item.prescriptionId == id && item.status == 'taken',
-  );
-
-  String _slot() {
-    final now = DateTime.now().toUtc();
-    final month = now.month.toString().padLeft(2, '0');
-    final day = now.day.toString().padLeft(2, '0');
-    final hour = now.hour.toString().padLeft(2, '0');
-    return '${now.year}-$month-${day}T$hour:00:00Z';
+  Future<void> _mark(RxItem item) async {
+    try {
+      final (bundle, saved) = await _recordDose(
+        context,
+        widget.client!,
+        item.id,
+        widget.client!.myPrescriptionBundle,
+      );
+      if (!mounted) return;
+      setState(() {
+        _items = bundle.items;
+        _intakes = bundle.intakes;
+        _note = saved ? context.l10n.intakeDone : null;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _note = context.l10n.clinicalNetwork);
+    }
   }
 
   @override
@@ -162,7 +223,7 @@ class _PrescriptionListScreenState extends State<PrescriptionListScreen> {
             ListTile(
               title: Text(item.medication),
               subtitle: Text(
-                '${item.dosage} · ${item.frequency} · ${l.clinicalDays(item.days)}\n${item.doctorName} · ${item.specialty}\n${item.instructions}\n${_taken(item.id) ? l.intakeDone : l.intakePending}',
+                '${item.dosage} · ${item.frequency} · ${l.clinicalDays(item.days)}\n${item.doctorName} · ${item.specialty}\n${item.instructions}\n${_doseText(context, RxBundle(items: _items, intakes: _intakes).lastTaken(item.id))}',
               ),
               trailing: Wrap(
                 spacing: 4,
@@ -182,19 +243,7 @@ class _PrescriptionListScreenState extends State<PrescriptionListScreen> {
                   ),
                   TextButton(
                     key: ValueKey('intake-${item.id}'),
-                    onPressed: widget.client == null || _taken(item.id)
-                        ? null
-                        : () async {
-                            final mark = await widget.client!.markIntake(
-                              item.id,
-                              scheduled: _slot(),
-                            );
-                            if (!mounted) return;
-                            setState(() {
-                              _intakes = [..._intakes, mark];
-                              _note = l.intakeDone;
-                            });
-                          },
+                    onPressed: widget.client == null ? null : () => _mark(item),
                     child: Text(
                       widget.forCaregiver ? l.intakeAssist : l.intakeTaken,
                     ),
@@ -540,14 +589,6 @@ class _PatientMetricsScreenState extends State<PatientMetricsScreen> {
     return null;
   }
 
-  String _text(VitalPoint? point, String fallback) {
-    if (point == null) return fallback;
-    final values = point.values.entries
-        .map((entry) => '${entry.key} ${entry.value}')
-        .join(' · ');
-    return point.outOfRange ? '$values *' : values;
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -575,44 +616,45 @@ class _PatientMetricsScreenState extends State<PatientMetricsScreen> {
               key: const ValueKey('metrics-patient'),
             ),
           ),
-          Text(l.monitorHint),
+          Text(l.readingNotDiagnosis),
           if (_loading) Text(l.monitorLoading),
           if (!_loading && _points.isEmpty)
             Text(l.monitorEmpty, key: const ValueKey('metrics-empty')),
           _MetricCard(
             title: l.monitorLatestBp,
-            value: _text(_latest('blood_pressure'), l.monitorEmpty),
-            flagged: _latest('blood_pressure')?.outOfRange ?? false,
-            flag: l.monitorOutOfRange,
+            point: _latest('blood_pressure'),
             cardKey: 'metric-bp',
           ),
           _MetricCard(
             title: l.monitorLatestHr,
-            value: _text(_latest('heart_rate'), l.monitorEmpty),
-            flagged: _latest('heart_rate')?.outOfRange ?? false,
-            flag: l.monitorOutOfRange,
+            point: _latest('heart_rate'),
             cardKey: 'metric-hr',
           ),
           _MetricCard(
             title: l.monitorLatestSpo2,
-            value: _text(_latest('spo2'), l.monitorEmpty),
-            flagged: _latest('spo2')?.outOfRange ?? false,
-            flag: l.monitorOutOfRange,
+            point: _latest('spo2'),
             cardKey: 'metric-spo2',
           ),
           _MetricCard(
             title: l.monitorLatestTemp,
-            value: _text(_latest('temperature'), l.monitorEmpty),
-            flagged: _latest('temperature')?.outOfRange ?? false,
-            flag: l.monitorOutOfRange,
+            point: _latest('temperature'),
             cardKey: 'metric-temp',
           ),
           Text(l.monitorHistory),
           for (final point in _points)
             ListTile(
-              title: Text(point.type),
-              subtitle: Text(
-                '${point.at}${point.outOfRange ? ' · ${l.monitorOutOfRange}' : ''}',
+              title: Text(
+                [
+                  readingTypeLabel(l, point.type),
+                  readingValueText(point),
+                ].where((part) => part.isNotEmpty).join(' · '),
+              ),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(readingTimeText(context, point.at)),
+                  ReadingStatusBadge(point: point),
+                ],
               ),
             ),
         ],
@@ -646,25 +688,39 @@ class _PatientMetricsScreenState extends State<PatientMetricsScreen> {
 class _MetricCard extends StatelessWidget {
   const _MetricCard({
     required this.title,
-    required this.value,
-    required this.flagged,
-    required this.flag,
+    required this.point,
     required this.cardKey,
   });
 
   final String title;
-  final String value;
-  final bool flagged;
-  final String flag;
+  final VitalPoint? point;
   final String cardKey;
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
+    final reading = point;
     return Card(
       key: ValueKey(cardKey),
-      child: ListTile(
-        title: Text(title),
-        subtitle: Text(flagged ? '$value\n$flag' : value),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: Theme.of(context).textTheme.titleMedium),
+            if (reading == null)
+              Text(l.monitorEmpty)
+            else ...[
+              Text(
+                readingValueText(reading),
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
+              ReadingStatusBadge(point: reading, latest: true),
+              ReadingStatusDetail(point: reading),
+              Text(readingTimeText(context, reading.at)),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -787,6 +843,26 @@ class _CaregiverCareScreenState extends State<CaregiverCareScreen> {
     if (patients.isNotEmpty) await _open(patients.first);
   }
 
+  Future<void> _mark(RxItem item) async {
+    final patient = _patientId!;
+    try {
+      final (bundle, saved) = await _recordDose(
+        context,
+        widget.client,
+        item.id,
+        () => widget.client.caregiverPrescriptions(patient),
+      );
+      // Another patient may have been opened while this was saved.
+      if (!mounted || _patientId != patient) return;
+      setState(() {
+        _bundle = bundle;
+        _note = saved ? context.l10n.intakeDone : null;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _note = context.l10n.clinicalNetwork);
+    }
+  }
+
   Future<void> _open(LinkedPerson patient) async {
     final bundle = await widget.client.caregiverPrescriptions(patient.id);
     if (mounted) {
@@ -795,14 +871,6 @@ class _CaregiverCareScreenState extends State<CaregiverCareScreen> {
         _bundle = bundle;
       });
     }
-  }
-
-  String _slot() {
-    final now = DateTime.now().toUtc();
-    final month = now.month.toString().padLeft(2, '0');
-    final day = now.day.toString().padLeft(2, '0');
-    final hour = now.hour.toString().padLeft(2, '0');
-    return '${now.year}-$month-${day}T$hour:00:00Z';
   }
 
   @override
@@ -830,9 +898,7 @@ class _CaregiverCareScreenState extends State<CaregiverCareScreen> {
             for (final item in bundle.items)
               ListTile(
                 title: Text(item.medication),
-                subtitle: Text(
-                  bundle.taken(item.id) ? l.intakeDone : l.intakePending,
-                ),
+                subtitle: Text(_doseText(context, bundle.lastTaken(item.id))),
                 trailing: Wrap(
                   children: [
                     TextButton(
@@ -850,22 +916,7 @@ class _CaregiverCareScreenState extends State<CaregiverCareScreen> {
                     ),
                     TextButton(
                       key: ValueKey('care-intake-${item.id}'),
-                      onPressed: bundle.taken(item.id)
-                          ? null
-                          : () async {
-                              final mark = await widget.client.markIntake(
-                                item.id,
-                                scheduled: _slot(),
-                              );
-                              if (!mounted || _patientId == null) return;
-                              setState(() {
-                                _bundle = RxBundle(
-                                  items: bundle.items,
-                                  intakes: [...bundle.intakes, mark],
-                                );
-                                _note = l.intakeDone;
-                              });
-                            },
+                      onPressed: () => _mark(item),
                       child: Text(l.intakeAssist),
                     ),
                   ],

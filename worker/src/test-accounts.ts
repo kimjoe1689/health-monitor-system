@@ -1,7 +1,21 @@
-import { hashPassword } from "./crypto";
+import { hashPassword, sha256Hex } from "./crypto";
 import { nowNano } from "./time";
 
-const PASSWORD = "qwe123";
+/** SHA-256 of the password this public repository used to ship. It is refused outside a demo environment. */
+const PUBLISHED_PASSWORD_SHA256 = "18138372fad4b94533cd4881f03dc6c69296dd897234e0cee83f727e2e6b1f63";
+
+type DemoEnv = { SEED_DEMO_ACCOUNTS?: string; DEMO_ACCOUNT_PASSWORD?: string };
+
+/** Demo accounts exist only where someone asked for them and chose the password. */
+export function demoPassword(env: DemoEnv): string {
+  const password = env.DEMO_ACCOUNT_PASSWORD ?? "";
+  return env.SEED_DEMO_ACCOUNTS === "true" && password.length >= 6 ? password : "";
+}
+
+export async function isPublishedPassword(env: DemoEnv, password: string): Promise<boolean> {
+  if (demoPassword(env) !== "") return false;
+  return (await sha256Hex(password)) === PUBLISHED_PASSWORD_SHA256;
+}
 
 const ACCOUNTS = [
   { username: "doctor1", name: "医生1", role: "doctor" },
@@ -22,8 +36,8 @@ export function visibleEmail(email: string): string {
 }
 
 /** Idempotent demo accounts. Email stays unbound; sign in with the username. */
-export async function seedTestAccounts(db: D1Database): Promise<void> {
-  const hash = await hashPassword(PASSWORD);
+export async function seedTestAccounts(db: D1Database, password: string): Promise<void> {
+  const hash = await hashPassword(password);
   for (const account of ACCOUNTS) {
     const existing = await db.prepare("SELECT id FROM app_users WHERE username = ?").bind(account.username).first<{ id: number }>();
     if (!existing) {

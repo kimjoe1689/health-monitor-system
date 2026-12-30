@@ -1,5 +1,6 @@
 import { SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { idToken } from "./google-fake";
 
 const origin = "https://bylw-api.zzjteacher.com";
 
@@ -28,7 +29,7 @@ describe("console and client sign-in", () => {
     expect(staffOnClient.text).toContain("console sign-in is separate");
 
     const created = await call("POST", "/api/v1/auth/register", {
-      email: "split.worker@gmail.com", password: "patient-pass", role: "patient", display_name: "Pat",
+      id_token: await idToken("split.worker@gmail.com"), password: "patient-pass", role: "patient", display_name: "Pat",
     }, "", "203.0.113.181");
     expect(created.status, created.text).toBe(201);
     const client = await call("POST", "/api/v1/auth/login", { email: "split.worker@gmail.com", password: "patient-pass" });

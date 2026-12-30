@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -211,14 +212,16 @@ func (s *Store) SelectDoctor(ctx context.Context, patientID, doctorID int64) err
 			}
 			return ErrConflict
 		}
-		_, err = tx.ExecContext(ctx, `
+		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO patient_doctor_links(patient_user_id, doctor_user_id, status, created_at, updated_at)
 			VALUES (?, ?, 'active', ?, ?)
 			ON CONFLICT(patient_user_id) DO UPDATE SET
 				doctor_user_id = excluded.doctor_user_id,
 				status = 'active',
-				updated_at = excluded.updated_at`, patientID, doctorID, now, now)
-		return err
+				updated_at = excluded.updated_at`, patientID, doctorID, now, now); err != nil {
+			return err
+		}
+		return audit(ctx, tx, Actor{Kind: ActorClient, ID: patientID}, "doctor.select", "user", strconv.FormatInt(doctorID, 10), &patientID, "")
 	})
 }
 

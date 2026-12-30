@@ -1,5 +1,6 @@
 import { SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { idToken } from "./google-fake";
 
 const origin = "https://bylw-api.zzjteacher.com";
 
@@ -18,7 +19,7 @@ async function call(method: string, path: string, body?: unknown, token = "", ip
 
 async function register(email: string, role: string, name: string, ip: string) {
   const created = await call("POST", "/api/v1/auth/register", {
-    email, password: "patient-pass", role, display_name: name,
+    id_token: await idToken(email), password: "patient-pass", role, display_name: name,
   }, "", ip);
   expect(created.status).toBe(201);
   const login = await call("POST", "/api/v1/auth/login", { email, password: "patient-pass" });

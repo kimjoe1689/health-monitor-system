@@ -309,10 +309,17 @@ func (s *Store) UpdateManagedAccount(ctx context.Context, kind string, id int64,
 		}
 	}
 	err = s.writeTx(ctx, func(tx *sql.Tx) error {
+		update := s.updateClient
 		if kind == "console" {
-			return s.updateConsole(ctx, tx, id, email, username, bound, clean, password)
+			update = s.updateConsole
 		}
-		return s.updateClient(ctx, tx, id, email, username, bound, clean, password)
+		if err := update(ctx, tx, id, email, username, bound, clean, password); err != nil {
+			return err
+		}
+		if password == "" {
+			return nil
+		}
+		return endAccountSessions(ctx, tx, kind, id)
 	})
 	if err != nil {
 		return ManagedAccount{}, err
@@ -331,120 +338,130 @@ func (s *Store) SetManagedAccountStatus(ctx context.Context, kind string, id int
 		return ManagedAccount{}, ErrConflict
 	}
 	err := s.writeTx(ctx, func(tx *sql.Tx) error {
-		targetID := id
-		if kind == "client" {
-			var consoleID int64
-			err := tx.QueryRowContext(ctx, `SELECT console_user_id FROM account_links WHERE app_user_id = ?`, id).Scan(&consoleID)
-			if err == nil {
-				targetID = consoleID
-			} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
-				return err
-			} else {
-				res, err := tx.ExecContext(ctx, `
-					UPDATE app_users SET status = ?, updated_at = ?
-					WHERE id = ?
-					  AND (
-					    ? = 'active'
-					    OR (
-					      role <> 'admin'
-					      AND NOT EXISTS (
-					        SELECT 1 FROM account_roles
-					        WHERE account_kind = 'client' AND account_id = app_users.id AND role = 'admin'
-					      )
-					    )
-					    OR EXISTS (
-					      SELECT 1 FROM users other
-					      WHERE COALESCE(other.status, 'active') = 'active'
-					        AND (
-					          other.role = 'admin'
-					          OR EXISTS (
-					            SELECT 1 FROM account_roles
-					            WHERE account_kind = 'console' AND account_id = other.id AND role = 'admin'
-					          )
-					        )
-					    )
-					  )`, status, time.Now().UTC().Format(time.RFC3339Nano), id, status)
-				if err != nil {
-					return err
-				}
-				n, err := res.RowsAffected()
-				if err != nil {
-					return err
-				}
-				if n == 1 {
-					return nil
-				}
-				var exists int
-				if err := tx.QueryRowContext(ctx, `SELECT COUNT(1) FROM app_users WHERE id = ?`, id).Scan(&exists); err != nil {
-					return err
-				}
-				if exists == 0 {
-					return ErrNotFound
-				}
-				return ErrConflict
-			}
-		}
-		res, err := tx.ExecContext(ctx, `
-			UPDATE users SET status = ?
-			WHERE id = ?
-			  AND (
-			    ? = 'active'
-			    OR (
-			      role <> 'admin'
-			      AND NOT EXISTS (
-			        SELECT 1 FROM account_roles
-			        WHERE account_kind = 'console' AND account_id = users.id AND role = 'admin'
-			      )
-			    )
-			    OR EXISTS (
-			      SELECT 1 FROM users other
-			      WHERE other.id <> users.id
-			        AND COALESCE(other.status, 'active') = 'active'
-			        AND (
-			          other.role = 'admin'
-			          OR EXISTS (
-			            SELECT 1 FROM account_roles
-			            WHERE account_kind = 'console' AND account_id = other.id AND role = 'admin'
-			          )
-			        )
-			    )
-			    OR EXISTS (
-			      SELECT 1 FROM app_users other
-			      WHERE other.id NOT IN (SELECT app_user_id FROM account_links)
-			        AND COALESCE(other.status, 'active') = 'active'
-			        AND (
-			          other.role = 'admin'
-			          OR EXISTS (
-			            SELECT 1 FROM account_roles
-			            WHERE account_kind = 'client' AND account_id = other.id AND role = 'admin'
-			          )
-			        )
-			    )
-			  )`, status, targetID, status)
-		if err != nil {
+		if err := setAccountStatus(ctx, tx, kind, id, status); err != nil {
 			return err
 		}
-		n, err := res.RowsAffected()
-		if err != nil {
-			return err
+		if status == "active" {
+			return nil
 		}
-		if n == 1 {
-			_, err = tx.ExecContext(ctx, `UPDATE app_users SET status = ?, updated_at = ? WHERE id IN (SELECT app_user_id FROM account_links WHERE console_user_id = ?)`, status, time.Now().UTC().Format(time.RFC3339Nano), targetID)
-			return err
-		}
-		var exists int
-		if err := tx.QueryRowContext(ctx, `SELECT COUNT(1) FROM users WHERE id = ?`, targetID).Scan(&exists); err != nil {
-			return err
-		}
-		if exists == 0 {
-			return ErrNotFound
-		}
-		return ErrConflict
+		return endAccountSessions(ctx, tx, kind, id)
 	})
 	if err != nil {
 		return ManagedAccount{}, err
 	}
 	return s.managedByID(ctx, kind, id)
+}
+
+func setAccountStatus(ctx context.Context, tx *sql.Tx, kind string, id int64, status string) error {
+	targetID := id
+	if kind == "client" {
+		var consoleID int64
+		err := tx.QueryRowContext(ctx, `SELECT console_user_id FROM account_links WHERE app_user_id = ?`, id).Scan(&consoleID)
+		if err == nil {
+			targetID = consoleID
+		} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		} else {
+			res, err := tx.ExecContext(ctx, `
+				UPDATE app_users SET status = ?, updated_at = ?
+				WHERE id = ?
+				  AND (
+				    ? = 'active'
+				    OR (
+				      role <> 'admin'
+				      AND NOT EXISTS (
+				        SELECT 1 FROM account_roles
+				        WHERE account_kind = 'client' AND account_id = app_users.id AND role = 'admin'
+				      )
+				    )
+				    OR EXISTS (
+				      SELECT 1 FROM users other
+				      WHERE COALESCE(other.status, 'active') = 'active'
+				        AND (
+				          other.role = 'admin'
+				          OR EXISTS (
+				            SELECT 1 FROM account_roles
+				            WHERE account_kind = 'console' AND account_id = other.id AND role = 'admin'
+				          )
+				        )
+				    )
+				  )`, status, time.Now().UTC().Format(time.RFC3339Nano), id, status)
+			if err != nil {
+				return err
+			}
+			n, err := res.RowsAffected()
+			if err != nil {
+				return err
+			}
+			if n == 1 {
+				return nil
+			}
+			var exists int
+			if err := tx.QueryRowContext(ctx, `SELECT COUNT(1) FROM app_users WHERE id = ?`, id).Scan(&exists); err != nil {
+				return err
+			}
+			if exists == 0 {
+				return ErrNotFound
+			}
+			return ErrConflict
+		}
+	}
+	res, err := tx.ExecContext(ctx, `
+		UPDATE users SET status = ?
+		WHERE id = ?
+		  AND (
+		    ? = 'active'
+		    OR (
+		      role <> 'admin'
+		      AND NOT EXISTS (
+		        SELECT 1 FROM account_roles
+		        WHERE account_kind = 'console' AND account_id = users.id AND role = 'admin'
+		      )
+		    )
+		    OR EXISTS (
+		      SELECT 1 FROM users other
+		      WHERE other.id <> users.id
+		        AND COALESCE(other.status, 'active') = 'active'
+		        AND (
+		          other.role = 'admin'
+		          OR EXISTS (
+		            SELECT 1 FROM account_roles
+		            WHERE account_kind = 'console' AND account_id = other.id AND role = 'admin'
+		          )
+		        )
+		    )
+		    OR EXISTS (
+		      SELECT 1 FROM app_users other
+		      WHERE other.id NOT IN (SELECT app_user_id FROM account_links)
+		        AND COALESCE(other.status, 'active') = 'active'
+		        AND (
+		          other.role = 'admin'
+		          OR EXISTS (
+		            SELECT 1 FROM account_roles
+		            WHERE account_kind = 'client' AND account_id = other.id AND role = 'admin'
+		          )
+		        )
+		    )
+		  )`, status, targetID, status)
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if n == 1 {
+		_, err = tx.ExecContext(ctx, `UPDATE app_users SET status = ?, updated_at = ? WHERE id IN (SELECT app_user_id FROM account_links WHERE console_user_id = ?)`, status, time.Now().UTC().Format(time.RFC3339Nano), targetID)
+		return err
+	}
+	var exists int
+	if err := tx.QueryRowContext(ctx, `SELECT COUNT(1) FROM users WHERE id = ?`, targetID).Scan(&exists); err != nil {
+		return err
+	}
+	if exists == 0 {
+		return ErrNotFound
+	}
+	return ErrConflict
 }
 
 func (s *Store) updateConsole(ctx context.Context, tx *sql.Tx, id int64, email, usernameIn *string, bound string, roles []string, password string) error {
@@ -536,6 +553,9 @@ func (s *Store) updateClient(ctx context.Context, tx *sql.Tx, id int64, email, u
 		email = nil
 	}
 	if email != nil {
+		if err := unlinkIfAddressChanges(ctx, tx, id, bound); err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx, `UPDATE app_users SET email = ?, role = ?, updated_at = ? WHERE id = ?`, bound, primary, time.Now().UTC().Format(time.RFC3339Nano), id); err != nil {
 			if isUnique(err) {
 				return ErrConflict
@@ -704,6 +724,9 @@ func syncConsoleLink(ctx context.Context, tx *sql.Tx, consoleID int64, email, di
 			return err
 		}
 	} else if email != "" {
+		if err := unlinkIfAddressChanges(ctx, tx, appID, email); err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx, `UPDATE app_users SET email = ?, role = ?, updated_at = ? WHERE id = ?`, email, primary, now, appID); err != nil {
 			if isUnique(err) {
 				return ErrConflict

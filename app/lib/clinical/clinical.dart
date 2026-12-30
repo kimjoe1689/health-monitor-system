@@ -106,6 +106,42 @@ class RxItem {
   }
 }
 
+/// How the server judged one reading. The app shows it and holds no limits of
+/// its own. See docs/health-rules.md.
+class ReadingAssessment {
+  const ReadingAssessment({
+    required this.status,
+    this.color = '',
+    this.icon = '',
+    this.reason = '',
+    this.unit = '',
+    this.referenceRange = '',
+    this.ruleVersion = '',
+  });
+
+  final String status;
+  final String color;
+  final String icon;
+  final String reason;
+  final String unit;
+  final String referenceRange;
+  final String ruleVersion;
+
+  static ReadingAssessment? fromJson(Object? json) {
+    if (json is! Map<String, dynamic>) return null;
+    String text(String key) => json[key]?.toString() ?? '';
+    return ReadingAssessment(
+      status: text('status'),
+      color: text('color'),
+      icon: text('icon'),
+      reason: text('reason'),
+      unit: text('unit'),
+      referenceRange: text('reference_range'),
+      ruleVersion: text('rule_version'),
+    );
+  }
+}
+
 class VitalPoint {
   const VitalPoint({
     required this.deviceId,
@@ -114,6 +150,8 @@ class VitalPoint {
     required this.at,
     required this.values,
     required this.outOfRange,
+    this.outOfDate = false,
+    this.assessment,
   });
 
   final String deviceId;
@@ -122,6 +160,11 @@ class VitalPoint {
   final String at;
   final Map<String, dynamic> values;
   final bool outOfRange;
+  final bool outOfDate;
+
+  /// Null when an older server sent only [outOfRange], or when the type has
+  /// no reference range.
+  final ReadingAssessment? assessment;
 
   factory VitalPoint.fromJson(Map<String, dynamic> json) {
     final values = json['values'];
@@ -132,6 +175,8 @@ class VitalPoint {
       at: json['server_received_at']?.toString() ?? '',
       values: values is Map<String, dynamic> ? values : const {},
       outOfRange: json['out_of_range'] == true,
+      outOfDate: json['out_of_date'] == true,
+      assessment: ReadingAssessment.fromJson(json['assessment']),
     );
   }
 }
@@ -172,6 +217,8 @@ class IntakeMark {
   final String scheduled;
   final String status;
 
+  DateTime? get at => DateTime.tryParse(scheduled)?.toLocal();
+
   factory IntakeMark.fromJson(Map<String, dynamic> json) {
     return IntakeMark(
       id: (json['id'] as num?)?.toInt() ?? 0,
@@ -202,11 +249,10 @@ class RxBundle {
     );
   }
 
-  bool taken(int prescriptionId) {
-    return intakes.any(
-      (item) => item.prescriptionId == prescriptionId && item.status == 'taken',
-    );
-  }
+  /// The newest dose marked as taken. The server lists doses by time.
+  IntakeMark? lastTaken(int prescriptionId) => intakes
+      .where((i) => i.prescriptionId == prescriptionId && i.status == 'taken')
+      .lastOrNull;
 }
 
 class ClinicalException implements Exception {
@@ -350,8 +396,16 @@ class ClinicalClient {
     ];
   }
 
+  /// The last 24 hours, not "today": a day that starts at midnight UTC starts
+  /// at 08:00 in Manila, and the morning dose would be forgotten then.
+  String _dayAgo() =>
+      utcMinute(DateTime.now().subtract(const Duration(hours: 24)));
+
   Future<RxBundle> myPrescriptionBundle() async {
-    final json = await _send('GET', '/api/v1/patient/prescriptions');
+    final json = await _send(
+      'GET',
+      '/api/v1/patient/prescriptions?since=${_dayAgo()}',
+    );
     return RxBundle.fromJson(json);
   }
 
@@ -379,7 +433,7 @@ class ClinicalClient {
   Future<RxBundle> caregiverPrescriptions(int patientId) async {
     final json = await _send(
       'GET',
-      '/api/v1/caregiver/prescriptions?patient_user_id=$patientId',
+      '/api/v1/caregiver/prescriptions?patient_user_id=$patientId&since=${_dayAgo()}',
     );
     return RxBundle.fromJson(json);
   }
@@ -461,3 +515,7 @@ ReminderDraft medicationReminder(ReminderEngine engine, RxItem item) {
 
 /// Keeps the account session type visible to screens that only need the role.
 typedef SignedInAccount = AccountSession;
+
+/// The moment in UTC, cut to the minute, as the server writes it.
+String utcMinute(DateTime at) =>
+    '${at.toUtc().toIso8601String().substring(0, 16)}:00Z';

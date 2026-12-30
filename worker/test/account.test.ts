@@ -1,5 +1,6 @@
 import { SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
+import { idToken } from "./google-fake";
 
 const origin = "https://bylw-api.zzjteacher.com";
 
@@ -25,13 +26,13 @@ async function adminToken() {
 describe("google mail accounts", () => {
   it("rejects a non-gmail address and an admin role", async () => {
     const mail = await call("POST", "/api/v1/auth/register", {
-      email: "ada@example.com",
+      id_token: await idToken("ada@example.com"),
       password: "patient-pass",
       role: "patient",
     }, "", "203.0.113.21");
-    expect(mail.status).toBe(400);
+    expect(mail.status).toBe(403);
     const role = await call("POST", "/api/v1/auth/register", {
-      email: "ada@gmail.com",
+      id_token: await idToken("ada@gmail.com"),
       password: "patient-pass",
       role: "admin",
     }, "", "203.0.113.22");
@@ -41,6 +42,7 @@ describe("google mail accounts", () => {
 
   it("registers, logs in, and lets only an admin search by email", async () => {
     const created = await call("POST", "/api/v1/auth/register", {
+      id_token: await idToken("Ada@Gmail.com"),
       email: "  Ada@Gmail.com ",
       password: "patient-pass",
       role: "patient",
@@ -49,7 +51,7 @@ describe("google mail accounts", () => {
     expect(created.status).toBe(201);
     expect(created.text).not.toContain("password_hash");
     const again = await call("POST", "/api/v1/auth/register", {
-      email: "ada@gmail.com",
+      id_token: await idToken("ada@gmail.com"),
       password: "patient-pass",
       role: "doctor",
     }, "", "203.0.113.24");
@@ -88,7 +90,7 @@ describe("google mail accounts", () => {
     let limited = false;
     for (let i = 0; i < 6; i++) {
       const res = await call("POST", "/api/v1/auth/register", {
-        email: `limit${i}@gmail.com`,
+        id_token: await idToken(`limit${i}@gmail.com`),
         password: "patient-pass",
         role: "patient",
       }, "", "203.0.113.99");

@@ -1,4 +1,4 @@
-import { hashPassword, randomToken, sha256Hex, verifyPassword } from "./crypto";
+import { randomToken, sha256Hex, verifyPassword } from "./crypto";
 import { nowNano, parseGoTime } from "./time";
 
 export type AppUser = {
@@ -38,13 +38,6 @@ export function appRole(role: string): string | null {
   return role === "patient" || role === "doctor" || role === "caregiver" ? role : null;
 }
 
-export function accountProvider(email: string, idToken: string): { provider?: string; error?: string } {
-  const token = idToken.trim();
-  if (!token) return { provider: "google_email" };
-  if (token === `test.${email}`) return { provider: "google_oauth" };
-  return { error: "google id token is not accepted offline" };
-}
-
 export function displayName(name: string, email: string): string {
   const trimmed = name.trim() || email.split("@")[0];
   return trimmed.slice(0, 80);
@@ -58,32 +51,6 @@ export function publicUser(row: AppUser): AppUser {
 function mapUser(row: Omit<AppUser, "device_count"> | null): AppUser | null {
   if (!row) return null;
   return { ...row, device_count: 0 };
-}
-
-export async function registerAppUser(
-  db: D1Database,
-  email: string,
-  name: string,
-  role: string,
-  password: string,
-  provider: string,
-): Promise<AppUser> {
-  const now = nowNano();
-  const passwordHash = await hashPassword(password);
-  await db
-    .prepare(
-      `INSERT INTO app_users(email, auth_provider, display_name, role, password_hash, status, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, 'active', ?, ?)`,
-    )
-    .bind(email, provider, name, role, passwordHash, now, now)
-    .run();
-  const created = await db.prepare("SELECT id FROM app_users WHERE email = ?").bind(email).first<{ id: number }>();
-  if (created) {
-    await db.prepare("INSERT OR IGNORE INTO account_roles(account_kind, account_id, role) VALUES ('client', ?, ?)").bind(created.id, role).run();
-  }
-  const user = await appUserByEmail(db, email);
-  if (!user) throw new Error("register failed");
-  return user;
 }
 
 export async function loginAppUser(
@@ -135,44 +102,10 @@ export async function loginAppUserByUsername(
   return user ? { token, user: { ...user, username: name } } : null;
 }
 
-export async function loginAppUserByVerifiedEmail(
-  db: D1Database,
-  email: string,
-  ttlMs: number,
-): Promise<{ token: string; user: AppUser } | null> {
-  const row = await db.prepare("SELECT id, status FROM app_users WHERE email = ?").bind(email).first<{ id: number; status: string }>();
-  if (!row || row.status !== "active") return null;
-  return openAppSession(db, row.id, email, ttlMs);
-}
-
-export async function bindGoogleToUsername(
-  db: D1Database,
-  username: string,
-  password: string,
-  email: string,
-  ttlMs: number,
-): Promise<{ token: string; user: AppUser } | "missing" | "conflict"> {
-  const row = await db
-    .prepare("SELECT id, email, password_hash, status FROM app_users WHERE username = ?")
-    .bind(username.trim())
-    .first<{ id: number; email: string; password_hash: string; status: string }>();
-  if (!row || row.status !== "active" || !(await verifyPassword(password, row.password_hash))) return "missing";
-  const current = row.email.toLowerCase();
-  if (current !== "" && !current.endsWith("@local.invalid") && current !== email) return "conflict";
-  const other = await db.prepare("SELECT id FROM app_users WHERE email = ? AND id <> ?").bind(email, row.id).first();
-  if (other) return "conflict";
-  const now = nowNano();
-  try {
-    await db.prepare("UPDATE app_users SET email = ?, auth_provider = 'google_oauth', updated_at = ? WHERE id = ?").bind(email, now, row.id).run();
-  } catch (err) {
-    if (isUniqueError(err)) return "conflict";
-    throw err;
-  }
-  const session = await openAppSession(db, row.id, email, ttlMs);
-  return session ?? "missing";
-}
-
-async function openAppSession(db: D1Database, id: number, email: string, ttlMs: number): Promise<{ token: string; user: AppUser } | null> {
+/** For callers that have already proved who is signing in. Null when the account is disabled. */
+export async function openAppSession(db: D1Database, id: number, ttlMs: number): Promise<{ token: string; user: AppUser } | null> {
+  const found = await appUserById(db, id);
+  if (!found || found.status !== "active") return null;
   const token = randomToken();
   const now = nowNano();
   const expires = nowNano(new Date(Date.now() + ttlMs));
@@ -180,7 +113,7 @@ async function openAppSession(db: D1Database, id: number, email: string, ttlMs: 
     db.prepare("UPDATE app_users SET last_login_at = ?, updated_at = ? WHERE id = ?").bind(now, now, id),
     db.prepare("INSERT INTO app_sessions(token_hash, app_user_id, expires_at) VALUES (?, ?, ?)").bind(await sha256Hex(token), id, expires),
   ]);
-  const user = await appUserByEmail(db, email);
+  const user = await appUserById(db, id);
   return user ? { token, user } : null;
 }
 

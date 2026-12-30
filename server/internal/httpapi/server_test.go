@@ -92,7 +92,18 @@ func testServer(t *testing.T) (http.Handler, *store.Store) {
 	if err := st.CreateUser(t.Context(), "admin", "admin-pass-1", "admin", bcrypt.MinCost); err != nil {
 		t.Fatal(err)
 	}
+	enableGoogle(t, st)
 	return New(st, time.Minute), st
+}
+
+// demoServer seeds the demo accounts the way a server started in demo mode does.
+func demoServer(t *testing.T) (http.Handler, *store.Store) {
+	t.Helper()
+	_, st := testServer(t)
+	if err := st.SeedDemoAccounts(t.Context(), "qwe123"); err != nil {
+		t.Fatal(err)
+	}
+	return New(st, time.Minute, WithDemoMode(true)), st
 }
 
 func login(t *testing.T, h http.Handler, user, pass string) string {

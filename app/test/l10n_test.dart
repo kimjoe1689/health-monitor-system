@@ -95,6 +95,24 @@ void main() {
       expect(names, hasLength(appLocales.length));
     });
 
+    // The wording is part of the instrument (Brooke, 1996). A changed item is a
+    // different questionnaire, and its score cannot be compared.
+    test('the English SUS items are the ten standard statements', () async {
+      final en = await AppLocalizations.delegate.load(const Locale('en'));
+      expect(susPrompts(en), const [
+        'I think that I would like to use this system frequently.',
+        'I found the system unnecessarily complex.',
+        'I thought the system was easy to use.',
+        'I think that I would need the support of a technical person to be able to use this system.',
+        'I found the various functions in this system were well integrated.',
+        'I thought there was too much inconsistency in this system.',
+        'I would imagine that most people would learn to use this system very quickly.',
+        'I found the system very cumbersome to use.',
+        'I felt very confident using the system.',
+        'I needed to learn a lot of things before I could get going with this system.',
+      ]);
+    });
+
     test('SUS keeps ten prompts in every language', () {
       for (final l in appLocales) {
         final prompts = susPrompts(lookupAppLocalizations(l));

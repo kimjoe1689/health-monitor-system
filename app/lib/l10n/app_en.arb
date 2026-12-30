@@ -278,19 +278,21 @@
       }
     }
   },
+  "susDisagree": "Strongly disagree",
+  "susAgree": "Strongly agree",
   "susUnanswered": "Unanswered",
   "susSubmit": "Save questionnaire",
   "susNext": "Next",
-  "susQ1": "I think that I would like to use this bedside collection app frequently.",
-  "susQ2": "I found the app unnecessarily complex.",
-  "susQ3": "I thought the app was easy to use.",
-  "susQ4": "I think that I would need the support of a technical person to be able to use it.",
-  "susQ5": "I found the various functions in the app were well integrated.",
-  "susQ6": "I thought there was too much inconsistency in the app.",
-  "susQ7": "I would imagine that most people would learn to use it very quickly.",
-  "susQ8": "I found the app very cumbersome to use.",
-  "susQ9": "I felt very confident using it.",
-  "susQ10": "I needed to learn a lot of things before I could get going with it.",
+  "susQ1": "I think that I would like to use this system frequently.",
+  "susQ2": "I found the system unnecessarily complex.",
+  "susQ3": "I thought the system was easy to use.",
+  "susQ4": "I think that I would need the support of a technical person to be able to use this system.",
+  "susQ5": "I found the various functions in this system were well integrated.",
+  "susQ6": "I thought there was too much inconsistency in this system.",
+  "susQ7": "I would imagine that most people would learn to use this system very quickly.",
+  "susQ8": "I found the system very cumbersome to use.",
+  "susQ9": "I felt very confident using the system.",
+  "susQ10": "I needed to learn a lot of things before I could get going with this system.",
   "taskTitle": "Task timer",
   "taskStart": "Start: recognise a reminder",
   "taskUnassisted": "Done unassisted",
@@ -661,24 +663,23 @@
   "accountTitle": "Account",
   "accountRegister": "Register",
   "accountLogin": "Sign in",
-  "accountEmail": "Gmail address",
   "accountLoginIdentity": "Account",
   "accountLoginHint": "Username when no Gmail is bound, or the bound Gmail address",
   "accountGoogle": "Sign in with Google",
   "accountGoogleBindTitle": "Bind an existing account",
   "accountGoogleBindText": "This Google account is not bound yet. Enter the username and password of the account to attach it.",
   "accountGoogleFailed": "Google sign-in did not finish",
+  "accountGoogleRegister": "Create account with Google",
+  "accountRegisterHint": "New accounts need a Google account, so the address is known to be yours. Google does not confirm who a patient is or that a doctor is licensed.",
+  "accountGoogleNew": "No account uses this Google account yet. Choose Register to create one.",
   "accountGoogleCancel": "Cancel",
   "accountBind": "Bind",
-  "accountEmailInvalid": "Use a Gmail address",
   "accountName": "Name",
   "accountPassword": "Password",
-  "accountPasswordShort": "Use at least 8 characters",
   "accountRole": "Role",
   "accountRolePatient": "Patient",
   "accountRoleDoctor": "Doctor",
   "accountRoleCaregiver": "Caregiver",
-  "accountSubmitRegister": "Create account",
   "accountSubmitLogin": "Sign in",
   "accountSwitchToLogin": "I already have an account",
   "accountSwitchToRegister": "Create an account",
@@ -763,6 +764,37 @@
   "monitorLatestSpo2": "Blood oxygen",
   "monitorLatestTemp": "Temperature",
   "monitorOutOfRange": "Outside the usual range",
+  "statusWithinRange": "Within reference range",
+  "statusNeedsAttention": "Needs attention",
+  "statusPromptAssessment": "Needs prompt assessment",
+  "statusNotRated": "Not rated",
+  "statusInvalidData": "Invalid data",
+  "statusNoData": "No data",
+  "statusOutOfDate": "Older than 24 hours",
+  "adviceWithinRange": "Continue your usual measurements.",
+  "adviceNeedsAttention": "Rest, then measure again. If it stays outside the range, tell a doctor or health worker.",
+  "advicePromptAssessment": "Rest for a minute and measure again. If the result is the same, contact a doctor or health facility without delay. If the person has chest pain, trouble breathing, weakness, trouble speaking or feels very unwell, call the local emergency number now.",
+  "adviceSkinTemperature": "The ring measures at the finger. This is skin temperature, not body temperature, so no range applies. Use a thermometer to check for fever.",
+  "adviceNotRated": "The general adult range was not applied to this reading. Ask a doctor which range applies.",
+  "adviceInvalidData": "The value is incomplete or not possible. Check the device and measure again.",
+  "adviceNoData": "No value was received. Measure again.",
+  "readingRange": "General adult reference range: {range}",
+  "@readingRange": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "readingNotDiagnosis": "One reading is not a diagnosis. The range is general and is not a personal target.",
+  "readingRuleSet": "Rule set {version}. Medical validation is pending.",
+  "@readingRuleSet": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "monitorHistory": "History",
   "monitorEmpty": "No measurements yet",
   "monitorHint": "A range mark is a display hint, not a diagnosis",
@@ -779,6 +811,14 @@
   "intakeTaken": "Mark taken",
   "intakeAssist": "Confirm taken",
   "intakeDone": "Taken",
+  "intakeAgain": "A dose is already recorded: {time}. Record another one?",
+  "@intakeAgain": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "intakePending": "Not marked yet",
   "googleSignInOn": "Google sign-in is available",
   "googleSignInOff": "Google sign-in is off",

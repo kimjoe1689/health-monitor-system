@@ -31,38 +31,6 @@ type AppUser struct {
 
 const appUserCols = `id, email, auth_provider, display_name, role, status, created_at, updated_at, last_login_at, COALESCE(username, '')`
 
-// RegisterAppUser inserts one account. A duplicate email is ErrConflict.
-func (s *Store) RegisterAppUser(ctx context.Context, email, displayName, role, password, provider string) (AppUser, error) {
-	hash, err := account.HashPassword(password)
-	if err != nil {
-		return AppUser{}, err
-	}
-	now := time.Now().UTC()
-	var user AppUser
-	err = s.writeTx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, `
-			INSERT INTO app_users(email, auth_provider, display_name, role, password_hash, status, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, 'active', ?, ?)`,
-			email, provider, displayName, role, hash, now.Format(time.RFC3339Nano), now.Format(time.RFC3339Nano))
-		if err != nil {
-			if isUnique(err) {
-				return ErrConflict
-			}
-			return err
-		}
-		id, err := res.LastInsertId()
-		if err != nil {
-			return err
-		}
-		if _, err = tx.ExecContext(ctx, `INSERT OR IGNORE INTO account_roles(account_kind, account_id, role) VALUES ('client', ?, ?)`, id, role); err != nil {
-			return err
-		}
-		user, err = appUserByID(ctx, tx, id)
-		return err
-	})
-	return user, err
-}
-
 // LoginAppUser checks the password of an active account and opens a session.
 func (s *Store) LoginAppUser(ctx context.Context, email, password string, ttl time.Duration) (string, AppUser, error) {
 	var stored, status string
@@ -107,7 +75,7 @@ func (s *Store) LoginAppUser(ctx context.Context, email, password string, ttl ti
 func (s *Store) LoginAppUserByUsername(ctx context.Context, username, password string, ttl time.Duration) (string, AppUser, error) {
 	var stored, status, email string
 	var id int64
-	err := s.read.QueryRowContext(ctx, `SELECT id, email, password_hash, status FROM app_users WHERE username = ?`, loginAccountName(username)).Scan(&id, &email, &stored, &status)
+	err := s.read.QueryRowContext(ctx, `SELECT id, email, password_hash, status FROM app_users WHERE username = ?`, LoginAccountName(username)).Scan(&id, &email, &stored, &status)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", AppUser{}, ErrNotFound
 	}
@@ -147,7 +115,8 @@ func (s *Store) LoginAppUserByUsername(ctx context.Context, username, password s
 	return token, user, nil
 }
 
-func loginAccountName(raw string) string {
+// LoginAccountName accepts the demo names with spaces and capitals.
+func LoginAccountName(raw string) string {
 	compact := strings.ToLower(strings.Join(strings.Fields(raw), ""))
 	switch compact {
 	case "doctor1", "doctor2", "patient1", "patient2", "caregiver1", "caregiver2":
@@ -167,71 +136,6 @@ func visibleEmail(email string) string {
 // isPlaceholderEmail reports the stored stand-in for an account with no bound Gmail.
 func isPlaceholderEmail(email string) bool {
 	return strings.HasSuffix(strings.ToLower(strings.TrimSpace(email)), "@local.invalid")
-}
-
-// LoginVerifiedEmail opens a session after the caller has checked a Google identity.
-func (s *Store) LoginVerifiedEmail(ctx context.Context, email string, ttl time.Duration) (string, AppUser, error) {
-	var id int64
-	var status string
-	err := s.read.QueryRowContext(ctx, `SELECT id, status FROM app_users WHERE email = ?`, email).Scan(&id, &status)
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && status != "active") {
-		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return "", AppUser{}, err
-		}
-		return "", AppUser{}, ErrNotFound
-	}
-	if err != nil {
-		return "", AppUser{}, err
-	}
-	return s.openAppSession(ctx, id, ttl)
-}
-
-// BindGoogleToUsername attaches a verified Gmail address to an existing username account.
-func (s *Store) BindGoogleToUsername(ctx context.Context, username, password, email string, ttl time.Duration) (string, AppUser, error) {
-	var id int64
-	var stored, status, current string
-	err := s.read.QueryRowContext(ctx, `SELECT id, email, password_hash, status FROM app_users WHERE username = ?`, loginAccountName(username)).Scan(&id, &current, &stored, &status)
-	if errors.Is(err, sql.ErrNoRows) {
-		return "", AppUser{}, ErrNotFound
-	}
-	if err != nil {
-		return "", AppUser{}, err
-	}
-	ok, err := account.VerifyPassword(password, stored)
-	if err != nil {
-		return "", AppUser{}, err
-	}
-	if !ok || status != "active" {
-		return "", AppUser{}, ErrNotFound
-	}
-	currentLower := strings.ToLower(current)
-	if currentLower != "" && !strings.HasSuffix(currentLower, "@local.invalid") && currentLower != email {
-		return "", AppUser{}, ErrConflict
-	}
-	var other int64
-	err = s.read.QueryRowContext(ctx, `SELECT id FROM app_users WHERE email = ? AND id <> ?`, email, id).Scan(&other)
-	if err == nil {
-		return "", AppUser{}, ErrConflict
-	}
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return "", AppUser{}, err
-	}
-	now := time.Now().UTC().Format(time.RFC3339Nano)
-	if err := s.writeTx(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, `UPDATE app_users SET email = ?, auth_provider = 'google_oauth', updated_at = ? WHERE id = ?`, email, now, id)
-		return err
-	}); err != nil {
-		if isUnique(err) {
-			return "", AppUser{}, ErrConflict
-		}
-		return "", AppUser{}, err
-	}
-	token, user, err := s.openAppSession(ctx, id, ttl)
-	if err != nil {
-		return "", AppUser{}, err
-	}
-	user.Email = email
-	return token, user, nil
 }
 
 func (s *Store) openAppSession(ctx context.Context, id int64, ttl time.Duration) (string, AppUser, error) {
@@ -502,5 +406,5 @@ func isUnique(err error) bool {
 			return true
 		}
 	}
-	return strings.Contains(strings.ToLower(err.Error()), "unique")
+	return err != nil && strings.Contains(strings.ToLower(err.Error()), "unique")
 }

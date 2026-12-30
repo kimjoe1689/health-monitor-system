@@ -31,3 +31,10 @@ app/.dart_tool/
 app/build/
 app/.flutter-plugins
 app/.flutter-plugins-dependencies
+
+# Wrangler local secrets and state
+.dev.vars
+.wrangler/
+
+# Playwright output
+.e2e-results/

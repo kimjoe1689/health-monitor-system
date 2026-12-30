@@ -237,10 +237,7 @@ func TestClientProfileIsStored(t *testing.T) {
 }
 
 func TestUnboundDemoAccountSavesProfile(t *testing.T) {
-	srv, st := testServer(t)
-	if err := st.SeedDemoAccounts(t.Context()); err != nil {
-		t.Fatal(err)
-	}
+	srv, _ := demoServer(t)
 	admin := login(t, srv, "admin", "admin-pass-1")
 	var page struct {
 		Users []struct {

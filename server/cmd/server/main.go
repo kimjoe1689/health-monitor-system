@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/kimjoe1689/health-monitor-system/server/internal/account"
 	"github.com/kimjoe1689/health-monitor-system/server/internal/config"
 	"github.com/kimjoe1689/health-monitor-system/server/internal/httpapi"
 	"github.com/kimjoe1689/health-monitor-system/server/internal/lifecycle"
@@ -90,8 +91,13 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 	if err := bootstrapAdmin(ctx, st, getenv, logger); err != nil {
 		return err
 	}
-	if err := st.SeedDemoAccounts(ctx); err != nil {
-		return fmt.Errorf("seed demo accounts: %w", err)
+	demoPassword := account.DemoPassword(getenv)
+	if demoPassword != "" {
+		if err := st.SeedDemoAccounts(ctx, demoPassword); err != nil {
+			return fmt.Errorf("seed demo accounts: %w", err)
+		}
+	} else if getenv("BYLW_SEED_DEMO_ACCOUNTS") == "true" {
+		logger.Warn("demo accounts not seeded: BYLW_DEMO_ACCOUNT_PASSWORD needs at least 6 characters")
 	}
 
 	drain := &lifecycle.Drain{}
@@ -99,7 +105,8 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 		Handler: httpapi.New(st, stale,
 			httpapi.WithLogger(logger),
 			httpapi.WithMaxInFlight(maxInFlight, 2*time.Second),
-			httpapi.WithDraining(drain.Draining)),
+			httpapi.WithDraining(drain.Draining),
+			httpapi.WithDemoMode(demoPassword != "")),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      35 * time.Second,

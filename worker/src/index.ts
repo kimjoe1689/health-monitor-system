@@ -1,5 +1,7 @@
 import { ensureSchema, isReadLimit } from "./ensure-schema";
+import { h5Page, isH5Page } from "./h5";
 import app from "./http";
+import { demoPassword } from "./test-accounts";
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -7,9 +9,10 @@ export default {
     if (request.method === "GET" && url.pathname === "/download/healthApp.apk") {
       return androidPackage(env);
     }
+    if (isH5Page(request.method, url.pathname)) return h5Page(request, env);
     if (request.method !== "OPTIONS") {
       try {
-        await ensureSchema(env.DB);
+        await ensureSchema(env.DB, demoPassword(env));
       } catch (err) {
         if (isReadLimit(err)) {
           console.log(JSON.stringify({ level: "warn", msg: "d1 read limit", err: String(err) }));

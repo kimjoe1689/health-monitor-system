@@ -16,6 +16,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/kimjoe1689/health-monitor-system/server/internal/account"
+	"github.com/kimjoe1689/health-monitor-system/server/internal/google"
 	"github.com/kimjoe1689/health-monitor-system/server/internal/store"
 	"github.com/kimjoe1689/health-monitor-system/server/internal/web"
 	"github.com/kimjoe1689/health-monitor-system/server/metrics"
@@ -30,6 +31,7 @@ type options struct {
 	maxInFlight int
 	queueWait   time.Duration
 	draining    func() bool
+	demo        bool
 }
 
 // WithLogger sets the logger for panics and store failures.
@@ -47,6 +49,12 @@ func WithDraining(draining func() bool) Option {
 	return func(o *options) { o.draining = draining }
 }
 
+// WithDemoMode accepts the password this repository used to publish. Only for
+// servers that seed the demo accounts.
+func WithDemoMode(demo bool) Option {
+	return func(o *options) { o.demo = demo }
+}
+
 // New builds the collector ingest API and caregiver dashboard.
 // Missing credentials are rejected. Device tokens cannot read the dashboard,
 // and caregiver tokens cannot ingest or administer devices.
@@ -58,7 +66,7 @@ func New(st *store.Store, staleAfter time.Duration, opts ...Option) http.Handler
 	for _, opt := range opts {
 		opt(&o)
 	}
-	h := &handler{store: st, staleAfter: staleAfter, logger: o.logger, draining: o.draining, registerLimit: newRateWindow()}
+	h := &handler{store: st, staleAfter: staleAfter, logger: o.logger, draining: o.draining, registerLimit: newRateWindow(), google: &google.Verifier{}, demo: o.demo}
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(recoverer(o.logger))
@@ -77,6 +85,7 @@ func New(st *store.Store, staleAfter time.Duration, opts ...Option) http.Handler
 		r.Post("/api/v1/auth/google", h.loginGoogle)
 		r.Post("/api/v1/auth/google/bind", h.bindGoogle)
 		r.Post("/api/v1/admin/login", h.adminLogin)
+		r.Post("/api/v1/auth/logout", h.logout)
 		r.Get("/api/v1/auth/me", h.accountMe)
 		r.Put("/api/v1/doctor/profile", h.saveDoctorProfile)
 		r.Get("/api/v1/doctor/profile", h.getDoctorProfile)
@@ -89,6 +98,7 @@ func New(st *store.Store, staleAfter time.Duration, opts ...Option) http.Handler
 		r.Get("/api/v1/patient/doctor", h.selectedDoctor)
 		r.Get("/api/v1/patient/prescriptions", h.patientPrescriptions)
 		r.Post("/api/v1/patient/devices/{device_id}/bind", h.bindDevice)
+		r.Delete("/api/v1/patient/devices/{device_id}/bind", h.unbindDevice)
 		r.Post("/api/v1/patient/caregivers", h.linkCaregiver)
 		r.Delete("/api/v1/patient/caregivers/{caregiver_user_id}", h.unlinkCaregiver)
 		r.Get("/api/v1/patient/caregivers", h.patientCaregivers)
@@ -135,6 +145,7 @@ func New(st *store.Store, staleAfter time.Duration, opts ...Option) http.Handler
 			r.With(h.requireAdmin).Post("/api/v1/admin/users", h.createUser)
 			r.With(h.requireAdmin).Post("/api/v1/admin/devices", h.createDevice)
 			r.With(h.requireAdmin).Post("/api/v1/admin/devices/{device_id}/tokens", h.createToken)
+			r.With(h.requireAdmin).Delete("/api/v1/admin/devices/{device_id}/tokens", h.revokeTokens)
 			r.With(h.requireAdmin).Post("/api/v1/admin/devices/{device_id}/pairing-codes", h.createPairingCode)
 		})
 	})
@@ -147,6 +158,8 @@ type handler struct {
 	logger        *slog.Logger
 	draining      func() bool
 	registerLimit *rateWindow
+	google        *google.Verifier
+	demo          bool
 }
 
 // storeError maps persistence failures. A database that stays locked is a
@@ -165,14 +178,15 @@ func (h *handler) storeError(w http.ResponseWriter, r *http.Request, err error, 
 }
 
 type principal struct {
-	role     string
-	deviceID string
+	role  string
+	actor store.Actor
 }
 
 func (h *handler) registerDevice(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		DeviceID string `json:"device_id"`
-		Name     string `json:"name"`
+		DeviceID    string `json:"device_id"`
+		Name        string `json:"name"`
+		DeviceToken string `json:"device_token"`
 	}
 	if r.Body != nil {
 		dec := json.NewDecoder(io.LimitReader(r.Body, 1<<20))
@@ -196,7 +210,20 @@ func (h *handler) registerDevice(w http.ResponseWriter, r *http.Request) {
 	if len(name) > 80 {
 		name = name[:80]
 	}
-	token, err := h.store.RegisterDevice(r.Context(), id, name)
+	registrar, err := h.registrar(r)
+	if err != nil {
+		h.storeError(w, r, err, "register failed")
+		return
+	}
+	token, err := h.store.RegisterCollector(r.Context(), id, name, registrar, strings.TrimSpace(body.DeviceToken))
+	if errors.Is(err, store.ErrLoginRequired) {
+		writeError(w, http.StatusUnauthorized, "sign-in or device token required")
+		return
+	}
+	if errors.Is(err, store.ErrForbidden) {
+		writeError(w, http.StatusForbidden, "device authorization required")
+		return
+	}
 	if err != nil {
 		h.storeError(w, r, err, "register failed")
 		return
@@ -230,6 +257,15 @@ func (h *handler) pair(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "pairing code rejected")
 		return
 	}
+	attempt, err := h.store.StartPairing(r.Context(), clientIP(r))
+	if err != nil {
+		h.storeError(w, r, err, "pairing failed")
+		return
+	}
+	if attempt.RetryAfter > 0 {
+		tooMany(w, attempt.RetryAfter)
+		return
+	}
 	token, deviceID, err := h.store.RedeemPairingCode(r.Context(), code)
 	if errors.Is(err, store.ErrPairingRejected) {
 		writeError(w, http.StatusBadRequest, "pairing code rejected")
@@ -237,6 +273,9 @@ func (h *handler) pair(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		h.storeError(w, r, err, "pairing failed")
+		return
+	}
+	if !h.finishAttempt(w, r, attempt, "pairing failed") {
 		return
 	}
 	writeJSON(w, http.StatusCreated, map[string]string{"token": token, "device_id": deviceID, "note": tokenNote})
@@ -330,8 +369,15 @@ func (h *handler) login(w http.ResponseWriter, r *http.Request) {
 	}
 	username := strings.TrimSpace(body.Username)
 	if username != "" && strings.TrimSpace(body.Email) == "" {
+		attempt, ok := h.guardLogin(w, r, store.ActorClient, username, body.Password)
+		if !ok {
+			return
+		}
 		token, user, err := h.store.LoginAppUserByUsername(r.Context(), username, body.Password, 12*time.Hour)
 		if err == nil {
+			if !h.finishAttempt(w, r, attempt, "login failed") {
+				return
+			}
 			writeJSON(w, http.StatusOK, map[string]any{
 				"token": token, "username": user.Username, "email": user.Email, "display_name": user.DisplayName,
 				"role": user.Role, "roles": user.Roles, "audience": "client", "user": publicAppUser(user),
@@ -379,8 +425,15 @@ func (h *handler) adminLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	username := strings.TrimSpace(body.Username)
+	attempt, ok := h.guardLogin(w, r, store.ActorConsole, username, body.Password)
+	if !ok {
+		return
+	}
 	token, user, err := h.store.Login(r.Context(), username, body.Password, 12*time.Hour)
 	if err == nil {
+		if !h.finishAttempt(w, r, attempt, "login failed") {
+			return
+		}
 		if loaded, loadErr := h.store.UserByToken(r.Context(), token); loadErr == nil {
 			user = loaded
 		}
@@ -401,6 +454,9 @@ func (h *handler) adminLogin(w http.ResponseWriter, r *http.Request) {
 	token, appUser, err := h.store.LoginAppUser(r.Context(), email, body.Password, 12*time.Hour)
 	if err != nil || !appUser.HasRole("admin") {
 		writeError(w, http.StatusUnauthorized, "invalid credentials")
+		return
+	}
+	if !h.finishAttempt(w, r, attempt, "login failed") {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -549,6 +605,7 @@ func (h *handler) exportJSON(w http.ResponseWriter, r *http.Request) {
 		h.storeError(w, r, err, "export failed")
 		return
 	}
+	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="events.json"`)
 	_ = json.NewEncoder(w).Encode(map[string]any{
@@ -563,6 +620,7 @@ func (h *handler) exportCSV(w http.ResponseWriter, r *http.Request) {
 		h.storeError(w, r, err, "export failed")
 		return
 	}
+	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="events.csv"`)
 	cw := csv.NewWriter(w)
@@ -757,7 +815,8 @@ func (h *handler) createDevice(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *handler) createToken(w http.ResponseWriter, r *http.Request) {
-	token, err := h.store.IssueDeviceToken(r.Context(), chi.URLParam(r, "device_id"))
+	staff, _ := principalFrom(r.Context())
+	token, err := h.store.IssueDeviceToken(r.Context(), staff.actor, chi.URLParam(r, "device_id"))
 	if errors.Is(err, store.ErrNotFound) {
 		writeError(w, http.StatusNotFound, "device not found")
 		return
@@ -777,6 +836,12 @@ func (h *handler) requireUser(next http.Handler) http.Handler {
 		user, ok := h.userIfAny(r)
 		if !ok {
 			writeError(w, http.StatusUnauthorized, "login required")
+			return
+		}
+		// These routes read every patient. A console account that is only a
+		// doctor or a patient uses the per-patient routes instead.
+		if user.role != "admin" && user.role != "caregiver" {
+			writeError(w, http.StatusForbidden, "forbidden")
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(withPrincipal(r.Context(), user)))
@@ -815,7 +880,7 @@ func (h *handler) userIfAny(r *http.Request) (principal, bool) {
 	}
 	user, err := h.store.UserByToken(r.Context(), token)
 	if err == nil {
-		return principal{role: user.Role}, true
+		return principal{role: user.Role, actor: store.Actor{Kind: store.ActorConsole, ID: user.ID}}, true
 	}
 	if !errors.Is(err, store.ErrNotFound) {
 		return principal{}, false
@@ -824,7 +889,7 @@ func (h *handler) userIfAny(r *http.Request) (principal, bool) {
 	if err != nil || !account.HasRole("admin") {
 		return principal{}, false
 	}
-	return principal{role: "admin"}, true
+	return principal{role: "admin", actor: store.Actor{Kind: store.ActorClient, ID: account.ID}}, true
 }
 
 func bearer(r *http.Request) string {
@@ -850,6 +915,7 @@ func writeError(w http.ResponseWriter, status int, msg string) {
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
+	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(v)

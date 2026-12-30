@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
+import 'package:crypto/crypto.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:bylwapp/account/account_client.dart';
 import 'package:bylwapp/account/account_store.dart';
 import 'package:bylwapp/api/device_register.dart';
 import 'package:bylwapp/api/server_client.dart';
@@ -209,7 +212,21 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
+  /// Whose readings are taken from now on. A caregiver or doctor who signs in
+  /// on a patient's phone does not become the person being measured.
+  Future<AccountSession?> _measuredAccount() async {
+    final session = await _account.read();
+    if (session == null || session.token.isEmpty) return null;
+    final bound = widget.study?.journal.boundTo ?? '';
+    final own =
+        session.hasRole('patient') ||
+        ((bound.isEmpty || bound == session.email) &&
+            (session.hasRole('doctor') || session.hasRole('caregiver')));
+    return own ? session : null;
+  }
+
   Future<void> _bootSync() async {
+    widget.study?.journal.measuring = (await _measuredAccount())?.email ?? '';
     await _ensureRegistered();
     final prefs = widget.prefs;
     if (prefs != null && prefs.collectorId.isNotEmpty) {
@@ -236,9 +253,15 @@ class _AppShellState extends State<AppShell> {
         prefs.collectorId = _freshDeviceId();
       }
       final base = await widget.settings.getServerBaseUrl();
-      final result = await registerDevice(
+      final session = await _account.read();
+      final userToken = session?.token ?? '';
+      final result = await registerPhone(
         baseUrl: base,
         deviceId: prefs.collectorId,
+        userToken: userToken,
+        newSignIn:
+            widget.study?.journal.boundSession != sessionDigest(userToken),
+        freshId: _freshDeviceId,
       );
       await widget.settings.setDeviceCredential(
         token: result.token,
@@ -257,19 +280,18 @@ class _AppShellState extends State<AppShell> {
   }
 
   Future<void> _bindOwner(String base, String deviceId) async {
-    final session = await _account.read();
-    if (session == null ||
-        session.token.isEmpty ||
-        (!session.hasRole('patient') &&
-            !session.hasRole('doctor') &&
-            !session.hasRole('caregiver'))) {
-      return;
-    }
+    final session = await _measuredAccount();
+    if (session == null) return;
     try {
       await bindOwnedDevice(
         baseUrl: base,
         userToken: session.token,
         deviceId: deviceId,
+        deviceToken: widget.prefs?.deviceToken ?? '',
+      );
+      await widget.study?.journal.bind(
+        session.email,
+        sessionDigest(session.token),
       );
     } catch (error) {
       bylwLog('bind owner skipped $error');
@@ -330,6 +352,7 @@ class _AppShellState extends State<AppShell> {
         prefs: widget.prefs,
         settings: widget.settings,
         clientFactory: widget.clientFactory,
+        accountStore: _account,
         syncTick: _syncTick,
         onChanged: () => setState(() {}),
         devices: _devices,
@@ -506,6 +529,7 @@ class _AppShellState extends State<AppShell> {
     final prefs = widget.prefs;
     if (study == null || prefs == null || prefs.showDemo) return;
     study.lastMeasurementAt = measurement.recordedAt.toUtc();
+    study.journal.measuring = (await _measuredAccount())?.email ?? '';
     final worn = measurement.values['sensor_contact'];
     final stored = await study.journal.append(
       CanonicalEvent(
@@ -539,6 +563,10 @@ class _AppShellState extends State<AppShell> {
     await _reload();
   }
 }
+
+/// Recognises a sign-in without keeping its token in a second place.
+String sessionDigest(String token) =>
+    sha256.convert(utf8.encode(token)).toString().substring(0, 16);
 
 /// Persists every health device that connected, so the next launch and the
 /// device list can reconnect it. Devices without a health driver are left alone.

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'package:bylwapp/account/account_client.dart';
@@ -136,6 +138,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               trailing: TextButton(
                 onPressed: () async {
+                  final token = _account!.token;
+                  final url = _controller.text.trim().isEmpty
+                      ? defaultServerBaseUrl
+                      : _controller.text.trim();
+                  unawaited(AccountClient(baseUrl: url).logout(token));
                   await widget.accountStore!.clear();
                   if (mounted) setState(() => _account = null);
                 },

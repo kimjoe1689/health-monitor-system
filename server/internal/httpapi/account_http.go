@@ -1,13 +1,10 @@
 package httpapi
 
 import (
-	"encoding/json"
 	"errors"
-	"io"
 	"net"
+	"net/netip"
 	"net/http"
-	"net/url"
-	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -23,158 +20,14 @@ const (
 	registerWindow = time.Minute
 )
 
-func (h *handler) registerAccount(w http.ResponseWriter, r *http.Request) {
-	if !h.registerLimit.allow(clientIP(r), time.Now(), registerLimit, registerWindow) {
-		w.Header().Set("Retry-After", "60")
-		writeError(w, http.StatusTooManyRequests, "too many registrations")
-		return
-	}
-	var body struct {
-		Email       string `json:"email"`
-		Password    string `json:"password"`
-		Role        string `json:"role"`
-		DisplayName string `json:"display_name"`
-		IDToken     string `json:"id_token"`
-	}
-	if !decode(w, r, &body) {
-		return
-	}
-	email, err := account.NormalizeGoogleEmail(body.Email)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	role, err := account.AppRole(body.Role)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	if len(body.Password) < 8 {
-		writeError(w, http.StatusBadRequest, account.ErrPassword.Error())
-		return
-	}
-	provider, err := account.Provider(email, body.IDToken)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, err.Error())
-		return
-	}
-	user, err := h.store.RegisterAppUser(r.Context(), email, account.DisplayName(body.DisplayName, email), role, body.Password, provider)
-	if errors.Is(err, store.ErrConflict) {
-		writeError(w, http.StatusConflict, "email already registered")
-		return
-	}
-	if err != nil {
-		h.storeError(w, r, err, "register failed")
-		return
-	}
-	writeJSON(w, http.StatusCreated, map[string]any{"user": publicAppUser(user)})
-}
-
-func (h *handler) loginGoogle(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		IDToken string `json:"id_token"`
-	}
-	if !decode(w, r, &body) {
-		return
-	}
-	email, err := h.verifiedGoogleEmail(r, body.IDToken)
-	if err != nil {
-		writeError(w, http.StatusUnauthorized, err.Error())
-		return
-	}
-	token, user, err := h.store.LoginVerifiedEmail(r.Context(), email, 12*time.Hour)
-	if errors.Is(err, store.ErrNotFound) {
-		writeJSON(w, http.StatusNotFound, map[string]any{"error": "account not bound", "email": email})
-		return
-	}
-	if err != nil {
-		h.storeError(w, r, err, "google login failed")
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{
-		"token": token, "email": user.Email, "display_name": user.DisplayName,
-		"role": user.Role, "roles": user.Roles, "audience": "client", "user": publicAppUser(user),
-	})
-}
-
-func (h *handler) bindGoogle(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Username string `json:"username"`
-		Password string `json:"password"`
-		IDToken  string `json:"id_token"`
-	}
-	if !decode(w, r, &body) {
-		return
-	}
-	email, err := h.verifiedGoogleEmail(r, body.IDToken)
-	if err != nil {
-		writeError(w, http.StatusUnauthorized, err.Error())
-		return
-	}
-	token, user, err := h.store.BindGoogleToUsername(r.Context(), body.Username, body.Password, email, 12*time.Hour)
-	if errors.Is(err, store.ErrNotFound) {
-		writeError(w, http.StatusUnauthorized, "invalid credentials")
-		return
-	}
-	if errors.Is(err, store.ErrConflict) {
-		writeError(w, http.StatusConflict, "email already registered")
-		return
-	}
-	if err != nil {
-		h.storeError(w, r, err, "google bind failed")
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{
-		"token": token, "username": strings.TrimSpace(body.Username), "email": user.Email, "display_name": user.DisplayName,
-		"role": user.Role, "roles": user.Roles, "audience": "client", "user": publicAppUser(user),
-	})
-}
-
-func (h *handler) verifiedGoogleEmail(r *http.Request, token string) (string, error) {
-	token = strings.TrimSpace(token)
-	if os.Getenv("BYLW_GOOGLE_TEST") == "1" && strings.HasPrefix(token, "test.") {
-		return account.NormalizeGoogleEmail(strings.TrimPrefix(token, "test."))
-	}
-	settings, err := h.store.GoogleSettings(r.Context())
-	if err != nil {
-		return "", err
-	}
-	if !settings.Enabled {
-		return "", errors.New("google sign-in is off")
-	}
-	response, err := http.Get("https://oauth2.googleapis.com/tokeninfo?id_token=" + url.QueryEscape(token))
-	if err != nil {
-		return "", account.ErrIDToken
-	}
-	defer response.Body.Close()
-	body, _ := io.ReadAll(io.LimitReader(response.Body, 1<<20))
-	if response.StatusCode != http.StatusOK {
-		return "", account.ErrIDToken
-	}
-	var claims struct {
-		Aud           string `json:"aud"`
-		Email         string `json:"email"`
-		EmailVerified string `json:"email_verified"`
-	}
-	if err := json.Unmarshal(body, &claims); err != nil {
-		return "", account.ErrIDToken
-	}
-	allowed := map[string]bool{}
-	for _, id := range []string{settings.WebClientID, settings.AndroidClient, settings.IOSClient} {
-		if strings.TrimSpace(id) != "" {
-			allowed[strings.TrimSpace(id)] = true
-		}
-	}
-	if !allowed[claims.Aud] || (claims.EmailVerified != "true" && claims.EmailVerified != "True") {
-		return "", account.ErrIDToken
-	}
-	return account.NormalizeGoogleEmail(claims.Email)
-}
-
 func (h *handler) loginAccount(w http.ResponseWriter, r *http.Request, email, password string) {
 	normalized, err := account.NormalizeGoogleEmail(email)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	attempt, ok := h.guardLogin(w, r, store.ActorClient, normalized, password)
+	if !ok {
 		return
 	}
 	token, user, err := h.store.LoginAppUser(r.Context(), normalized, password, 12*time.Hour)
@@ -184,6 +37,9 @@ func (h *handler) loginAccount(w http.ResponseWriter, r *http.Request, email, pa
 	}
 	if err != nil {
 		h.storeError(w, r, err, "login failed")
+		return
+	}
+	if !h.finishAttempt(w, r, attempt, "login failed") {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -259,6 +115,9 @@ func (h *handler) createManagedAccount(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &body) {
 		return
 	}
+	if h.refusePublished(w, body.Password) {
+		return
+	}
 	item, err := h.store.CreateManagedAccount(r.Context(), body.Kind, body.Username, body.Email, body.DisplayName, body.Password, body.Roles)
 	if errors.Is(err, store.ErrNotFound) {
 		writeError(w, http.StatusBadRequest, "account kind is invalid")
@@ -295,6 +154,9 @@ func (h *handler) updateManagedAccount(w http.ResponseWriter, r *http.Request) {
 		Sex      *string  `json:"sex"`
 	}
 	if !decode(w, r, &body) {
+		return
+	}
+	if h.refusePublished(w, body.Password) {
 		return
 	}
 	// Check the profile before anything is written, so a bad age cannot leave the account half-saved.
@@ -452,9 +314,23 @@ func boundOffset(offset int) int {
 func clientIP(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
-		return r.RemoteAddr
+		host = r.RemoteAddr
 	}
-	return host
+	return network(host)
+}
+
+// network keeps the /64 of an IPv6 address: one customer gets at least that
+// much, so the rest says nothing about who is asking.
+func network(host string) string {
+	addr, err := netip.ParseAddr(host)
+	if err != nil {
+		return host
+	}
+	addr = addr.Unmap().WithZone("")
+	if addr.Is4() {
+		return addr.String()
+	}
+	return netip.PrefixFrom(addr, 64).Masked().String()
 }
 
 type rateWindow struct {

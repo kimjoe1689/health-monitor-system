@@ -251,4 +251,67 @@ CREATE TABLE IF NOT EXISTS patient_profiles (
     age_years INTEGER NOT NULL DEFAULT 0,
     sex TEXT NOT NULL DEFAULT ''
 );
-`
+
+-- 0013_access_security.sql
+CREATE TABLE IF NOT EXISTS login_attempts (
+    bucket TEXT PRIMARY KEY,
+    failures INTEGER NOT NULL,
+    window_start INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS access_audit (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    actor_kind TEXT NOT NULL,
+    actor_id INTEGER NOT NULL,
+    action TEXT NOT NULL,
+    subject_type TEXT NOT NULL,
+    subject_id TEXT NOT NULL,
+    patient_user_id INTEGER,
+    detail TEXT NOT NULL DEFAULT ''
+);
+
+CREATE INDEX IF NOT EXISTS idx_access_audit_subject ON access_audit(subject_type, subject_id, id DESC);
+CREATE INDEX IF NOT EXISTS idx_device_tokens_device ON device_tokens(device_id);
+
+-- 0014_h5_reminders.sql
+CREATE TABLE IF NOT EXISTS medication_reminders (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    prescription_id INTEGER NOT NULL REFERENCES prescriptions(id) ON DELETE CASCADE,
+    patient_user_id INTEGER NOT NULL REFERENCES app_users(id) ON DELETE CASCADE,
+    time_local TEXT NOT NULL,
+    -- IANA name of the patient's clock, so a caregiver elsewhere sees the same dose.
+    time_zone TEXT NOT NULL,
+    created_by_user_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE (prescription_id, time_local)
+);
+
+CREATE INDEX IF NOT EXISTS idx_reminder_patient ON medication_reminders(patient_user_id);
+CREATE INDEX IF NOT EXISTS idx_devices_owner ON devices(owner_user_id);
+
+-- H5 reads the newest readings of one patient. Partial, so other events cost nothing.
+CREATE INDEX IF NOT EXISTS idx_events_vitals_type ON events(owner_user_id, measurement_type, MIN(COALESCE(wall_time_utc, server_received_at), server_received_at) DESC, device_id DESC, event_id DESC)
+    WHERE measurement_type IN ('blood_pressure', 'heart_rate', 'spo2', 'temperature', 'steps');
+CREATE INDEX IF NOT EXISTS idx_events_vitals_time ON events(owner_user_id, MIN(COALESCE(wall_time_utc, server_received_at), server_received_at) DESC, device_id DESC, event_id DESC)
+    WHERE measurement_type IN ('blood_pressure', 'heart_rate', 'spo2', 'temperature', 'steps');
+
+-- 0015_google_identity.sql
+-- Additive only. Older servers ignore both tables and keep matching by address.
+-- One row for each account that a verified Google identity signs in to.
+CREATE TABLE IF NOT EXISTS google_identities (
+    google_sub TEXT PRIMARY KEY,
+    app_user_id INTEGER NOT NULL UNIQUE REFERENCES app_users(id) ON DELETE CASCADE,
+    linked_at TEXT NOT NULL
+);
+
+-- A finished Google sign-in on its way back to healthApp. Holds the hash of the ticket only.
+CREATE TABLE IF NOT EXISTS google_tickets (
+    ticket_hash TEXT PRIMARY KEY,
+    google_sub TEXT NOT NULL,
+    email TEXT NOT NULL,
+    -- SHA-256 of a secret only the phone knows. Empty when an older healthApp started the sign-in.
+    challenge TEXT NOT NULL,
+    expires_at INTEGER NOT NULL
+);
+`;

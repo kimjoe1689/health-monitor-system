@@ -20,6 +20,7 @@ export interface StoredRow {
   canonical_json: string;
   payload_hash: string;
   server_received_at: string;
+  owner_user_id?: number | null;
   owner_username?: string;
   owner_name?: string;
 }
@@ -165,28 +166,6 @@ export async function upsertDevice(db: D1Database, id: string, name: string): Pr
     )
     .bind(id, name, nowNano())
     .run();
-}
-
-// Upsert and token insert share one batch, so a failure leaves neither.
-export async function registerDevice(
-  db: D1Database,
-  deviceID: string,
-  name: string,
-): Promise<{ token: string; device_id: string }> {
-  const token = randomToken();
-  const at = nowNano();
-  await db.batch([
-    db
-      .prepare(
-        `INSERT INTO devices(device_id, name, created_at) VALUES (?, ?, ?)
-         ON CONFLICT(device_id) DO UPDATE SET name = excluded.name`,
-      )
-      .bind(deviceID, name, at),
-    db
-      .prepare("INSERT INTO device_tokens(token_hash, device_id, created_at) VALUES (?, ?, ?)")
-      .bind(await sha256Hex(token), deviceID, at),
-  ]);
-  return { token, device_id: deviceID };
 }
 
 export async function issueDeviceToken(db: D1Database, deviceID: string): Promise<string | null> {
@@ -345,10 +324,10 @@ export async function listEvents(db: D1Database, limit: number, owner = ""): Pro
   const rows = name
     ? await db
         .prepare(
-          `SELECT e.canonical_json, e.payload_hash, e.server_received_at,
+          `SELECT e.canonical_json, e.payload_hash, e.server_received_at, e.owner_user_id,
                   u.username AS owner_username, COALESCE(u.display_name, '') AS owner_name
            FROM app_users u
-           JOIN events e ON e.owner_user_id = u.id
+           CROSS JOIN events e ON e.owner_user_id = u.id
            WHERE lower(u.username) = ?
            ORDER BY e.server_received_at DESC, e.event_id DESC
            LIMIT ?`,
@@ -357,7 +336,7 @@ export async function listEvents(db: D1Database, limit: number, owner = ""): Pro
         .all<StoredRow>()
     : await db
         .prepare(
-          `SELECT e.canonical_json, e.payload_hash, e.server_received_at,
+          `SELECT e.canonical_json, e.payload_hash, e.server_received_at, e.owner_user_id,
                   COALESCE(u.username, '') AS owner_username, COALESCE(u.display_name, '') AS owner_name
            FROM (
              SELECT canonical_json, payload_hash, server_received_at, owner_user_id, event_id
@@ -373,6 +352,17 @@ export async function listEvents(db: D1Database, limit: number, owner = ""): Pro
   return rows.results;
 }
 
+/** Ages of the people in these rows, one row read for each person. Unknown ages are left out. */
+export async function ownerAges(db: D1Database, rows: StoredRow[]): Promise<Map<number, number>> {
+  const ids = [...new Set(rows.flatMap((row) => (row.owner_user_id ? [row.owner_user_id] : [])))];
+  if (ids.length === 0) return new Map();
+  const found = await db
+    .prepare(`SELECT app_user_id, age_years FROM patient_profiles WHERE app_user_id IN (${ids.map(() => "?").join(",")})`)
+    .bind(...ids)
+    .all<{ app_user_id: number; age_years: number }>();
+  return new Map(found.results.map((row) => [row.app_user_id, num(row.age_years)]));
+}
+
 export async function listAllEvents(db: D1Database): Promise<StoredRow[]> {
   const rows = await db
     .prepare(
@@ -383,18 +373,33 @@ export async function listAllEvents(db: D1Database): Promise<StoredRow[]> {
   return rows.results;
 }
 
+const counted = new WeakMap<D1Database, { upTo: number; byDevice: Map<string, number> }>();
+
+/** Readings are only ever added, so each call counts the rows that came after the last one. */
+async function eventCounts(db: D1Database): Promise<Map<string, number>> {
+  const newest = num((await db.prepare("SELECT MAX(rowid) AS n FROM events").first<{ n: number | null }>())?.n ?? 0);
+  const known = counted.get(db);
+  const from = known && known.upTo <= newest ? known : { upTo: 0, byDevice: new Map<string, number>() };
+  if (from.upTo === newest) return from.byDevice;
+  const added = await db
+    .prepare("SELECT device_id, COUNT(1) AS n FROM events WHERE rowid > ? AND rowid <= ? GROUP BY +device_id")
+    .bind(from.upTo, newest)
+    .all<{ device_id: string; n: number }>();
+  const byDevice = new Map(from.byDevice);
+  for (const row of added.results) byDevice.set(row.device_id, (byDevice.get(row.device_id) ?? 0) + num(row.n));
+  counted.set(db, { upTo: newest, byDevice });
+  return byDevice;
+}
+
 export async function deviceStatuses(db: D1Database, staleMs: number): Promise<DeviceStatus[]> {
   const devices = await db.prepare("SELECT device_id, name FROM devices ORDER BY device_id").all<{ device_id: string; name: string }>();
+  // D1 bills every row read. The indexes find the newest reading of each device and its log counts directly.
   const latest = await db
     .prepare(
-      `SELECT device_id, server_received_at, operating_state, sensor_address, sensor_kind, sensor_model, event_count
-       FROM (
-         SELECT device_id, server_received_at, operating_state, sensor_address, sensor_kind, sensor_model,
-                COUNT(1) OVER (PARTITION BY device_id) AS event_count,
-                ROW_NUMBER() OVER (PARTITION BY device_id ORDER BY server_received_at DESC, event_id DESC) AS rn
-         FROM events
-       )
-       WHERE rn = 1`,
+      `SELECT e.device_id, e.server_received_at, e.operating_state, e.sensor_address, e.sensor_kind, e.sensor_model
+       FROM devices d JOIN events e ON e.rowid = (
+         SELECT rowid FROM events WHERE device_id = d.device_id ORDER BY server_received_at DESC, event_id DESC LIMIT 1
+       )`,
     )
     .all<{
       device_id: string;
@@ -403,16 +408,15 @@ export async function deviceStatuses(db: D1Database, staleMs: number): Promise<D
       sensor_address: string;
       sensor_kind: string;
       sensor_model: string;
-      event_count: number;
     }>();
   const logs = await db
     .prepare(
-      `SELECT device_id, result, COUNT(1) AS n
-       FROM ingest_log
-       WHERE result IN ('conflict', 'duplicate')
-       GROUP BY device_id, result`,
+      `SELECT l.device_id, l.result, COUNT(1) AS n
+       FROM devices d JOIN ingest_log l ON l.device_id = d.device_id AND l.result IN ('conflict', 'duplicate')
+       GROUP BY l.device_id, l.result`,
     )
     .all<{ device_id: string; result: string; n: number }>();
+  const stored = await eventCounts(db);
   const byDevice = new Map(latest.results.map((row) => [row.device_id, row]));
   const conflicts = new Map<string, number>();
   const duplicates = new Map<string, number>();
@@ -434,7 +438,7 @@ export async function deviceStatuses(db: D1Database, staleMs: number): Promise<D
       sensor_model: row?.sensor_model ?? "",
       open_conflicts: conflicts.get(device.device_id) ?? 0,
       duplicate_acks: duplicates.get(device.device_id) ?? 0,
-      event_count: num(row?.event_count),
+      event_count: stored.get(device.device_id) ?? 0,
     };
   });
 }

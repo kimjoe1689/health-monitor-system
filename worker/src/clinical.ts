@@ -1,5 +1,6 @@
 import { appUserByToken, withRoles, type AppUser } from "./accounts";
 import { userByToken } from "./store";
+import { auditStatement } from "./security";
 import { nowNano } from "./time";
 
 const MAX_LICENSE = 2 * 1024 * 1024;
@@ -180,12 +181,14 @@ export async function selectDoctor(db: D1Database, patientID: number, doctorID: 
     .first<{ role: string; status: string }>();
   if (!doctor || doctor.role !== "doctor" || doctor.status !== "approved") return false;
   const now = nowNano();
-  await db
-    .prepare(`INSERT INTO patient_doctor_links(patient_user_id, doctor_user_id, status, created_at, updated_at)
-      VALUES (?, ?, 'active', ?, ?)
-      ON CONFLICT(patient_user_id) DO UPDATE SET doctor_user_id = excluded.doctor_user_id, status = 'active', updated_at = excluded.updated_at`)
-    .bind(patientID, doctorID, now, now)
-    .run();
+  await db.batch([
+    db
+      .prepare(`INSERT INTO patient_doctor_links(patient_user_id, doctor_user_id, status, created_at, updated_at)
+        VALUES (?, ?, 'active', ?, ?)
+        ON CONFLICT(patient_user_id) DO UPDATE SET doctor_user_id = excluded.doctor_user_id, status = 'active', updated_at = excluded.updated_at`)
+      .bind(patientID, doctorID, now, now),
+    auditStatement(db, { kind: "client", id: patientID }, "doctor.select", "user", String(doctorID), patientID),
+  ]);
   return true;
 }
 

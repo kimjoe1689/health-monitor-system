@@ -18,6 +18,12 @@
     return !!(opts.loggedIn && !opts.hidden && !opts.modal && !opts.editing && !opts.busy);
   }
 
+  // Every refresh reads some 400 database rows, and the hosted database has a daily limit.
+  // A page that nobody uses and that gets no new reading asks once a minute.
+  function refreshDue(now, lastActive, lastRefresh) {
+    return now - lastActive < 120000 || now - lastRefresh >= 60000;
+  }
+
   function autoRefreshView(view) {
     // Research and reconciliation reread the whole event history. Refresh them on open, not every 5 seconds.
     if (view === "settings" || view === "exports" || view === "collect" || view === "research" || view === "reconcile") return "";
@@ -56,63 +62,33 @@
     return folded === "smart ring" || folded.indexOf("smart ring ") === 0 || folded.indexOf("smartring") === 0 || folded.indexOf("colmi") === 0 || folded.indexOf("qring") === 0 || folded.indexOf("q ring") === 0;
   }
 
-  // A reading value must be a real number. Number(null) and Number("") are 0,
-  // which would turn a missing SpO2 or pulse into a critical reading.
-  function readingNumber(value) {
-    if (typeof value === "number") return isFinite(value) ? value : NaN;
-    if (typeof value === "string" && value.trim() !== "") {
-      var parsed = Number(value);
-      return isFinite(parsed) ? parsed : NaN;
-    }
-    return NaN;
-  }
+  // How the console shows the assessment that the server sent with a reading.
+  // Words, an icon and a color always go together. No thresholds live here:
+  // see server/internal/rules/health-rules.json.
+  var READING_COLORS = { ok: "ok", warn: "warn", bad: "bad", neutral: "neutral" };
+  var READING_ICONS = {
+    check: "M5 12.5 10 17.5 19 7.5",
+    alert: "M12 4 2.8 20h18.4L12 4ZM12 10v4.5M12 17.3v.2",
+    urgent: "M8.2 3h7.6L21 8.2v7.6L15.8 21H8.2L3 15.8V8.2L8.2 3ZM12 7.5v5.5M12 16.3v.2",
+    info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 11v5.5M12 7.6v.2",
+    invalid: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM9 9l6 6M15 9l-6 6",
+    empty: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8 12h8"
+  };
 
-  // Thresholds are for adults. Sex is recorded with the profile but the
-  // thresholds used here do not differ by sex. For someone under 18 the adult
-  // thresholds do not apply, so the reading is marked "unrated" instead.
-  function interpretReading(event, profile) {
-    var values = event && event.values ? event.values : {};
-    var type = event && event.measurement_type;
-    var rawAge = profile ? readingNumber(profile.ageYears) : NaN;
-    var age = rawAge > 0 ? rawAge : 0;
-    var ageKnown = age > 0;
-    var older = age >= 65;
-    var level = "";
-    var range = "";
-    if (type === "blood_pressure") {
-      var sys = readingNumber(values.systolic);
-      var dia = readingNumber(values.diastolic);
-      if (isNaN(sys) || isNaN(dia)) return null;
-      var sysHigh = older ? 150 : 140;
-      range = "90–" + (sysHigh - 1) + " / <90 mmHg";
-      if (sys >= 180 || dia >= 120 || sys < 80) level = "critical";
-      else if (sys >= sysHigh || dia >= 90 || sys < 90) level = "attention";
-      else level = "normal";
-    } else if (type === "heart_rate") {
-      var bpm = readingNumber(values.bpm);
-      if (isNaN(bpm)) return null;
-      var bpmHigh = older ? 90 : 100;
-      range = "50–" + bpmHigh + " bpm";
-      if (bpm < 40 || bpm > 150) level = "critical";
-      else if (bpm < 50 || bpm > bpmHigh) level = "attention";
-      else level = "normal";
-    } else if (type === "spo2") {
-      var spo2 = readingNumber(values.spo2);
-      if (isNaN(spo2)) return null;
-      range = "≥95 %";
-      if (spo2 < 90) level = "critical";
-      else if (spo2 < 95) level = "attention";
-      else level = "normal";
-    } else if (type === "temperature") {
-      var celsius = readingNumber(values.celsius);
-      if (isNaN(celsius)) return null;
-      range = "35.6–37.7 °C";
-      if (celsius >= 39.5 || celsius <= 35) level = "critical";
-      else if (celsius >= 37.8 || celsius <= 35.5) level = "attention";
-      else level = "normal";
-    } else return null;
-    if (ageKnown && age < 18) return { level: "unrated", recommendation: "unrated", range: "", ageKnown: true };
-    return { level: level, recommendation: level, range: range, ageKnown: ageKnown };
+  function readingView(item) {
+    var a = item && item.assessment;
+    if (!a) return null;
+    return {
+      labelKey: a.label_key,
+      adviceKey: a.recommendation_key,
+      range: a.reference_range,
+      ruleVersion: a.rule_version,
+      source: a.source,
+      color: READING_COLORS[a.color] || "neutral",
+      icon: READING_ICONS[a.icon] || READING_ICONS.info,
+      outOfDate: !!item.out_of_date,
+      clockAhead: !!item.clock_ahead
+    };
   }
 
   function iso25010() {
@@ -663,6 +639,7 @@
     payloadHash: payloadHash,
     autoRefreshMs: AUTO_REFRESH_MS,
     shouldAutoRefresh: shouldAutoRefresh,
+    refreshDue: refreshDue,
     autoRefreshView: autoRefreshView,
     matchLocale: matchLocale,
     isSmartRingName: isSmartRingName,
@@ -670,7 +647,7 @@
     isBloodPressureName: isBloodPressureName,
     isHealthDeviceName: isHealthDeviceName,
     orderBleDevices: orderBleDevices,
-    interpretReading: interpretReading,
+    readingView: readingView,
     iso25010: iso25010,
     bluetoothRequest: bluetoothRequest,
     ringCommand: ringCommand,

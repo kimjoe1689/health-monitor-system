@@ -1,0 +1,90 @@
+{
+  "rule_version": "1.1.0",
+  "review_status": "pending_medical_validation",
+  "scope": "general_adult_reference_range",
+  "measurement_context": "home",
+  "adult_min_age": 18,
+  "stale_after_hours": 24,
+  "statuses": {
+    "within_range": { "severity": 0, "color": "ok", "icon": "check", "label_key": "status.within_range", "recommendation_key": "advice.within_range" },
+    "needs_attention": { "severity": 1, "color": "warn", "icon": "alert", "label_key": "status.needs_attention", "recommendation_key": "advice.needs_attention" },
+    "prompt_assessment": { "severity": 2, "color": "bad", "icon": "urgent", "label_key": "status.prompt_assessment", "recommendation_key": "advice.prompt_assessment" },
+    "not_rated": { "severity": null, "color": "neutral", "icon": "info", "label_key": "status.not_rated", "recommendation_key": "advice.not_rated" },
+    "invalid_data": { "severity": null, "color": "neutral", "icon": "invalid", "label_key": "status.invalid_data", "recommendation_key": "advice.invalid_data" },
+    "no_data": { "severity": null, "color": "neutral", "icon": "empty", "label_key": "status.no_data", "recommendation_key": "advice.no_data" }
+  },
+  "indicators": {
+    "blood_pressure": {
+      "unit": "mmHg",
+      "reference_range": "90–134 / 60–84 mmHg",
+      "source": "ISH 2020 and ESC 2024 home threshold 135/85; AHA low 90/60; Philippine CPG 2024 acute severe 180/120",
+      "higher_first": ["systolic", "diastolic"],
+      "values": {
+        "systolic": {
+          "possible": [30, 300],
+          "bands": [
+            { "op": "ge", "limit": 180, "status": "prompt_assessment", "basis": "source" },
+            { "op": "lt", "limit": 80, "status": "prompt_assessment", "basis": "research_choice" },
+            { "op": "ge", "limit": 135, "status": "needs_attention", "basis": "source" },
+            { "op": "lt", "limit": 90, "status": "needs_attention", "basis": "source" }
+          ]
+        },
+        "diastolic": {
+          "possible": [10, 200],
+          "bands": [
+            { "op": "ge", "limit": 120, "status": "prompt_assessment", "basis": "source" },
+            { "op": "ge", "limit": 85, "status": "needs_attention", "basis": "source" },
+            { "op": "lt", "limit": 60, "status": "needs_attention", "basis": "source" }
+          ]
+        }
+      }
+    },
+    "heart_rate": {
+      "unit": "bpm",
+      "reference_range": "60–100 bpm",
+      "source": "AHA resting heart rate 60-100; RCP NEWS2 2017 single-parameter score 3 (at most 40, at least 131)",
+      "values": {
+        "bpm": {
+          "possible": [20, 300],
+          "bands": [
+            { "op": "ge", "limit": 131, "status": "prompt_assessment", "basis": "source" },
+            { "op": "le", "limit": 40, "status": "prompt_assessment", "basis": "source" },
+            { "op": "gt", "limit": 100, "status": "needs_attention", "basis": "source" },
+            { "op": "lt", "limit": 60, "status": "needs_attention", "basis": "source" }
+          ]
+        }
+      }
+    },
+    "spo2": {
+      "unit": "%",
+      "reference_range": "95–100 %",
+      "source": "MedlinePlus pulse oximetry: normal 95-100, call a provider at 92 or lower",
+      "values": {
+        "spo2": {
+          "possible": [1, 100],
+          "bands": [
+            { "op": "le", "limit": 92, "status": "prompt_assessment", "basis": "source" },
+            { "op": "lt", "limit": 95, "status": "needs_attention", "basis": "source" }
+          ]
+        }
+      }
+    },
+    "temperature": {
+      "unit": "°C",
+      "reference_range": "35.7–37.4 °C",
+      "source": "Geneva et al. 2019, adult oral range; CDC below 35 °C; MedlinePlus fever above 39.4 °C",
+      "not_rated_sensors": { "ring": "advice.skin_temperature" },
+      "values": {
+        "celsius": {
+          "possible": [25, 45],
+          "bands": [
+            { "op": "gt", "limit": 39.4, "status": "prompt_assessment", "basis": "source" },
+            { "op": "lt", "limit": 35, "status": "prompt_assessment", "basis": "source" },
+            { "op": "gt", "limit": 37.4, "status": "needs_attention", "basis": "source" },
+            { "op": "lt", "limit": 35.7, "status": "needs_attention", "basis": "source" }
+          ]
+        }
+      }
+    }
+  }
+}

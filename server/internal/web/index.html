@@ -99,6 +99,7 @@
     .banner { display: none; margin: 16px 22px 0; padding: 10px 12px; border-radius: 12px; background: var(--bad-bg); color: var(--bad); }
     .kpi { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
     .card, .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+    #record-summary { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
     .kpi .card { padding: 14px 14px 12px; }
     .kpi .label { color: var(--muted); font-size: 12px; }
     .kpi .value { margin-top: 6px; font-size: 26px; font-weight: 680; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
@@ -115,13 +116,12 @@
     .device-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
     .device-card { padding: 14px; }
     .device-card header { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+    .device-card header .badge { flex: none; }
     .device-card h3 { font-size: 15px; font-weight: 650; margin: 0; overflow-wrap: break-word; }
     .badge { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 650; }
     .badge.ok { background: var(--ok-bg); color: var(--ok); }
     .badge.wait { background: var(--wait-bg); color: var(--wait); }
     .badge.bad { background: var(--bad-bg); color: var(--bad); }
-    .reading-critical { color: var(--bad); font-weight: 700; }
-    .reading-attention { color: var(--wait); font-weight: 650; }
     .ble-auto { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
     .ble-auto input { width: auto; }
     .ble-known-title { font-size: 15px; margin: 16px 0 4px; }
@@ -131,7 +131,13 @@
     .ble-known-row button { width: auto; }
     .drawer-reading { display: grid; gap: 4px; margin: 0 0 12px; }
     .drawer-reading p { margin: 0; }
-    .reading-normal { color: var(--ok); }
+    .reading { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; border-radius: 999px; padding: 2px 10px 2px 7px; font-size: 12px; font-weight: 650; }
+    .reading svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .reading-ok { background: var(--ok-bg); color: var(--ok); }
+    .reading-warn { background: var(--wait-bg); color: var(--wait); }
+    .reading-bad { background: var(--bad-bg); color: var(--bad); }
+    .reading-neutral { background: #eef2f1; color: #52615d; }
+    .reading-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
     .badge.neutral { background: #eef2f1; color: #52615d; }
     .meta { margin-top: 8px; color: var(--muted); font-size: 13px; overflow-wrap: break-word; }
     .table-wrap { width: 100%; overflow-x: auto; }
@@ -556,7 +562,7 @@
     };
     var PREFER = ["heart_rate", "blood_pressure", "spo2", "temperature", "steps", "stress", "hrv"];
     var locale = "en";
-    var state = { token: "", role: "", roles: [], username: "", view: "overview", devices: [], events: [], recordEvents: null, recordOwner: "", accounts: null, conflicts: [], series: [], seriesType: "heart_rate", seriesTouched: false, range: "7d", page: 1, pageSize: 8, loading: false, updatedAt: null, rq: null, recon: null, pair: null, error: null, autoBusy: false, refreshGen: 0, recordGen: 0 };
+    var state = { token: "", role: "", roles: [], username: "", view: "overview", devices: [], events: [], recordEvents: null, recordOwner: "", accounts: null, conflicts: [], series: [], seriesType: "heart_rate", seriesTouched: false, range: "7d", page: 1, pageSize: 8, loading: false, updatedAt: null, rq: null, recon: null, pair: null, error: null, autoBusy: false, lastActive: Date.now(), lastRefresh: 0, refreshGen: 0, recordGen: 0 };
     function $(id) { return document.getElementById(id); }
     function fmtInt(value) {
       var n = Number(value);
@@ -712,24 +718,24 @@
         });
       });
     }
-    function shanghai(date) {
-      return new Intl.DateTimeFormat(locale, { timeZone: "Asia/Shanghai", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
+    function manilaTime(date) {
+      return new Intl.DateTimeFormat(locale, { timeZone: "Asia/Manila", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
     }
     function dayKey(date) {
-      return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+      return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
     }
     function relative(iso) {
       if (!iso) return t("time.noReport");
       var date = new Date(iso);
       if (isNaN(date.getTime())) return t("time.unknown");
       var diff = Date.now() - date.getTime();
-      if (diff < 0) return shanghai(date);
+      if (diff < 0) return manilaTime(date);
       var rtf = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
       if (diff < 60000) return rtf.format(0, "second");
       if (diff < 3600000) return rtf.format(-Math.floor(diff / 60000), "minute");
       if (diff < 86400000) return rtf.format(-Math.floor(diff / 3600000), "hour");
       if (diff < 7 * 86400000) return rtf.format(-Math.floor(diff / 86400000), "day");
-      return shanghai(date);
+      return manilaTime(date);
     }
     function within(iso, range) {
       if (!range || range === "all" || !iso) return range === "all" || !range;
@@ -933,7 +939,7 @@
           open.type = "button";
           open.textContent = t("doctors.view");
           open.addEventListener("click", function () { openDoctor(doctor.user_id); });
-          var when = doctor.updated_at ? shanghai(new Date(doctor.updated_at)) : t("time.unknown");
+          var when = doctor.updated_at ? manilaTime(new Date(doctor.updated_at)) : t("time.unknown");
           return { cells: [mail, doctor.display_name || "", doctor.specialty || "", doctor.hospital || "", doctor.license_number || "", badge({ cls: doctor.verification_status === "approved" ? "ok" : doctor.verification_status === "rejected" ? "bad" : "wait", text: doctorStatusText(doctor.verification_status) }), when, open] };
         })));
       }).catch(function (err) { if (gen === doctorsGen && !quiet) adminLoadError(err, host, "doctors"); });
@@ -1177,7 +1183,7 @@
       renderDeviceTable();
       renderRecords();
       renderConflicts();
-      var updText = state.updatedAt ? t("topbar.updated", { time: shanghai(state.updatedAt) }) : t("topbar.never");
+      var updText = state.updatedAt ? t("topbar.updated", { time: manilaTime(state.updatedAt) }) : t("topbar.never");
       $("updated").textContent = updText;
       $("updated").title = updText;
     }
@@ -1198,7 +1204,7 @@
         [t("kpi.today"), fmtInt(todayCount), t("kpi.todayHint"), true],
         [t("col.conflicts"), fmtInt(conflicts), t("kpi.conflictsHint"), true],
         [t("col.duplicates"), fmtInt(duplicates), t("kpi.duplicatesHint"), true],
-        [t("col.lastReport"), latest ? relative(latest) : t("kpi.none"), latest ? shanghai(new Date(latest)) : t("device.noReceipt"), false]
+        [t("col.lastReport"), latest ? relative(latest) : t("kpi.none"), latest ? manilaTime(new Date(latest)) : t("device.noReceipt"), false]
       ];
       $("kpi").replaceChildren();
       cards.forEach(function (item) {
@@ -1264,7 +1270,7 @@
       title.append(idLine);
       header.append(title, badge(deviceStatus(device)));
       var body = el("div", "meta", sensorText(device));
-      var when = el("div", "meta", device.last_received_at ? t("device.lastReport", { when: t("time.relAbs", { rel: relative(device.last_received_at), abs: shanghai(new Date(device.last_received_at)) }) }) : t("device.noReceipt"));
+      var when = el("div", "meta", device.last_received_at ? t("device.lastReport", { when: t("time.relAbs", { rel: relative(device.last_received_at), abs: manilaTime(new Date(device.last_received_at)) }) }) : t("device.noReceipt"));
       var counts = el("div", "meta", t("device.counts", { events: device.event_count || 0, conflicts: device.open_conflicts || 0, duplicates: device.duplicate_acks || 0 }));
       card.append(header, body, when, counts);
       return card;
@@ -1322,8 +1328,6 @@
       return api("/api/v1/admin/users").then(function (data) {
         state.accounts = data.users || [];
         fillAccountFilter();
-        // Readings are colored by each account's age, so redraw once ages are known.
-        renderRecords();
       }).catch(function () { state.accounts = []; });
     }
     function reloadAccountEvents() {
@@ -1337,6 +1341,16 @@
         if (gen !== state.recordGen) return;
         state.recordEvents = (data && data.events) || [];
       });
+    }
+    // The card already names the measurement, so its large text is only the value.
+    function shortValue(event) {
+      var v = event.values || {};
+      var type = event.measurement_type;
+      if (type === "blood_pressure" && v.systolic != null && v.diastolic != null) return bdi(num(v.systolic) + "/" + num(v.diastolic) + " " + event.unit);
+      var key = { heart_rate: "bpm", spo2: "spo2", temperature: "celsius", hrv: "hrv_ms", steps: "steps", stress: "stress" }[type];
+      if (!key || v[key] == null) return document.createTextNode(humanValue(event));
+      if (type === "steps" || type === "stress") return bdi(num(v[key]));
+      return bdi(num(v[key]) + (event.unit === "%" ? "" : " ") + event.unit);
     }
     function renderRecordSummary(rows) {
       var host = $("record-summary");
@@ -1358,10 +1372,11 @@
         var item = latest[type];
         var event = item.event || {};
         var card = el("article", "card");
-        var reading = readingFor(event, item.owner_username);
-        var value = el("div", "value" + (reading ? " reading-" + reading.level : ""), humanValue(event));
+        var reading = BylwCollector.readingView(item);
+        var value = el("div", "value");
+        value.append(shortValue(event));
         card.append(el("div", "label", typeLabel(type)), value);
-        if (reading) card.append(el("div", "hint", t("reading." + reading.level) + " · " + t("reading." + "recommend" + reading.level.charAt(0).toUpperCase() + reading.level.slice(1))));
+        if (reading) card.append(readingLine(reading, true), el("div", "hint", t(reading.adviceKey)));
         else card.append(el("div", "hint", item.server_received_at ? relative(item.server_received_at) : ""));
         host.append(card);
       });
@@ -1394,42 +1409,54 @@
       if (!slice.length) { host.append(empty(t("records.emptyTitle"), t("records.emptyText"))); }
       else host.append(table([t("col.time"), t("col.account"), t("col.device"), t("col.content"), t("col.opState")], slice.map(function (item) {
         var event = item.event || {};
-        var when = item.server_received_at ? t("time.relAbs", { rel: relative(item.server_received_at), abs: shanghai(new Date(item.server_received_at)) }) : t("time.unknown");
+        var when = item.server_received_at ? t("time.relAbs", { rel: relative(item.server_received_at), abs: manilaTime(new Date(item.server_received_at)) }) : t("time.unknown");
         var owner = item.owner_username || item.owner_name ? accountName({ username: item.owner_username || "", display_name: item.owner_name || "", email: "" }) : "—";
-        var reading = readingFor(event, item.owner_username);
-        var content = el("span", reading ? "reading-" + reading.level : "", humanValue(event));
-        if (reading) content.title = t("reading." + reading.level);
+        var reading = BylwCollector.readingView(item);
+        var content = el("div", "reading-line");
+        content.append(el("span", "", humanValue(event)));
+        if (reading) content.append(readingBadge(reading.color, reading.icon, t(reading.labelKey)));
         return { cells: [when, owner, mono(event.device_id || ""), content, opLabel(event.operating_state)], onClick: function () { openDrawer(item); } };
       })));
       $("page-label").textContent = rows.length ? t("pager.label", { page: state.page, pages: pages, total: rows.length }) : t("pager.none");
       $("prev").disabled = state.page <= 1;
       $("next").disabled = state.page >= pages;
     }
-    function profileFor(username) {
-      var name = String(username || "").toLowerCase();
-      var user = (state.accounts || []).filter(function (item) { return String(item.username || "").toLowerCase() === name; })[0];
-      return { ageYears: user && user.age_years ? Number(user.age_years) : 0, sex: user && user.sex ? user.sex : "" };
+    function readingBadge(color, path, text) {
+      var badge = el("span", "reading reading-" + color);
+      var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      var shape = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      shape.setAttribute("d", path);
+      svg.append(shape);
+      badge.append(svg, el("span", "", text));
+      return badge;
     }
-    function readingFor(event, username) {
-      if (!window.BylwCollector || !BylwCollector.interpretReading) return null;
-      return BylwCollector.interpretReading(event, profileFor(username));
+    // Age of the reading is shown beside the status, never as a status.
+    function readingLine(reading, latest) {
+      var line = el("div", "reading-line");
+      line.append(readingBadge(reading.color, reading.icon, t(reading.labelKey)));
+      if (latest && reading.outOfDate) line.append(readingBadge("neutral", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7.5V12l3 2", t("status.out_of_date")));
+      if (reading.clockAhead) line.append(readingBadge("warn", "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7.5V12l3 2", t("status.clock_ahead")));
+      return line;
     }
-    var RECOMMEND = { normal: "reading.recommendNormal", attention: "reading.recommendAttention", critical: "reading.recommendCritical", unrated: "reading.recommendUnrated" };
-    function renderDrawerReading(event, username) {
+    function renderDrawerReading(item) {
       var host = $("drawer-reading");
       if (!host) return;
       host.replaceChildren();
-      var reading = readingFor(event, username);
-      if (!reading) { host.hidden = true; return; }
-      host.append(el("p", "reading-" + reading.level, t("reading." + reading.level)));
+      var reading = BylwCollector.readingView(item);
+      host.hidden = !reading;
+      if (!reading) return;
+      host.append(readingLine(reading, true));
       if (reading.range) {
         var range = el("p");
         range.append(bdi(t("reading.range", { range: reading.range })));
         host.append(range);
       }
-      if (RECOMMEND[reading.recommendation]) host.append(el("p", "", t(RECOMMEND[reading.recommendation])));
-      if (!reading.ageKnown) host.append(el("p", "sub", t("reading.noProfile")));
-      host.hidden = false;
+      host.append(el("p", "", t(reading.adviceKey)), el("p", "sub", t("reading.notDiagnosis")));
+      var source = el("p", "sub", t("reading.ruleSet", { version: reading.ruleVersion }) + " ");
+      source.append(bdi(reading.source));
+      host.append(source);
     }
     function renderIso() {
       var host = $("iso");
@@ -1442,8 +1469,8 @@
     function openDrawer(item) {
       var event = item.event || {};
       $("drawer-title").textContent = humanValue(event);
-      $("drawer-sub").textContent = t("drawer.sub", { device: event.device_id || "", rel: relative(item.server_received_at), abs: item.server_received_at ? shanghai(new Date(item.server_received_at)) : "" });
-      renderDrawerReading(event, item.owner_username);
+      $("drawer-sub").textContent = t("drawer.sub", { device: event.device_id || "", rel: relative(item.server_received_at), abs: item.server_received_at ? manilaTime(new Date(item.server_received_at)) : "" });
+      renderDrawerReading(item);
       $("drawer-hash").replaceChildren(bdi(t("drawer.hash", { hash: item.payload_hash || "" })));
       var payload = { server_received_at: item.server_received_at, payload_hash: item.payload_hash, event: event };
       if (item.canonical_json) payload.canonical_json = item.canonical_json;
@@ -1600,7 +1627,9 @@
       ]).then(function (rows) {
         if (gen !== state.refreshGen) return;
         state.devices = Array.isArray(rows[0]) ? rows[0] : [];
+        var newest = state.events[0] && state.events[0].payload_hash;
         state.events = rows[1] && Array.isArray(rows[1].events) ? rows[1].events : [];
+        if (state.events[0] && state.events[0].payload_hash !== newest) state.lastActive = Date.now();
         state.conflicts = Array.isArray(rows[2]) ? rows[2] : [];
         if (!state.recordOwner) state.recordEvents = null;
         if (!state.seriesTouched) {
@@ -1647,7 +1676,8 @@
         busy: state.autoBusy
       })) return;
       var view = BylwCollector.autoRefreshView(state.view);
-      if (!view) return;
+      if (!view || !BylwCollector.refreshDue(Date.now(), state.lastActive, state.lastRefresh)) return;
+      state.lastRefresh = Date.now();
       state.autoBusy = true;
       var job = view === "users" ? loadUsers(true) : view === "doctors" ? loadDoctors(true) : view === "research" ? ensureRQ(true) : view === "reconcile" ? ensureRecon(true) : refresh(true);
       Promise.resolve(job).then(function () { state.autoBusy = false; }, function () { state.autoBusy = false; });
@@ -1756,7 +1786,7 @@
       var id = BylwCollector.sanitizeToken("web-" + Math.random().toString(16).slice(2) + Date.now().toString(16), "web-collector");
       return fetch("/api/v1/devices/register", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + state.token },
         body: JSON.stringify({ device_id: id, name: "bylwapp-web" })
       }).then(function (response) {
         return response.text().then(function (text) { return { ok: response.ok, data: readJSON(text) }; });
@@ -2154,7 +2184,12 @@
     $("backdrop").addEventListener("click", function () { $("sidebar").classList.remove("open"); $("backdrop").classList.remove("show"); });
     $("refresh").addEventListener("click", refresh);
     $("user-btn").addEventListener("click", function () { $("user-menu").hidden = !$("user-menu").hidden; });
-    $("logout").addEventListener("click", logout);
+    $("logout").addEventListener("click", function () {
+      var token = state.token;
+      logout();
+      // The page is already signed out. This ends the session on the server too.
+      if (token) fetch("/api/v1/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + token } }).catch(function () {});
+    });
     $("series-type").addEventListener("change", function () { state.seriesTouched = true; state.seriesType = $("series-type").value; refresh(); });
     $("range").addEventListener("click", function (event) {
       var button = event.target.closest("button");
@@ -2233,6 +2268,9 @@
     });
     var initial = storedLocale();
     setLocale(supported(initial) ? initial : "", false);
+    ["pointerdown", "keydown", "wheel", "visibilitychange"].forEach(function (name) {
+      document.addEventListener(name, function () { state.lastActive = Date.now(); }, { passive: true });
+    });
     setInterval(refreshCurrent, window.BylwCollector ? BylwCollector.autoRefreshMs : 5000);
     if (token()) {
       state.token = token();
